@@ -47,6 +47,7 @@ struct CompactTabs: View {
     @AppStorage("toolbar.showsTerminal") private var showsTerminal = true
     @AppStorage(NewWindowButton.key) private var showsNewWindow = false
     @AppStorage(RefreshButton.key) private var showsRefresh = false
+    @AppStorage(HiddenFilesButton.key) private var showsHidden = false
     @AppStorage("toolbar.showsOperations") private var showsOperations = true
     @AppStorage(LayoutSettings.roundedTabsKey) private var roundedTabs = false
 
@@ -54,7 +55,7 @@ struct CompactTabs: View {
     static func buttonsWidth(visible: Int) -> CGFloat { 22 + 40 * CGFloat(visible) }
 
     private var buttonsWidth: CGFloat {
-        Self.buttonsWidth(visible: [showsSplit, showsTerminal, showsNewWindow, showsRefresh, showsOperations].filter { $0 }.count)
+        Self.buttonsWidth(visible: [showsSplit, showsTerminal, showsNewWindow, showsRefresh, showsHidden, showsOperations].filter { $0 }.count)
     }
 
     var body: some View {

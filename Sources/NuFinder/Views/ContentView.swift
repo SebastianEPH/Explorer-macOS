@@ -144,6 +144,7 @@ struct ContentView: View {
     @ViewBuilder
     private func browserPane(for model: BrowserModel) -> some View {
         VStack(spacing: 0) {
+            HiddenFilesSyncAnchor(browser: model) // Fork: archivos ocultos iguales en todas las ventanas
             LayoutTabBar() // Fork: pestañas según Ajustes → Ventana
             AddressBarRow()
             Divider()
@@ -248,6 +249,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help("Open in Terminal")
             }
+            HiddenFilesToolbarButton(browser: activeBrowser) // Fork: mostrar u ocultar archivos ocultos
             RefreshToolbarButton(browser: activeBrowser) // Fork: volver a leer y recalcular tamaños
             NewWindowToolbarButton(browser: activeBrowser) // Fork: abrir otra ventana aquí
             if toolbarShowsOperations {

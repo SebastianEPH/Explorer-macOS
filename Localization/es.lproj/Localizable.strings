@@ -1176,3 +1176,5 @@
 "Refresh" = "Actualizar";
 "Refresh Folder and Folder Sizes" = "Volver a leer la carpeta y recalcular el tamaño de las carpetas";
 "Reads the folder again and recalculates the size of every folder in it." = "Vuelve a leer la carpeta y recalcula el tamaño de cada carpeta que contiene.";
+"Hidden Files" = "Archivos ocultos";
+"Shows or hides files that start with a dot (.github, .gitignore) and remembers it in every window." = "Muestra u oculta los archivos que empiezan por punto (.github, .gitignore) y lo recuerda en todas las ventanas.";
