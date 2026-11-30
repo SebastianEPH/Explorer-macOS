@@ -1178,3 +1178,20 @@
 "Reads the folder again and recalculates the size of every folder in it." = "Vuelve a leer la carpeta y recalcula el tamaño de cada carpeta que contiene.";
 "Hidden Files" = "Archivos ocultos";
 "Shows or hides files that start with a dot (.github, .gitignore) and remembers it in every window." = "Muestra u oculta los archivos que empiezan por punto (.github, .gitignore) y lo recuerda en todas las ventanas.";
+
+/* Fork: renombrar sin perder el foco */
+"Keep the rename field focused" = "Mantener el foco al renombrar";
+"While renaming, the field only closes when you press Return, Esc or click elsewhere. If something else takes the focus (the folder reloading, another window), it comes back with what you typed. Off: as before, the field can be left half typed and without focus." = "Mientras renombras, el campo solo se cierra con Intro, Esc o un clic fuera. Si otra cosa le quita el foco (la carpeta se recarga, otra ventana), vuelve con lo que habías escrito. Apagado: como antes, el campo podía quedarse a medias y sin foco.";
+"Preview: renaming" = "Vista previa: renombrar";
+"Keeps typing until Return" = "Sigue escribiendo hasta Intro";
+"Focus lost after the first letter" = "Pierde el foco tras la primera letra";
+
+/* Fork: barra de la Papelera */
+"The Trash is empty" = "La Papelera está vacía";
+"%lld items · emptying deletes them permanently" = "%lld elementos · al vaciarla se borran para siempre";
+"Nothing to delete" = "No hay nada que borrar";
+"Delete everything in the Trash permanently" = "Borra para siempre todo lo que hay en la Papelera";
+"Trash bar with “Empty Trash”" = "Barra de la Papelera con «Vaciar Papelera»";
+"Inside the Trash, a bar on top says how many items there are and has an “Empty Trash” button. Off: the Trash looks like any other folder, as before." = "Dentro de la Papelera, una barra arriba dice cuántos elementos hay y tiene el botón «Vaciar Papelera». Apagado: la Papelera se ve como cualquier carpeta, como antes.";
+"Preview: inside the Trash" = "Vista previa: dentro de la Papelera";
+"No bar" = "Sin barra";

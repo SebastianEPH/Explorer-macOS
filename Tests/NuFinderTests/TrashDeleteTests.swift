@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import NuFinder
 
@@ -66,5 +67,53 @@ struct TrashDeleteTests {
         let defaults = UserDefaults(suiteName: "TD.\(UUID().uuidString)")!
         let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: defaults)
         #expect(!TrashDelete.handle([root.appendingPathComponent("x.txt")], model: browser))
+    }
+
+    // Unitaria: la barra solo en la carpeta de la Papelera; apagada de fábrica, encendida en los míos.
+    @Test func trashBarOnlyInTheTrashFolder() throws {
+        let root = try fakeTrash()
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(TrashBar.isTrashFolder(root, roots: [root]))
+        #expect(!TrashBar.isTrashFolder(root.appendingPathComponent("sub"), roots: [root]))
+        #expect(!TrashBar.isTrashFolder(URL(fileURLWithPath: "/tmp"), roots: [root]))
+        #expect(!UserDefaults(suiteName: "TB.\(UUID().uuidString)")!.bool(forKey: TrashBar.key))
+        #expect(DefaultSettings.mine[TrashBar.key] as? Bool == true)
+    }
+
+    // Completa: la barra se dibuja en la Papelera (con la opción) y no fuera ni apagada.
+    @Test func trashBarIsDrawnOnlyInsideTheTrash() throws {
+        let root = try fakeTrash(), other = try fakeTrash()
+        defer { try? FileManager.default.removeItem(at: root); try? FileManager.default.removeItem(at: other) }
+        let oldRoots = TrashDelete.trashRoots, was = UserDefaults.standard.object(forKey: TrashBar.key)
+        defer { TrashDelete.trashRoots = oldRoots; UserDefaults.standard.set(was, forKey: TrashBar.key) }
+        TrashDelete.trashRoots = { [root] }
+        func height(_ url: URL, on: Bool) -> CGFloat {
+            UserDefaults.standard.set(on, forKey: TrashBar.key)
+            let model = BrowserModel(initialURL: url, restoresSession: false)
+            let host = NSHostingView(rootView: TrashBarView().environmentObject(model))
+            host.layout()
+            return host.fittingSize.height
+        }
+        #expect(height(root, on: true) > 20, "en la Papelera tiene que verse la barra")
+        #expect(height(other, on: true) < 1, "fuera de la Papelera no")
+        #expect(height(root, on: false) < 1, "apagado = original")
+    }
+
+    // Flujo: entrar en la Papelera → «Vaciar Papelera» → confirmar → queda vacía.
+    @Test func emptyTrashFlow() async throws {
+        let root = try fakeTrash()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try "x".write(to: root.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("carpeta"), withIntermediateDirectories: true)
+        let oldConfirm = TrashBar.confirm
+        defer { TrashBar.confirm = oldConfirm }
+        var asked = 0
+        TrashBar.confirm = { n in asked = n; return false }
+        #expect(TrashBar.empty(root, count: 2) == nil)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).count == 2, "cancelar no borra")
+        TrashBar.confirm = { n in asked = n; return true }
+        #expect(TrashBar.empty(root, count: 2) == nil)
+        #expect(asked == 2)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 }

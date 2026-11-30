@@ -65,6 +65,8 @@ struct RenameFlowTests {
             window.makeFirstResponder(nil)
         }
         try await spin(0.6)
+        window.makeKeyAndOrderFront(nil) // otras pruebas en paralelo abren ventanas que se quedan delante
+        try await spin(0.2)
         #expect(browser.renameTarget == file, "el renombrado se canceló solo (\(viewMode)) \(String(describing: browser.renameTarget)) vs \(file)")
         #expect(editingField(in: window)?.stringValue == "viejo.txt", "el campo de renombrar no tiene el foco (\(viewMode))")
         #expect(try await type("nuevo.txt", in: window), "no se pudo escribir en el campo (\(viewMode))")
@@ -106,6 +108,8 @@ struct RenameFlowTests {
 
     /// Pasado el primer momento, hacer clic fuera no le roba el foco a lo demás (como el original).
     @Test func focusLostLaterIsNotStolenBack() async throws {
+        UserDefaults.standard.set(false, forKey: RenameGuard.keepFocusKey)
+        defer { UserDefaults.standard.removeObject(forKey: RenameGuard.keepFocusKey) }
         let dir = try folder(["a.txt"])
         let (window, browser) = try await open(dir)
         defer { window.close() }
@@ -114,11 +118,40 @@ struct RenameFlowTests {
         let file = try #require(browser.items.first?.url)
         browser.selection = [file]; browser.renameTarget = file
         try await spin(RenameGuard.grace + 0.3)
+        window.makeKeyAndOrderFront(nil)
+        try await spin(0.2)
         #expect(editingField(in: window) != nil)
         window.makeFirstResponder(nil)
         try await spin(0.4)
         #expect(editingField(in: window) == nil)
         #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// Bug: se escribía la primera letra («E»), algo le quitaba el foco al campo (recarga de la
+    /// carpeta, tamaños, menú que se cierra) y macOS lo tomaba como «terminar»: renombraba a «E».
+    /// Perder el foco sin pulsar Intro ni hacer clic no debe renombrar a medias.
+    @Test func losingFocusWhileTypingDoesNotRenameHalfway() async throws {
+        let dir = try folder(["viejo.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = .list
+        try await spin(0.4)
+        let file = try #require(browser.items.first?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        try await spin(0.6)
+        guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else { Issue.record("sin foco"); return }
+        editor.selectAll(nil)
+        editor.insertText("E", replacementRange: editor.selectedRange())
+        window.makeFirstResponder(nil)
+        browser.reload()
+        try await spin(0.6)
+        #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent("E").path), "renombró a medias")
+        #expect(browser.renameTarget == file, "el renombrado se cerró solo")
+        #expect(editingField(in: window) != nil, "el campo no recuperó el foco")
+        #expect(try await type("Explorer.txt", in: window))
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("Explorer.txt").path))
+        for _ in 0..<20 where !browser.items.contains(where: { $0.name == "Explorer.txt" }) { try await spin(0.1) }
+        #expect(browser.items.map(\.name) == ["Explorer.txt"], "la lista sigue con el nombre anterior")
     }
 
     /// Esc cancela sin tocar el archivo.
@@ -187,6 +220,15 @@ struct RenameLogicTests {
         b.rename(a, to: "b.txt")
         #expect(b.errorMessage != nil)
         #expect(FileManager.default.fileExists(atPath: a.path))
+    }
+
+    @Test func keepFocusRules() {
+        #expect(RenameGuard.onFocusLost(stillRenaming: true, byClick: false, nameChanged: true) == .refocus)
+        #expect(RenameGuard.onFocusLost(stillRenaming: true, byClick: false, nameChanged: false) == .refocus)
+        #expect(RenameGuard.onFocusLost(stillRenaming: true, byClick: true, nameChanged: true) == .commit)
+        #expect(RenameGuard.onFocusLost(stillRenaming: true, byClick: true, nameChanged: false) == .cancel)
+        #expect(RenameGuard.onFocusLost(stillRenaming: false, byClick: false, nameChanged: true) == .none)
+        #expect(!RenameGuard.lostByClick(nil))
     }
 
     @Test func refocusOnlyAtTheStartAndWithoutTyping() {

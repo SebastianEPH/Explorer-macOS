@@ -964,7 +964,7 @@ private struct RenameField: View {
             .onSubmit { browser.rename(item.url, to: name) }
             .onChange(of: focused) { _, now in // Fork: si el foco se va al aparecer (menú que se cierra), vuelve
                 if now && !hadFocus { hadFocus = true; appearedAt = Date() }
-                if RenameGuard.shouldRefocus(focused: now, appearedAt: appearedAt, nameChanged: name != item.name, stillRenaming: browser.renameTarget == item.url) { DispatchQueue.main.async { focused = true } }
+                if RenameGuard.keepsFocus, !now { switch RenameGuard.onFocusLost(stillRenaming: browser.renameTarget == item.url, byClick: RenameGuard.lostByClick(), nameChanged: name != item.name) { case .refocus: DispatchQueue.main.async { focused = true; RenameGuard.caretToEnd() }; case .commit: browser.rename(item.url, to: name); case .cancel: browser.renameTarget = nil; case .none: break } } else if RenameGuard.shouldRefocus(focused: now, appearedAt: appearedAt, nameChanged: name != item.name, stillRenaming: browser.renameTarget == item.url) { DispatchQueue.main.async { focused = true } }
             }
             .onExitCommand { browser.renameTarget = nil }
     }

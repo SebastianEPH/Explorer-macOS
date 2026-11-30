@@ -188,6 +188,7 @@ final class BrowserModel: ObservableObject {
             errorMessage = String(localized: "The folder “\(url.path)” could not be opened.")
             return
         }
+        if url != currentURL { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
         currentURL = url
         restoreViewPreferences(for: url)
         addressText = url.path
@@ -352,6 +353,7 @@ final class BrowserModel: ObservableObject {
     func selectTab(_ id: UUID) {
         guard let tab = tabs.first(where: { $0.id == id }) else { return }
         syncActiveTab()
+        if id != activeTabID { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
         activeTabID = id
         currentURL = tab.url
         if FolderViewConsistency.isOn(defaults) { restoreViewPreferences(for: tab.url) } // Fork
@@ -1108,6 +1110,13 @@ final class BrowserModel: ObservableObject {
                 .map { SortCriterion(field: $0, ascending: ascending) }
         }
         if !restoredSort.isEmpty { sortCriteria = restoredSort }
+    }
+
+    /// Fork: una carpeta sin vista guardada heredaba la de la siguiente al volver (lista → Papelera
+    /// en iconos → volver = iconos). Al salir de ella se guarda la vista que tenía.
+    private func rememberViewBeforeLeaving() {
+        guard FolderViewConsistency.isOn(defaults), defaults.data(forKey: viewPreferenceKey(for: currentURL)) == nil else { return }
+        saveViewPreferences()
     }
 
     private func viewPreferenceKey(for url: URL) -> String {

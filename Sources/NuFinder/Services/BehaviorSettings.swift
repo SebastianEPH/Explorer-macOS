@@ -222,6 +222,7 @@ struct FileBehaviorSection: View {
                     Text("Shows a confirmation before deleting with ⌘⌫ or the menu.")
                 }
                 TrashDeleteToggle() // Fork
+                TrashBarToggle() // Fork
             }
         }
         if shows("panels") {

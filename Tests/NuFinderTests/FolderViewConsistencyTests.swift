@@ -56,6 +56,32 @@ struct FolderViewConsistencyTests {
         #expect(browser.viewMode == .list, "apagado: como el original")
     }
 
+    // Bug: carpeta en lista (sin vista guardada) → Papelera (iconos) → volver: salía en iconos.
+    @Test func goingBackKeepsTheViewTheFolderHad() throws {
+        let work = try folder("Trabajo"), trash = try folder("Papelera")
+        let browser = BrowserModel(initialURL: work, restoresSession: false, defaults: defaults(on: true))
+        browser.viewMode = .list                    // se veía en lista, sin haberla guardado
+        save(.icons, at: trash, in: browser)        // la Papelera tiene su vista
+        browser.goBack()
+        #expect(browser.currentURL == work)
+        #expect(browser.viewMode == .list, "volvió con la vista de la Papelera")
+        browser.navigate(to: trash)
+        #expect(browser.viewMode == .icons)
+        browser.navigate(to: work)
+        #expect(browser.viewMode == .list)
+    }
+
+    @Test func goingBackKeepsTheViewWithTabs() throws {
+        let work = try folder("Trabajo"), trash = try folder("Papelera")
+        let browser = BrowserModel(initialURL: work, restoresSession: false, defaults: defaults(on: true))
+        browser.viewMode = .list
+        let first = browser.activeTabID
+        browser.newTab()
+        save(.icons, at: trash, in: browser)
+        browser.selectTab(first)
+        #expect(browser.viewMode == .list, "al volver a la pestaña salió la vista de la Papelera")
+    }
+
     // Flujo: dos pestañas con carpetas guardadas distinto → ir y volver entre ellas.
     @Test func switchingTabsShowsEachFolderView() throws {
         let a = try folder("A"), b = try folder("B")
@@ -63,7 +89,7 @@ struct FolderViewConsistencyTests {
         save(.icons, at: a, in: browser)
         save(.list, at: b, in: browser)
         browser.navigate(to: a)
-        let first = try #require(browser.activeTabID)
+        let first = browser.activeTabID
         browser.newTab(at: b)
         #expect(browser.viewMode == .list, "pestaña nueva en B → la vista de B")
         browser.selectTab(first)

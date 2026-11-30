@@ -32,6 +32,7 @@ enum DefaultSettings {
             "files.folderSizeParallel": 0,
             "volumes.ejectRetries": 3,
             "trash.deleteInside": true,
+            "trash.showBar": true,
             "middleClick.closesTab": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,

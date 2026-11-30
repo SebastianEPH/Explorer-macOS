@@ -149,6 +149,7 @@ struct ContentView: View {
             AddressBarRow()
             Divider()
             LayoutSearchBar() // Fork: búsqueda según Ajustes
+            TrashBarView() // Fork: barra de la Papelera con «Vaciar Papelera»
             HStack(spacing: 0) {
                 FileListView()
                 if let previewItem = previewItem(in: model) {
