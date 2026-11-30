@@ -49,6 +49,7 @@ struct FileListView: View {
             }
         }
         .onKeyPress { press in
+            guard browser.renameTarget == nil else { return .ignored } // Fork: mientras se renombra, las letras son del campo
             guard press.modifiers.isEmpty,
                   press.characters.count == 1,
                   let character = press.characters.first,
@@ -222,6 +223,7 @@ struct FileListView: View {
             return Set(items.indices.filter { browser.selection.contains(items[$0].url) })
         })
         .onKeyPress(.return) {
+            guard browser.renameTarget == nil else { return .ignored } // Fork: Intro termina el renombrado
             guard let selectedURL = browser.selection.first,
                   browser.displayedItems.contains(where: { $0.url == selectedURL }) else {
                 return .ignored
@@ -230,6 +232,7 @@ struct FileListView: View {
             return .handled
         }
         .onKeyPress(.space) {
+            guard browser.renameTarget == nil else { return .ignored } // Fork: el espacio es del campo al renombrar
             guard !browser.selection.isEmpty else { return .ignored }
             QuickLookService.shared.show(Array(browser.selection))
             return .handled
@@ -313,6 +316,7 @@ struct FileListView: View {
             moveKeyboardSelection(direction)
         }
         .onKeyPress(.return) {
+            guard browser.renameTarget == nil else { return .ignored } // Fork: Intro termina el renombrado
             guard let url = browser.selection.first,
                   browser.displayedItems.contains(where: { $0.url == url }) else {
                 return .ignored

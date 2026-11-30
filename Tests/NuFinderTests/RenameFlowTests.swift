@@ -154,6 +154,46 @@ struct RenameFlowTests {
         #expect(browser.items.map(\.name) == ["Explorer.txt"], "la lista sigue con el nombre anterior")
     }
 
+    /// Pulsa teclas de verdad: el evento entra por la ventana como desde el teclado
+    /// (las demás pruebas escribían directamente en el campo y no veían quién se quedaba las teclas).
+    private func press(_ text: String, in window: NSWindow) async throws {
+        for ch in text {
+            let s = String(ch)
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                let code: UInt16 = s == "\r" ? 36 : 0
+                if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, characters: s, charactersIgnoringModifiers: s,
+                                            isARepeat: false, keyCode: code) { window.sendEvent(e) }
+            }
+            try await spin(0.05)
+        }
+    }
+
+    /// Bug real: escribir «a» en el campo seleccionaba el primer archivo que empieza por «a»
+    /// (la búsqueda por teclado de la lista se quedaba las letras) y el nombre no cambiaba.
+    @Test(arguments: [FileViewMode.list, .icons, .compact])
+    func typingWithTheKeyboardGoesToTheField(mode: FileViewMode) async throws {
+        let dir = try folder(["viejo.txt", "abc.txt", "explorer-otro.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = mode
+        try await spin(0.4)
+        let file = try #require(browser.items.first { $0.name == "viejo.txt" }?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        try await spin(0.6)
+        window.makeKeyAndOrderFront(nil)
+        try await spin(0.2)
+        let editor = try #require(window.firstResponder as? NSTextView, "el campo no tiene el foco (\(mode))")
+        editor.selectAll(nil)
+        try await press("a Explorer", in: window)
+        #expect(browser.selection == [file], "escribir cambió la selección a otro archivo (\(mode))")
+        #expect(editingField(in: window)?.stringValue == "a Explorer", "las letras no llegaron al campo (\(mode))")
+        try await press("\r", in: window)
+        try await spin(0.4)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("a Explorer").path), "no se renombró (\(mode))")
+        #expect(browser.renameTarget == nil)
+    }
+
     /// Esc cancela sin tocar el archivo.
     @Test func escapeCancels() async throws {
         let dir = try folder(["a.txt"])
