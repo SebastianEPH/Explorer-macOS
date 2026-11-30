@@ -4,7 +4,7 @@ enum ArchiveService {
     static let supportedExtensions = ["zip", "tar", "tgz", "gz", "bz2", "xz"]
 
     nonisolated static func isArchive(_ url: URL) -> Bool {
-        supportedExtensions.contains(url.pathExtension.lowercased())
+        supportedExtensions.contains(url.pathExtension.lowercased()) || ArchiveFormats.isExtraArchive(url) // Fork
     }
 
     nonisolated static func createZip(from sources: [URL], at destination: URL) throws {
@@ -26,9 +26,15 @@ enum ArchiveService {
             let ext = archive.pathExtension.lowercased()
             if ext == "zip" {
                 try validateEntries(command: "/usr/bin/zipinfo", arguments: ["-1", archive.path])
-                try run("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, destination.path])
+                do { try run("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, destination.path]) } catch {
+                    guard ArchiveFormats.isOn else { throw error } // Fork: si ditto no puede, se prueba con tar
+                    try run("/usr/bin/tar", arguments: ["-xf", archive.path, "-C", destination.path])
+                }
             } else {
-                try validateEntries(command: "/usr/bin/tar", arguments: ["-tf", archive.path])
+                do { try validateEntries(command: "/usr/bin/tar", arguments: ["-tf", archive.path]) } catch where ArchiveFormats.isUnrecognized(error) { // Fork: .gz de un solo archivo
+                    if try ArchiveFormats.extractSingleFile(archive, to: destination) { return }
+                    throw error
+                }
                 try run("/usr/bin/tar", arguments: ["-xf", archive.path, "-C", destination.path])
             }
         } catch {
@@ -41,8 +47,7 @@ enum ArchiveService {
         let output = try run(command, arguments: arguments)
         for rawLine in output.split(separator: "\n") {
             let entry = String(rawLine)
-            let components = entry.split(separator: "/", omittingEmptySubsequences: false)
-            if entry.hasPrefix("/") || components.contains("..") {
+            if ArchiveFormats.isUnsafeEntry(entry) { // Fork: «/» suelto (zips de Windows) no es peligroso
                 throw CocoaError(.fileReadCorruptFile)
             }
         }

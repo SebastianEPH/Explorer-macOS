@@ -144,6 +144,39 @@ struct WindowUITests {
         #expect(menu[index + 1].isEmpty && menu[index + 2] == String(localized: "Cut"), "\(menu)") // línea y luego Cortar
     }
 
+    /// Clic derecho sobre un .rar en la ventana real: «Extraer aquí» sale solo con «Más formatos» encendido.
+    /// Flujo: apagar en Ajustes → no sale → encender → sale (la extracción: `ArchiveFormatsTests.extractHereFlowWithWindowsZip`).
+    @Test func extractHereOnRarFollowsSetting() async throws {
+        let defaults = UserDefaults.standard
+        let savedHidden = defaults.string(forKey: ContextMenuSettings.hiddenKey)
+        let savedFormats = defaults.object(forKey: ArchiveFormats.key)
+        defer {
+            defaults.set(savedHidden, forKey: ContextMenuSettings.hiddenKey)
+            defaults.set(savedFormats, forKey: ArchiveFormats.key)
+        }
+        defaults.set("", forKey: ContextMenuSettings.hiddenKey)
+        defaults.set(false, forKey: ArchiveFormats.key)
+
+        let url = try folder("rar", files: ["a.rar"])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let window = try await openWindow(at: url)
+        defer { window.close() }
+        let browser = try #require(KeyWindowFocus.shared.browser(for: window))
+        for _ in 0..<40 where browser.displayedItems.isEmpty { try await spin(0.1) }
+        browser.viewMode = .list
+        try await spin(1)
+        let extract = String(localized: "Extract Here")
+        let off = try #require(firstRowMenu(in: window))
+        #expect(!off.contains(extract), "apagado = original: \(off)")
+
+        defaults.set(true, forKey: ArchiveFormats.key)
+        browser.reload()
+        try await spin(1)
+        let on = try #require(firstRowMenu(in: window))
+        #expect(on.contains(extract), "\(on)")
+
+    }
+
     // MARK: paleta de comandos
 
     /// Busca también en español: «carpeta» encuentra «New Folder» (antes solo en inglés).

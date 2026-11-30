@@ -33,6 +33,7 @@ enum DefaultSettings {
             "volumes.ejectRetries": 3,
             "trash.deleteInside": true,
             "trash.showBar": true,
+            "archive.moreFormats": true,
             "middleClick.closesTab": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,

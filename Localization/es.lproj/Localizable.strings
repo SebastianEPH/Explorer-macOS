@@ -1195,3 +1195,6 @@
 "Inside the Trash, a bar on top says how many items there are and has an “Empty Trash” button. Off: the Trash looks like any other folder, as before." = "Dentro de la Papelera, una barra arriba dice cuántos elementos hay y tiene el botón «Vaciar Papelera». Apagado: la Papelera se ve como cualquier carpeta, como antes.";
 "Preview: inside the Trash" = "Vista previa: dentro de la Papelera";
 "No bar" = "Sin barra";
+"Extract more archive formats" = "Descomprimir más formatos";
+"“Extract Here” also opens RAR, 7z, ISO, zst, cab, xar, cpio… and single .gz/.bz2 files; “x.tar.gz” extracts to “x”. Off: only zip, tar, gz, bz2 and xz, as before." = "«Extraer aquí» también abre RAR, 7z, ISO, zst, cab, xar, cpio… y archivos .gz/.bz2 sueltos; «x.tar.gz» se extrae en «x». Apagado: solo zip, tar, gz, bz2 y xz, como antes.";
+"Preview: right-click on an archive" = "Vista previa: clic derecho sobre un archivo comprimido";

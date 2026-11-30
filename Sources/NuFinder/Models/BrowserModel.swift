@@ -823,7 +823,7 @@ final class BrowserModel: ObservableObject {
             var destinations: [URL] = []
             do {
                 for archive in archives {
-                    let stem = archive.deletingPathExtension().lastPathComponent
+                    let stem = ArchiveFormats.folderName(for: archive) // Fork: «x.tar.gz» → «x»
                     let desired = currentURL.appendingPathComponent(stem)
                     let destination = FileOperationManager.uniqueDestination(for: desired, in: currentURL)
                     try await Task.detached {
