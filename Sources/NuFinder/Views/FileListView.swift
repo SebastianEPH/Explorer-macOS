@@ -946,6 +946,8 @@ private struct RenameField: View {
     let item: FileItem
     @State private var name: String = ""
     @FocusState private var focused: Bool
+    @State private var appearedAt = Date() // Fork
+    @State private var hadFocus = false // Fork
 
     var body: some View {
         TextField("Name", text: $name)
@@ -956,8 +958,14 @@ private struct RenameField: View {
             .onAppear {
                 name = item.name
                 focused = true
+                appearedAt = Date() // Fork: RenameGuard
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { if !focused && name == item.name && browser.renameTarget == item.url { focused = true } } // Fork
             }
             .onSubmit { browser.rename(item.url, to: name) }
+            .onChange(of: focused) { _, now in // Fork: si el foco se va al aparecer (menú que se cierra), vuelve
+                if now && !hadFocus { hadFocus = true; appearedAt = Date() }
+                if RenameGuard.shouldRefocus(focused: now, appearedAt: appearedAt, nameChanged: name != item.name, stillRenaming: browser.renameTarget == item.url) { DispatchQueue.main.async { focused = true } }
+            }
             .onExitCommand { browser.renameTarget = nil }
     }
 }

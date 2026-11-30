@@ -1,0 +1,200 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import NuFinder
+
+/// Renombrar de punta a punta con una ventana real: aparece el campo, tiene el foco,
+/// se escribe y al pulsar Intro el archivo cambia de nombre en el disco.
+@Suite(.serialized) @MainActor
+struct RenameFlowTests {
+    private func spin(_ s: Double = 0.5) async throws {
+        _ = NSApplication.shared
+        try await Task.sleep(for: .milliseconds(Int(s * 1000)))
+    }
+
+    private func folder(_ files: [String]) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RenameFlow-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        for f in files { try Data("x".utf8).write(to: url.appendingPathComponent(f)) }
+        return url.standardizedFileURL
+    }
+
+    private func open(_ url: URL) async throws -> (NSWindow, BrowserModel) {
+        let before = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
+        WindowService.open(at: url)
+        try await spin()
+        let window = try #require(try await TestWindows.window(at: url, excluding: before))
+        let browser = try #require(KeyWindowFocus.shared.browser(for: window))
+        for _ in 0..<30 where browser.isLoading || browser.items.isEmpty { try await spin(0.1) }
+        NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        return (window, browser)
+    }
+
+    /// El campo de texto que está editando (el editor de campo es el primer respondedor).
+    private func editingField(in window: NSWindow) -> NSTextField? {
+        if let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+           let field = editor.delegate as? NSTextField { return field }
+        return nil
+    }
+
+    /// Simula al usuario: escribe el nombre en el campo con foco y pulsa Intro.
+    private func type(_ text: String, in window: NSWindow) async throws -> Bool {
+        guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else { return false }
+        editor.selectAll(nil)
+        editor.insertText(text, replacementRange: editor.selectedRange())
+        editor.insertNewline(nil)
+        try await spin(0.4)
+        return true
+    }
+
+    private func flow(viewMode: FileViewMode, stealFocus: Bool = false, start: (BrowserModel, URL) -> Void) async throws {
+        let dir = try folder(["viejo.txt", "otro.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = viewMode
+        try await spin(0.4)
+        NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        let file = try #require(browser.items.first { $0.name == "viejo.txt" }?.url)
+        start(browser, file)
+        if stealFocus {
+            // Lo que hace macOS al cerrarse el menú contextual: devuelve el foco a la lista.
+            for _ in 0..<100 where editingField(in: window) == nil { try await spin(0.02) }
+            window.makeFirstResponder(nil)
+        }
+        try await spin(0.6)
+        #expect(browser.renameTarget == file, "el renombrado se canceló solo (\(viewMode)) \(String(describing: browser.renameTarget)) vs \(file)")
+        #expect(editingField(in: window)?.stringValue == "viejo.txt", "el campo de renombrar no tiene el foco (\(viewMode))")
+        #expect(try await type("nuevo.txt", in: window), "no se pudo escribir en el campo (\(viewMode))")
+        let moved = FileManager.default.fileExists(atPath: dir.appendingPathComponent("nuevo.txt").path)
+        #expect(moved, "el archivo no cambió de nombre (\(viewMode))")
+        #expect(browser.renameTarget == nil)
+    }
+
+    @Test func renameFromContextMenuInList() async throws {
+        try await flow(viewMode: .list) { b, f in b.selection = [f]; b.renameTarget = f }
+    }
+
+    @Test func renameFromContextMenuInIcons() async throws {
+        try await flow(viewMode: .icons) { b, f in b.selection = [f]; b.renameTarget = f }
+    }
+
+    @Test func renameFromContextMenuInCompact() async throws {
+        try await flow(viewMode: .compact) { b, f in b.selection = [f]; b.renameTarget = f }
+    }
+
+    /// Clic derecho sobre un archivo NO seleccionado → Renombrar: cambia la selección y a la vez
+    /// pide el renombrado (lo que hace el menú contextual).
+    @Test func renameWhenSelectionChangesAtTheSameTime() async throws {
+        try await flow(viewMode: .list) { b, f in
+            b.selection = Set(b.items.filter { $0.name == "otro.txt" }.map(\.url))
+            b.selection = [f]; b.renameTarget = f
+        }
+    }
+
+    /// Al cerrarse el menú contextual el foco vuelve a la lista justo cuando aparece el campo:
+    /// antes eso terminaba la edición sin cambios y el renombrado se cancelaba solo.
+    @Test func renameSurvivesFocusReturningAfterTheMenuCloses() async throws {
+        try await flow(viewMode: .list, stealFocus: true) { b, f in b.selection = [f]; b.renameTarget = f }
+    }
+
+    @Test func renameSurvivesFocusReturningInIcons() async throws {
+        try await flow(viewMode: .icons, stealFocus: true) { b, f in b.selection = [f]; b.renameTarget = f }
+    }
+
+    /// Pasado el primer momento, hacer clic fuera no le roba el foco a lo demás (como el original).
+    @Test func focusLostLaterIsNotStolenBack() async throws {
+        let dir = try folder(["a.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = .list
+        try await spin(0.4)
+        let file = try #require(browser.items.first?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        try await spin(RenameGuard.grace + 0.3)
+        #expect(editingField(in: window) != nil)
+        window.makeFirstResponder(nil)
+        try await spin(0.4)
+        #expect(editingField(in: window) == nil)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// Esc cancela sin tocar el archivo.
+    @Test func escapeCancels() async throws {
+        let dir = try folder(["a.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = .list
+        try await spin(0.4)
+        let file = try #require(browser.items.first?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        try await spin(0.8)
+        guard let editor = window.firstResponder as? NSTextView else { Issue.record("el campo no tiene el foco"); return }
+        editor.insertText("zzz", replacementRange: editor.selectedRange())
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        try await spin(0.3)
+        #expect(browser.renameTarget == nil)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("a.txt").path))
+    }
+}
+
+/// Unitarias: lo que hace `rename` y la regla para recuperar el foco.
+@Suite @MainActor
+struct RenameLogicTests {
+    private func setup(_ files: [String]) throws -> (URL, BrowserModel) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("RenameLogic-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for f in files { try Data("x".utf8).write(to: root.appendingPathComponent(f)) }
+        return (root, BrowserModel(initialURL: root, restoresSession: false))
+    }
+
+    @Test func renamesAFile() throws {
+        let (root, b) = try setup(["a.txt"])
+        let a = root.appendingPathComponent("a.txt")
+        b.renameTarget = a
+        b.rename(a, to: "  b.txt  ")
+        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("b.txt").path))
+        #expect(b.renameTarget == nil && b.errorMessage == nil)
+    }
+
+    @Test func sameNameJustCloses() throws {
+        let (root, b) = try setup(["a.txt"])
+        let a = root.appendingPathComponent("a.txt")
+        b.renameTarget = a
+        b.rename(a, to: "a.txt")
+        #expect(b.renameTarget == nil && b.errorMessage == nil)
+        #expect(FileManager.default.fileExists(atPath: a.path))
+    }
+
+    @Test func slashOrEmptyIsRejectedAndKeepsEditing() throws {
+        let (root, b) = try setup(["a.txt"])
+        let a = root.appendingPathComponent("a.txt")
+        for bad in ["x/y", "   "] {
+            b.renameTarget = a; b.errorMessage = nil
+            b.rename(a, to: bad)
+            #expect(b.errorMessage != nil)
+            #expect(b.renameTarget == a)
+        }
+        #expect(FileManager.default.fileExists(atPath: a.path))
+    }
+
+    @Test func existingNameIsRejected() throws {
+        let (root, b) = try setup(["a.txt", "b.txt"])
+        let a = root.appendingPathComponent("a.txt")
+        b.renameTarget = a
+        b.rename(a, to: "b.txt")
+        #expect(b.errorMessage != nil)
+        #expect(FileManager.default.fileExists(atPath: a.path))
+    }
+
+    @Test func refocusOnlyAtTheStartAndWithoutTyping() {
+        let start = Date()
+        #expect(RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start.addingTimeInterval(0.1), nameChanged: false, stillRenaming: true))
+        #expect(!RenameGuard.shouldRefocus(focused: true, appearedAt: start, now: start, nameChanged: false, stillRenaming: true))
+        #expect(!RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start.addingTimeInterval(RenameGuard.grace + 0.1), nameChanged: false, stillRenaming: true))
+        #expect(!RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start, nameChanged: true, stillRenaming: true))
+        #expect(!RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start, nameChanged: false, stillRenaming: false))
+    }
+}

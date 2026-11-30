@@ -100,9 +100,12 @@ struct SMBTests {
             #expect(controller.running)
             #expect(controller.shares == [SMBShare(name: "Proyecto X", path: folder.path, readOnly: true, guest: false)])
 
-            await controller.share(folder.deletingLastPathComponent().appendingPathComponent("Otra"), guest: true)
+            // «Otra» no existe en el disco: los invitados no podrían leerla, así que se comparte sin ellos.
+            let other = folder.deletingLastPathComponent().appendingPathComponent("Otra")
+            await controller.share(other, guest: true)
             #expect(!fake.adminScripts[1].contains("launchctl")) // ya estaba encendido
-            #expect(controller.shares.map(\.name) == ["Otra", "Proyecto X"] && controller.shares[0].guest)
+            #expect(controller.shares.map(\.name) == ["Otra", "Proyecto X"])
+            #expect(controller.shares[0].guest == SMBShare.guestsCanRead(other.path))
 
             await controller.unshare(controller.shares[1])
             #expect(controller.shares.map(\.name) == ["Otra"])
@@ -129,9 +132,9 @@ struct SMBTests {
         #expect(es.localizedString(forKey: NetworkMenu.title, value: nil, table: nil) == "Red")
         let source = try String(contentsOfFile: "Sources/NuFinder/Views/NetworkWindows.swift", encoding: .utf8)
         let menu = source.components(separatedBy: "struct NetworkMenu")[1].components(separatedBy: "struct NetworkSettingsSection")[0]
-        // FTP y SMB a la vista, cada acción dice a qué tipo de servidor va, y hay acceso a la configuración.
-        for text in ["Menu(\"FTP\")", "Menu(\"SMB (Windows, NAS, Mac)\")", "Connect to an FTP Server…", "Connect to an SMB Server…",
-                     "Share a Folder by FTP…", "Share a Folder by SMB…", "Network Settings…"] { #expect(menu.contains(text), "\(text)") }
+        // FTP y SMB a la vista, cada uno con sus conexiones, su servidor y sus ajustes.
+        for text in ["Menu(\"FTP\")", "Menu(\"SMB (Windows, NAS, Mac)\")", "Add FTP Connection…", "Add SMB Connection…",
+                     "My FTP Server", "My SMB Server", "FTP Settings…", "SMB Settings…"] { #expect(menu.contains(text), "\(text)") }
     }
 
     // Cambiar permisos de una carpeta ya compartida (antes solo se podía dejar de compartir).
