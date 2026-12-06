@@ -1213,3 +1213,25 @@
 "Only when Explorer shows the files. Turn on “Show files in Explorer instead of Finder” above." = "Solo cuando Explorer muestra los archivos. Enciende «Mostrar los archivos en Explorer en vez del Finder» arriba.";
 "Opening folders from the Dock or from other apps keeps going to Finder: macOS doesn’t let another app take that over." = "Abrir carpetas desde el Dock o desde otras apps sigue yendo al Finder: macOS no deja que otra app se encargue de eso.";
 "Show in Folder" = "Mostrar en carpeta";
+
+/* Fork: «Red» dentro de Explorer (NetworkBrowser.swift) */
+"Computers and servers on your Wi‑Fi or network, and your saved connections." = "Equipos y servidores de tu Wi‑Fi o red, y tus conexiones guardadas.";
+"Connected now" = "Conectado ahora";
+"Computers on your network" = "Equipos en tu red";
+"Searching…" = "Buscando…";
+"No computers found. Check that they share folders and are on the same network." = "No se encontró ningún equipo. Comprueba que compartan carpetas y estén en la misma red.";
+"My connections" = "Mis conexiones";
+"None yet. Add them in Settings → Network." = "Ninguna todavía. Añádelas en Ajustes → Red.";
+"Computer" = "Equipo";
+"Log in" = "Entrar";
+"As guest (no user)" = "Como invitado (sin usuario)";
+"Save in “My connections”" = "Guardar en «Mis conexiones»";
+"Show shared folders" = "Ver carpetas compartidas";
+"Refresh folders" = "Volver a leer las carpetas";
+"Shared folders" = "Carpetas compartidas";
+"This computer doesn’t share any folder with this user." = "Este equipo no comparte ninguna carpeta con este usuario.";
+"Choose a computer to see its shared folders." = "Elige un equipo para ver sus carpetas compartidas.";
+"Couldn’t reach this computer. Check that Explorer has the Local Network permission (Settings → System → Permissions)." = "No se pudo llegar a este equipo. Comprueba que Explorer tenga el permiso de Red local (Ajustes → Sistema → Permisos).";
+"Open “Network” inside Explorer" = "Abrir «Red» dentro de Explorer";
+"Shows the computers on your network, their shared folders and your saved connections in Explorer. Off: opens Finder’s Network window." = "Muestra en Explorer los equipos de tu red, sus carpetas compartidas y tus conexiones guardadas. Apagado: abre la ventana Red del Finder.";
+"Finder → Network" = "Finder → Red";

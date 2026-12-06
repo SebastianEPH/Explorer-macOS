@@ -306,6 +306,7 @@ struct AppearanceSection: View {
                     Label("Show “Locations” (disks and servers)", systemImage: "externaldrive")
                 }
                 SidebarExtrasToggles()
+                NetworkBrowserToggle() // Fork: «Red» dentro de Explorer o en el Finder
             }
         }
     }

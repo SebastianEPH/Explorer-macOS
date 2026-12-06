@@ -61,31 +61,11 @@ struct SidebarView: View {
                     if showsLocations { // Fork
                     Section("Locations") {
                         ForEach(volumes) { volume in
-                            HStack(spacing: 8) {
-                                Button {
-                                    browser.navigate(to: volume.url)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Label(volume.name, systemImage: volume.iconName)
-                                            .lineLimit(1)
-                                        if let fraction = volume.usedFraction {
-                                            ProgressView(value: fraction)
-                                                .controlSize(.mini)
-                                        }
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                Spacer(minLength: 2)
-                                if volume.canDisconnect {
-                                    Button {
-                                        requestEject(volume)
-                                    } label: {
-                                        Image(systemName: "eject")
-                                    }
-                                    .buttonStyle(.borderless)
-                                    .help(volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)"))
-                                }
-                            }
+                            SidebarVolumeRow( // Fork: toda la fila hace caso al clic (antes no entraba)
+                                name: volume.name, symbol: volume.iconName, usedFraction: volume.usedFraction,
+                                isCurrent: volume.url.standardizedFileURL == browser.currentURL.standardizedFileURL,
+                                ejectHelp: !volume.canDisconnect ? nil : volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)"),
+                                open: { browser.navigate(to: volume.url) }, eject: { requestEject(volume) })
                             .dropDestination(for: URL.self) { urls, _ in
                                 moveDroppedItems(urls, to: volume.url)
                             }

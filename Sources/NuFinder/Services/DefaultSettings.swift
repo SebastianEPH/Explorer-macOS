@@ -43,6 +43,7 @@ enum DefaultSettings {
             "view.iconSize": 40.0,
             "shortcut.commandPalette": "p",
             "fileViewer.enabled": true,
+            "sidebar.networkInExplorer": true,
         ]
     }
 

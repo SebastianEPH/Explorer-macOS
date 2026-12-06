@@ -56,6 +56,7 @@ struct ContentView: View {
         }
         .toolbar { toolbar }
         .splitOpenReceiver(primary: browser, secondary: secondaryBrowser) // Fork: rueda → panel dividido
+        .networkBrowserReceiver(primary: browser, secondary: secondaryBrowser) // Fork: «Red» dentro de Explorer
         .background(WindowTitleVisibility()) // Fork: título de la ventana según Ajustes
         .background(WindowRepresentedURL(url: activeBrowser.currentURL)) // Fork: ruta en su propia ventana
         .onAppear {

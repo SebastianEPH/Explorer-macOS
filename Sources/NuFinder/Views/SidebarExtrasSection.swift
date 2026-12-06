@@ -58,11 +58,13 @@ enum SidebarExtras: String, CaseIterable, Identifiable {
         name.hasPrefix("Dropbox") ? "shippingbox" : name.hasPrefix("Google") ? "externaldrive.badge.icloud" : "cloud"
     }
 
-    /// Abre una ventana que solo existe en Finder.
-    @MainActor
-    static func openFinderWindow(_ app: String) {
+    /// Abre una ventana que solo existe en Finder. Se sustituye en pruebas (no abrir el Finder).
+    @MainActor static var finderOpener: (String) -> Void = { app in
         NSWorkspace.shared.open(URL(filePath: "/System/Library/CoreServices/Finder.app/Contents/Applications/\(app).app"))
     }
+
+    @MainActor
+    static func openFinderWindow(_ app: String) { finderOpener(app) }
 
     /// Borra para siempre lo que hay en la Papelera, tras confirmarlo.
     @MainActor
@@ -101,7 +103,10 @@ struct SidebarExtrasRows: View {
                 .help(Text("Send the selected files by AirDrop, or open the AirDrop window"))
         }
         if showsNetwork {
-            row(SidebarExtras.network.title, SidebarExtras.network.symbol, url: nil) { SidebarExtras.openFinderWindow("Network") }
+            row(SidebarExtras.network.title, SidebarExtras.network.symbol, url: nil) {
+                // Dentro de Explorer (hoja «Red»); apagado = la ventana Red del Finder, como antes.
+                if NetworkBrowserSettings.isOn() { NetworkBrowserRequest.shared.open(from: browser) } else { SidebarExtras.openFinderWindow("Network") }
+            }
         }
         if showsCloud {
             ForEach(SidebarExtras.cloudFolders(), id: \.url) { cloud in
