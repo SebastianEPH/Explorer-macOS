@@ -43,7 +43,7 @@ struct FileListView: View {
     var body: some View {
         Group {
             if browser.viewMode == .list {
-                listView
+                listView.revealScroll(browser) // Fork: archivo mostrado desde otra app, a la vista
             } else {
                 tileView
             }
@@ -282,6 +282,7 @@ struct FileListView: View {
             }
             .padding(10)
             .background(ScrollViewFinder(scroller: autoScroller))
+            .revealScroll(browser) // Fork: archivo mostrado desde otra app, a la vista
         }
         .coordinateSpace(name: "fileTilePane")
         .onPreferenceChange(TileFramePreferenceKey.self) { frames in

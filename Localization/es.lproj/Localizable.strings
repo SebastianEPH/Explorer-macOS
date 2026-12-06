@@ -1198,3 +1198,18 @@
 "Extract more archive formats" = "Descomprimir más formatos";
 "“Extract Here” also opens RAR, 7z, ISO, zst, cab, xar, cpio… and single .gz/.bz2 files; “x.tar.gz” extracts to “x”. Off: only zip, tar, gz, bz2 and xz, as before." = "«Extraer aquí» también abre RAR, 7z, ISO, zst, cab, xar, cpio… y archivos .gz/.bz2 sueltos; «x.tar.gz» se extrae en «x». Apagado: solo zip, tar, gz, bz2 y xz, como antes.";
 "Preview: right-click on an archive" = "Vista previa: clic derecho sobre un archivo comprimido";
+
+/* Fork: Explorer como visor de archivos (DefaultFileViewer) */
+"Default File Viewer" = "Visor de archivos";
+"Show files in Explorer instead of Finder" = "Mostrar los archivos en Explorer en vez del Finder";
+"When another app asks to show a file (“Show in Folder” in Chrome, the magnifier in Safari’s downloads, “Show in Finder” in other apps), Explorer opens its folder with the file selected. Off: Finder, as before." = "Cuando otra app pide mostrar un archivo («Mostrar en carpeta» de Chrome, la lupa de las descargas de Safari, «Mostrar en Finder» de otras apps), Explorer abre su carpeta con el archivo seleccionado. Apagado: el Finder, como antes.";
+"macOS sends “Show in Finder” to Explorer." = "macOS manda «Mostrar en Finder» a Explorer.";
+"macOS sends “Show in Finder” to Finder." = "macOS manda «Mostrar en Finder» al Finder.";
+"Another app is set as the file viewer (%@). Turning this on replaces it; turning it off again restores Finder." = "Hay otra app como visor de archivos (%@). Si lo enciendes, la sustituye; si luego lo apagas, vuelve el Finder.";
+"Where to show it" = "Dónde mostrarlo";
+"If the front window already shows that folder, the file is just selected there." = "Si la ventana de delante ya muestra esa carpeta, solo se selecciona el archivo en ella.";
+"New tab in the front window" = "Pestaña nueva en la ventana de delante";
+"New window" = "Ventana nueva";
+"Only when Explorer shows the files. Turn on “Show files in Explorer instead of Finder” above." = "Solo cuando Explorer muestra los archivos. Enciende «Mostrar los archivos en Explorer en vez del Finder» arriba.";
+"Opening folders from the Dock or from other apps keeps going to Finder: macOS doesn’t let another app take that over." = "Abrir carpetas desde el Dock o desde otras apps sigue yendo al Finder: macOS no deja que otra app se encargue de eso.";
+"Show in Folder" = "Mostrar en carpeta";

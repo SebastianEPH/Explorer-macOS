@@ -18,6 +18,7 @@ struct SettingsView: View {
         TabView(selection: $settingsTab) { // Fork: Ajustes en pestañas, y dentro de cada una un panel con sus apartados
             SettingsPagesView(tab: "general", pages: [
                 SettingsPage("terminal", "Terminal application", "terminal") { terminalSection },
+                SettingsPage("fileViewer", "Default File Viewer", "folder.badge.gearshape") { DefaultFileViewerSection() }, // Fork
                 SettingsPage("toolbar", "Toolbar", "menubar.rectangle") { toolbarSection },
                 SettingsPage("shortcuts", "Keyboard Shortcuts", "command") { shortcutsSection },
                 SettingsPage("git", "Git", "arrow.triangle.branch") { gitSection },

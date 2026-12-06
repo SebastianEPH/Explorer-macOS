@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         MenuBarSettings.applySystemItems() // Fork: sin Emoji y dictado en Edición (antes de crear el menú)
         MenuBarSettings.applyWindowTabbing() // Fork: sin pestañas de ventana de macOS
+        DefaultFileViewer.takeOverOpenEvents() // Fork: «Mostrar en Finder» de otras apps llega a Explorer, no a SwiftUI
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -17,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FTPServerController.shared.start() // Fork: servidor FTP si está encendido
         SMBServerController.shared.start() // Fork: estado del servidor SMB (solo publica cambios)
         SMBServerController.shared.start() // Fork: estado del servidor SMB de macOS
+        DefaultFileViewer.start() // Fork: «Mostrar en Finder» de otras apps abre Explorer
         DispatchQueue.main.async { MenuBarSettings.startCleaning() } // Fork: sin «Autorrelleno» en Edición
         // A SwiftPM executable reaches didFinishLaunching before SwiftUI has
         // necessarily installed its WindowGroup. Activate on the next run-loop
@@ -47,6 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               url.isFileURL else { return }
         WindowService.recordClosedWindow(at: url)
     }
+
+    func application(_ application: NSApplication, open urls: [URL]) { DefaultFileViewer.open(urls) } // Fork: lo que otras apps piden mostrar
 
     func applicationShouldHandleReopen(
         _ sender: NSApplication,

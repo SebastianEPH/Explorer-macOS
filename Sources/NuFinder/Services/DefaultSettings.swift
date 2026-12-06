@@ -42,6 +42,7 @@ enum DefaultSettings {
             "layout.roundedTabs": true,
             "view.iconSize": 40.0,
             "shortcut.commandPalette": "p",
+            "fileViewer.enabled": true,
         ]
     }
 
