@@ -36,10 +36,20 @@ codesign --force --deep --sign "Explorer Firma" "$APP"
 codesign --verify --deep --strict "$APP"
 
 echo "==> Instalando Explorer $VERSION"
+RUNNING="/Applications/Explorer.app/Contents/MacOS/Explorer"
 osascript -e 'tell application id "com.miguelrodriguez.NuFinder" to quit' 2>/dev/null || true
-sleep 2
+# Esperar de verdad a que se cierre (antes: 2 s fijos y, si no se cerraba, seguía la versión vieja).
+for _ in $(seq 1 30); do pgrep -f "$RUNNING" >/dev/null || break; sleep 0.5; done
+WAS_OPEN=0
+if pgrep -f "$RUNNING" >/dev/null; then WAS_OPEN=1; fi
 rm -rf /Applications/Explorer.app
 ditto "$APP" /Applications/Explorer.app
 xattr -dr com.apple.quarantine /Applications/Explorer.app
+if [ "$WAS_OPEN" = 1 ]; then
+  # No se fuerza el cierre: podría cortar una copia o un movimiento en curso.
+  echo "AVISO: Explorer no se cerró (¿una operación o un aviso abierto?). Sigue abierta la versión anterior: ciérrala con ⌘Q y ábrela para usar la $VERSION."
+  exit 2
+fi
 open /Applications/Explorer.app
-echo "Listo: Explorer $VERSION instalado"
+for _ in $(seq 1 20); do pgrep -f "$RUNNING" >/dev/null && break; sleep 0.5; done
+echo "Listo: Explorer $VERSION instalado y abierto"
