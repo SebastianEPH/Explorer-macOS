@@ -40,14 +40,18 @@ RUNNING="/Applications/Explorer.app/Contents/MacOS/Explorer"
 osascript -e 'tell application id "com.miguelrodriguez.NuFinder" to quit' 2>/dev/null || true
 # Esperar de verdad a que se cierre (antes: 2 s fijos y, si no se cerraba, seguía la versión vieja).
 for _ in $(seq 1 30); do pgrep -f "$RUNNING" >/dev/null || break; sleep 0.5; done
+# Si no hizo caso (hoja abierta → «Cancelado», -128), se cierra igual: el usuario quiere la versión nueva siempre.
+if pgrep -f "$RUNNING" >/dev/null; then
+  pkill -TERM -f "$RUNNING" || true
+  for _ in $(seq 1 20); do pgrep -f "$RUNNING" >/dev/null || break; sleep 0.5; done
+fi
 WAS_OPEN=0
 if pgrep -f "$RUNNING" >/dev/null; then WAS_OPEN=1; fi
 rm -rf /Applications/Explorer.app
 ditto "$APP" /Applications/Explorer.app
 xattr -dr com.apple.quarantine /Applications/Explorer.app
 if [ "$WAS_OPEN" = 1 ]; then
-  # No se fuerza el cierre: podría cortar una copia o un movimiento en curso.
-  echo "AVISO: Explorer no se cerró (¿una operación o un aviso abierto?). Sigue abierta la versión anterior: ciérrala con ⌘Q y ábrela para usar la $VERSION."
+  echo "AVISO: Explorer no se cerró ni con TERM. Sigue abierta la versión anterior: ciérrala con ⌘Q y ábrela para usar la $VERSION."
   exit 2
 fi
 open /Applications/Explorer.app
