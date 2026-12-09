@@ -112,6 +112,51 @@ enum QuickTransfer {
             try? FileManager.default.removeItem(at: temporary)
             throw error
         }
+        let wasLocked = isLocked(temporary) || isLocked(target)
+        setLocked(temporary, false); setLocked(target, false)
         _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+        if wasLocked { setLocked(target, true) }
+    }
+
+    // MARK: Archivos bloqueados
+
+    /// Fork: en discos exFAT/FAT el «solo lectura» de Windows llega a macOS como bloqueado (`uchg`),
+    /// y un archivo bloqueado no se puede mover, renombrar ni borrar («no tienes permiso para acceder
+    /// a “24”», con los objetos de `.git`). Windows sí los mueve: se desbloquea, se mueve y se vuelve a
+    /// bloquear en el destino.
+    nonisolated static func isLocked(_ url: URL) -> Bool {
+        (try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable == true
+    }
+
+    nonisolated static func setLocked(_ url: URL, _ locked: Bool) {
+        var values = URLResourceValues()
+        values.isUserImmutable = locked
+        var u = URL(fileURLWithPath: url.path)
+        try? u.setResourceValues(values)
+    }
+
+    /// Ejecuta `body` con `urls` desbloqueados; si alguno lo estaba, `relock` queda bloqueado al final.
+    nonisolated static func unlocking<T>(_ urls: [URL], relock: URL?, _ body: () throws -> T) rethrows -> T {
+        let locked = urls.filter(isLocked)
+        locked.forEach { setLocked($0, false) }
+        do {
+            let result = try body()
+            if !locked.isEmpty, let relock { setLocked(relock, true) }
+            return result
+        } catch {
+            locked.forEach { setLocked($0, true) } // falló: todo como estaba
+            throw error
+        }
+    }
+
+    /// Borra aunque haya archivos bloqueados dentro (solo se usa con lo que ya se copió al destino).
+    nonisolated static func removeEvenIfLocked(_ url: URL) throws {
+        do { try FileManager.default.removeItem(at: url); return } catch {
+            if let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isUserImmutableKey]) {
+                for case let child as URL in e where isLocked(child) { setLocked(child, false) }
+            }
+            if isLocked(url) { setLocked(url, false) }
+            try FileManager.default.removeItem(at: url)
+        }
     }
 }

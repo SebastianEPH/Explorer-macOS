@@ -45,7 +45,7 @@ enum ChunkedFileCopier {
         try control.checkpoint()
         if move && sameVolume(source, target.deletingLastPathComponent()) {
             let bytes: Int64 = 0 // Fork: QuickTransfer, mover en el mismo disco no cuenta archivos
-            try FileManager.default.moveItem(at: source, to: target)
+            try QuickTransfer.unlocking([source], relock: target) { try FileManager.default.moveItem(at: source, to: target) } // Fork: bloqueados (exFAT)
             progress(bytes)
             return
         }
@@ -56,7 +56,7 @@ enum ChunkedFileCopier {
             try copyNode(source, to: partial, control: control, progress: progress, moving: move)
             try control.checkpoint()
             try FileManager.default.moveItem(at: partial, to: target)
-            if move && FileManager.default.fileExists(atPath: source.path) { try FileManager.default.removeItem(at: source) }
+            if move && FileManager.default.fileExists(atPath: source.path) { try QuickTransfer.removeEvenIfLocked(source) } // Fork: bloqueados
         } catch {
             // Fork: QuickTransfer, al cancelar se queda lo ya copiado/movido (sin revertir).
             if QuickTransfer.isCancel(error), FileManager.default.fileExists(atPath: partial.path),
@@ -103,7 +103,7 @@ enum ChunkedFileCopier {
                 )
             }
             copyMetadata(from: source, to: target)
-            if moving { try? FileManager.default.removeItem(at: source) } // Fork: QuickTransfer
+            if moving { try? QuickTransfer.removeEvenIfLocked(source) } // Fork: QuickTransfer
             return
         }
 
@@ -122,7 +122,7 @@ enum ChunkedFileCopier {
             }
             try output.synchronize()
             copyMetadata(from: source, to: target)
-            if moving { try? FileManager.default.removeItem(at: source) } // Fork: QuickTransfer
+            if moving { try? QuickTransfer.removeEvenIfLocked(source) } // Fork: QuickTransfer
             return
         }
 
