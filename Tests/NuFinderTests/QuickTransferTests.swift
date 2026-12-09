@@ -62,3 +62,59 @@ struct QuickTransferTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: source.path).count == 50)
     }
 }
+
+/// «Reemplazar» como Windows: carpetas que se juntan, sin duplicados ni Papelera.
+@MainActor
+@Suite(.serialized)
+struct WindowsReplaceTests {
+    private func write(_ text: String, _ url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+    private func read(_ url: URL) -> String? { (try? Data(contentsOf: url)).map { String(decoding: $0, as: UTF8.self) } }
+
+    private func run(move: Bool, on: Bool?) async throws -> (src: URL, dst: URL, root: URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let src = root.appendingPathComponent("origen/Fotos"), dst = root.appendingPathComponent("destino/Fotos")
+        try write("nuevo", src.appendingPathComponent("b.jpg"))
+        try write("c", src.appendingPathComponent("c.jpg"))
+        try write("sub-nuevo", src.appendingPathComponent("sub/x.txt"))
+        try write("a", dst.appendingPathComponent("a.jpg"))
+        try write("viejo", dst.appendingPathComponent("b.jpg"))
+        try write("sub-y", dst.appendingPathComponent("sub/y.txt"))
+        if let on { UserDefaults.standard.set(on, forKey: QuickTransfer.windowsReplaceKey) }
+        defer { UserDefaults.standard.removeObject(forKey: QuickTransfer.windowsReplaceKey) }
+        let manager = FileOperationManager()
+        _ = await manager.perform(sources: [src], destination: dst.deletingLastPathComponent(), move: move, policy: .replace)
+        #expect(manager.operations.first?.error == nil)
+        return (src, dst, root)
+    }
+
+    @Test func moveReplaceJoinsFoldersWithoutDuplicates() async throws {
+        let (src, dst, root) = try await run(move: true, on: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(read(dst.appendingPathComponent("a.jpg")) == "a")            // lo que ya estaba, se queda
+        #expect(read(dst.appendingPathComponent("b.jpg")) == "nuevo")        // mismo nombre, sustituido
+        #expect(read(dst.appendingPathComponent("c.jpg")) == "c")
+        #expect(read(dst.appendingPathComponent("sub/x.txt")) == "sub-nuevo")
+        #expect(read(dst.appendingPathComponent("sub/y.txt")) == "sub-y")
+        #expect(!FileManager.default.fileExists(atPath: src.path))           // movido: no queda en el origen
+        let names = try FileManager.default.contentsOfDirectory(atPath: dst.path).filter { !$0.hasPrefix(".") }.sorted()
+        #expect(names == ["a.jpg", "b.jpg", "c.jpg", "sub"])                  // sin «b 2.jpg» ni temporales
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dst.deletingLastPathComponent().path) == ["Fotos"])
+    }
+
+    @Test func copyReplaceJoinsAndKeepsSource() async throws {
+        let (src, dst, root) = try await run(move: false, on: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(read(dst.appendingPathComponent("b.jpg")) == "nuevo")
+        #expect(read(dst.appendingPathComponent("a.jpg")) == "a")
+        #expect(read(src.appendingPathComponent("b.jpg")) == "nuevo")
+    }
+
+    @Test func offKeepsOriginalBehaviour() async throws {
+        UserDefaults.standard.set(false, forKey: QuickTransfer.windowsReplaceKey)
+        #expect(!QuickTransfer.windowsReplace)
+        #expect(DefaultSettings.mine[QuickTransfer.windowsReplaceKey] as? Bool == true)
+    }
+}

@@ -32,6 +32,7 @@ enum DefaultSettings {
             "files.folderSizeParallel": 0,
             "volumes.ejectRetries": 3,
             "trash.deleteInside": true,
+            "transfer.windowsReplace": true,
             "trash.showBar": true,
             "archive.moreFormats": true,
             "middleClick.closesTab": true,

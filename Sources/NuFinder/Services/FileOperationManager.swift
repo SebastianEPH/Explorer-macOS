@@ -163,7 +163,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                 )
                 do {
                     try await Task.detached {
-                        try ChunkedFileCopier.transfer(
+                        try QuickTransfer.transfer( // Fork: «Reemplazar» como Windows
                             source: source,
                             target: target,
                             move: shouldMove,
@@ -176,7 +176,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     }.value
                     OperationJournal.shared.complete(journalID)
                 } catch {
-                    if FileManager.default.fileExists(atPath: source.path), !QuickTransfer.isCancel(error) { // Fork: cancelar no revierte
+                    if FileManager.default.fileExists(atPath: source.path), !QuickTransfer.keepsTarget(error) { // Fork: cancelar no revierte; una fusión no borra el destino
                         try? FileManager.default.removeItem(at: target)
                     }
                     OperationJournal.shared.complete(journalID)
@@ -280,6 +280,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
         case .skip:
             return nil
         case .replace:
+            if QuickTransfer.windowsReplace { return candidate } // Fork: QuickTransfer.transfer junta/sustituye, sin Papelera
             // Keep replacement recoverable. Finder-style replacement should
             // never permanently destroy the existing destination before the
             // incoming copy has had a chance to complete.

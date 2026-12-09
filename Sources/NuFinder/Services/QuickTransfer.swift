@@ -45,4 +45,73 @@ enum QuickTransfer {
     nonisolated static func isCancel(_ error: Error) -> Bool {
         (error as? CocoaError)?.code == .userCancelled
     }
+
+    // MARK: Reemplazar como Windows
+
+    /// Ajustes → Archivos → Abrir y borrar. Apagado = original (lo que había en el destino va a la
+    /// Papelera de ese disco, entero, y sigue ocupando espacio).
+    static let windowsReplaceKey = "transfer.windowsReplace"
+    nonisolated static var windowsReplace: Bool { UserDefaults.standard.bool(forKey: windowsReplaceKey) }
+
+    /// Un error a mitad de una fusión: lo que ya había en el destino nunca se borra.
+    struct MergeError: LocalizedError {
+        let underlying: Error
+        var errorDescription: String? { underlying.localizedDescription }
+    }
+
+    /// Cancelar o fallar dentro de una fusión: lo hecho se queda.
+    nonisolated static func keepsTarget(_ error: Error) -> Bool { isCancel(error) || error is MergeError }
+
+    /// Mueve o copia `source` a `target`. Si `target` ya existe (se eligió «Reemplazar»):
+    /// carpeta sobre carpeta = se juntan (lo del destino que no viene en el origen se queda) y cada
+    /// archivo con el mismo nombre se sustituye; archivo sobre archivo = se sustituye. Nunca quedan
+    /// dos copias ni nada en la Papelera.
+    nonisolated static func transfer(source: URL, target: URL, move: Bool, control: TransferControl,
+                                     progress: @escaping @Sendable (Int64) -> Void) throws {
+        guard windowsReplace, FileManager.default.fileExists(atPath: target.path) else {
+            try ChunkedFileCopier.transfer(source: source, target: target, move: move, control: control, progress: progress)
+            return
+        }
+        do {
+            try merge(source, into: target, move: move, control: control, progress: progress)
+        } catch {
+            throw isCancel(error) ? error : MergeError(underlying: error)
+        }
+    }
+
+    private nonisolated static func isFolder(_ url: URL) -> Bool {
+        let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
+        return values?.isDirectory == true && values?.isPackage != true && values?.isSymbolicLink != true
+    }
+
+    private nonisolated static func merge(_ source: URL, into target: URL, move: Bool, control: TransferControl,
+                                          progress: @escaping @Sendable (Int64) -> Void) throws {
+        try control.checkpoint()
+        let exists = FileManager.default.fileExists(atPath: target.path)
+        if !exists {
+            try ChunkedFileCopier.transfer(source: source, target: target, move: move, control: control, progress: progress)
+            return
+        }
+        if isFolder(source) && isFolder(target) {
+            let children = try FileManager.default.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)
+            for child in children {
+                try merge(child, into: target.appendingPathComponent(child.lastPathComponent),
+                          move: move, control: control, progress: progress)
+            }
+            if move, ((try? FileManager.default.contentsOfDirectory(atPath: source.path)) ?? ["?"]).isEmpty {
+                try? FileManager.default.removeItem(at: source)
+            }
+            return
+        }
+        // Mismo nombre: se trae al lado con un nombre temporal y se cambia por el viejo de golpe.
+        let temporary = target.deletingLastPathComponent()
+            .appendingPathComponent(".explorer-replace-\(UUID().uuidString)-\(target.lastPathComponent)")
+        do {
+            try ChunkedFileCopier.transfer(source: source, target: temporary, move: move, control: control, progress: progress)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
+        }
+        _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+    }
 }

@@ -52,7 +52,7 @@ final class OperationJournal: @unchecked Sendable {
         for entry in entries {
             let sourceExists = FileManager.default.fileExists(atPath: entry.sourcePath)
             let targetExists = FileManager.default.fileExists(atPath: entry.targetPath)
-            if sourceExists && targetExists {
+            if sourceExists && targetExists && !QuickTransfer.windowsReplace { // Fork: el destino puede ser una carpeta fusionada: no se borra
                 // The source of a copy, or a failed move fallback, survived.
                 // Remove the ambiguous target so restart never leaves a silent
                 // partial duplicate.
