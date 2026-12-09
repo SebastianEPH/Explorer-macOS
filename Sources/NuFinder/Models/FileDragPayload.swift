@@ -38,3 +38,21 @@ extension UTType {
         exportedAs: "net.miguelrodriguez.freeloader.file-selection"
     )
 }
+
+extension FileDragPayload {
+    /// Fork: lo que se arrastra a otras apps. Con `.draggable` SwiftUI copiaba el archivo o la
+    /// carpeta a ~/Library/Caches/com.apple.SwiftUI.Drag-… y la otra app recibía esa copia.
+    /// Aquí solo se entregan datos (la ruta original y la selección), sin archivos que copiar.
+    func itemProvider() -> NSItemProvider {
+        let provider = NSItemProvider()
+        let url = primaryURL
+        provider.suggestedName = url.lastPathComponent
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.freeloaderFileSelection.identifier, visibility: .ownProcess) { done in
+            done(try? JSONEncoder().encode(self), nil); return nil
+        }
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier, visibility: .all) { done in
+            done(url.dataRepresentation, nil); return nil
+        }
+        return provider
+    }
+}

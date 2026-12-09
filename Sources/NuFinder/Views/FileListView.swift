@@ -115,7 +115,7 @@ struct FileListView: View {
                 .scaleEffect(activatingURL == item.url ? 0.985 : 1)
                 .animation(.easeOut(duration: 0.1), value: activatingURL)
                 .contentShape(Rectangle())
-                .draggable(dragPayload(for: item.url)) {
+                .onDrag { dragPayload(for: item.url).itemProvider() } preview: { // Fork: ruta original, sin copias en Caches
                     Label(item.name, systemImage: item.isDirectory ? "folder" : "doc")
                         .padding(8)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
@@ -352,7 +352,7 @@ struct FileListView: View {
             .accessibilityAddTraits(browser.selection.contains(item.url) ? .isSelected : [])
             .onTapGesture { select(item.url) }
             .simultaneousGesture(TapGesture(count: 2).onEnded { activate(item) })
-            .draggable(dragPayload(for: item.url))
+            .onDrag { dragPayload(for: item.url).itemProvider() } // Fork: ruta original, sin copias en Caches
             .dropDestination(for: FileDragPayload.self) { payloads, _ in
                 guard item.isDirectory else { return false }
                 moveDroppedItems(payloads.flatMap(\.urls), to: item.url)

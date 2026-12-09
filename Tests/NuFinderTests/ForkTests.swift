@@ -611,4 +611,19 @@ struct ForkTests {
         #expect(exported.path == url.path)
         #expect(!exported.path.contains("Caches"))
     }
+
+    @Test func draggingAFolderGivesItsOriginalPath() async throws {
+        let folder = URL(fileURLWithPath: "/Volumes/NVMe 2TB/PDF RAV 4 2013", isDirectory: true)
+        let provider = FileDragPayload(url: folder).itemProvider()
+        #expect(provider.registeredTypeIdentifiers.contains(UTType.fileURL.identifier))
+        let data: Data = try await withCheckedThrowingContinuation { cont in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier) { data, error in
+                if let data { cont.resume(returning: data) } else { cont.resume(throwing: error ?? CocoaError(.fileReadUnknown)) }
+            }
+        }
+        let url = try #require(URL(dataRepresentation: data, relativeTo: nil))
+        #expect(url.path == folder.path)
+        #expect(!url.path.contains("Caches"))
+    }
 }
+
