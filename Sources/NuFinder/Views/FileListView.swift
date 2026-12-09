@@ -126,10 +126,8 @@ struct FileListView: View {
                 .contentShape(Rectangle())
                 .onRightMouseDown { selectForContextMenu(item.url) } // Fork
                 .onHover { trackHover(item.url, $0) } // Fork
-                .dropDestination(for: FileDragPayload.self) { payloads, _ in
-                    guard item.isDirectory else { return false }
-                    moveDroppedItems(payloads.flatMap(\.urls), to: item.url)
-                    return true
+                .instantFileDrop(enabled: item.isDirectory) { urls in // Fork: todas las rutas al instante
+                    moveDroppedItems(urls, to: item.url)
                 } isTargeted: { targeted in
                     if targeted && item.isDirectory {
                         browser.selection = [item.url]
@@ -246,10 +244,7 @@ struct FileListView: View {
                 backgroundMenuEntry(option)
             }
         }
-        .dropDestination(for: FileDragPayload.self) { payloads, _ in
-            moveDroppedItems(payloads.flatMap(\.urls), to: browser.currentURL)
-            return true
-        }
+        .instantFileDrop { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
         .overlay {
             if browser.isLoading {
                 ProgressView()
@@ -302,10 +297,7 @@ struct FileListView: View {
                     .allowsHitTesting(false)
             }
         }
-        .dropDestination(for: FileDragPayload.self) { payloads, _ in
-            moveDroppedItems(payloads.flatMap(\.urls), to: browser.currentURL)
-            return true
-        }
+        .instantFileDrop { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
         .contextMenu {
             // Fork: el orden y lo visible vienen de Ajustes → Menú contextual.
             let options = ContextMenuSettings.order(.background, in: menuOrder).filter { menu($0) }
@@ -354,10 +346,8 @@ struct FileListView: View {
             .onTapGesture { select(item.url) }
             .simultaneousGesture(TapGesture(count: 2).onEnded { activate(item) })
             .onDrag { dragPayload(for: item.url).itemProvider() } // Fork: ruta original, sin copias en Caches
-            .dropDestination(for: FileDragPayload.self) { payloads, _ in
-                guard item.isDirectory else { return false }
-                moveDroppedItems(payloads.flatMap(\.urls), to: item.url)
-                return true
+            .instantFileDrop(enabled: item.isDirectory) { urls in // Fork: todas las rutas al instante
+                moveDroppedItems(urls, to: item.url)
             } isTargeted: { targeted in
                 scheduleSpringOpen(item, targeted: targeted)
             }
