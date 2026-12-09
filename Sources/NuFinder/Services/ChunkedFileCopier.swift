@@ -21,6 +21,8 @@ final class TransferControl: @unchecked Sendable {
         condition.unlock()
     }
 
+    var wasCancelled: Bool { condition.lock(); defer { condition.unlock() }; return cancelled } // Fork: QuickTransfer
+
     func checkpoint() throws {
         condition.lock()
         while paused && !cancelled { condition.wait() }
@@ -42,7 +44,7 @@ enum ChunkedFileCopier {
     ) throws {
         try control.checkpoint()
         if move && sameVolume(source, target.deletingLastPathComponent()) {
-            let bytes = FileOperationManager.totalBytes(of: [source])
+            let bytes: Int64 = 0 // Fork: QuickTransfer, mover en el mismo disco no cuenta archivos
             try FileManager.default.moveItem(at: source, to: target)
             progress(bytes)
             return
@@ -51,11 +53,16 @@ enum ChunkedFileCopier {
         let partial = target.deletingLastPathComponent()
             .appendingPathComponent(".nufinder-partial-\(UUID().uuidString)")
         do {
-            try copyNode(source, to: partial, control: control, progress: progress)
+            try copyNode(source, to: partial, control: control, progress: progress, moving: move)
             try control.checkpoint()
             try FileManager.default.moveItem(at: partial, to: target)
-            if move { try FileManager.default.removeItem(at: source) }
+            if move && FileManager.default.fileExists(atPath: source.path) { try FileManager.default.removeItem(at: source) }
         } catch {
+            // Fork: QuickTransfer, al cancelar se queda lo ya copiado/movido (sin revertir).
+            if QuickTransfer.isCancel(error), FileManager.default.fileExists(atPath: partial.path),
+               (try? FileManager.default.moveItem(at: partial, to: target)) != nil {
+                throw error
+            }
             try? FileManager.default.removeItem(at: partial)
             throw error
         }
@@ -65,7 +72,8 @@ enum ChunkedFileCopier {
         _ source: URL,
         to target: URL,
         control: TransferControl,
-        progress: @escaping @Sendable (Int64) -> Void
+        progress: @escaping @Sendable (Int64) -> Void,
+        moving: Bool = false // Fork: QuickTransfer, al mover se quita del origen cada archivo ya copiado
     ) throws {
         try control.checkpoint()
         let values = try source.resourceValues(forKeys: [
@@ -90,10 +98,12 @@ enum ChunkedFileCopier {
                     child,
                     to: target.appendingPathComponent(child.lastPathComponent),
                     control: control,
-                    progress: progress
+                    progress: progress,
+                    moving: moving
                 )
             }
             copyMetadata(from: source, to: target)
+            if moving { try? FileManager.default.removeItem(at: source) } // Fork: QuickTransfer
             return
         }
 
@@ -106,12 +116,13 @@ enum ChunkedFileCopier {
                 try? output.close()
             }
             while let data = try input.read(upToCount: chunkSize), !data.isEmpty {
-                try control.checkpoint()
+                do { try control.checkpoint() } catch { try? FileManager.default.removeItem(at: target); throw error } // Fork: el archivo a medias no se queda
                 try output.write(contentsOf: data)
                 progress(Int64(data.count))
             }
             try output.synchronize()
             copyMetadata(from: source, to: target)
+            if moving { try? FileManager.default.removeItem(at: source) } // Fork: QuickTransfer
             return
         }
 

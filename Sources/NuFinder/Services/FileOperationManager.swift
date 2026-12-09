@@ -79,7 +79,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
     ) async -> [FileTransferResult] {
         guard !sources.isEmpty else { return [] }
         let id = UUID()
-        let total = await Task.detached { Self.totalBytes(of: sources) }.value
+        let total: Int64 = 0 // Fork: QuickTransfer, se cuenta en segundo plano (abajo)
         operations.insert(FileOperation(
             id: id,
             sourceURLs: sources,
@@ -95,6 +95,10 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
         queuedIDs.append(id)
         let control = TransferControl()
         controls[id] = control
+        Task { [weak self] in // Fork: QuickTransfer
+            let total = await Task.detached { QuickTransfer.totalBytes(of: sources, destination: destination, move: move) { control.wasCancelled } }.value
+            self?.update(id) { if $0.finishedAt == nil { $0.totalBytes = max($0.totalBytes, total) } }
+        }
         var results: [FileTransferResult] = []
 
         while activeCount >= maxConcurrentOperations || queuedIDs.first != id {
@@ -149,7 +153,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     policy: policy
                 )
                 guard let target = resolution else { continue }
-                let bytes = await Task.detached { Self.totalBytes(of: [source]) }.value
+                let bytes = await Task.detached { QuickTransfer.totalBytes(of: [source], destination: destination, move: move) { control.wasCancelled } }.value // Fork
                 let shouldMove = move
                 let manager = self
                 let journalID = OperationJournal.shared.begin(
@@ -172,7 +176,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     }.value
                     OperationJournal.shared.complete(journalID)
                 } catch {
-                    if FileManager.default.fileExists(atPath: source.path) {
+                    if FileManager.default.fileExists(atPath: source.path), !QuickTransfer.isCancel(error) { // Fork: cancelar no revierte
                         try? FileManager.default.removeItem(at: target)
                     }
                     OperationJournal.shared.complete(journalID)
@@ -190,6 +194,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
             }
         } catch {
             update(id) {
+                if QuickTransfer.isCancel(error) { $0.isCancelled = true; $0.finishedAt = Date(); return } // Fork: cancelar no es un error
                 $0.error = error.localizedDescription
                 $0.finishedAt = Date()
             }
