@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import Testing
+import UniformTypeIdentifiers
 @testable import NuFinder
 
 /// Pruebas de lo que añade el fork.
@@ -597,5 +598,17 @@ struct ForkTests {
     @Test func refreshButtonIsOffByDefaultAndOnInMine() {
         #expect(UserDefaults(suiteName: "refresh.test")?.bool(forKey: RefreshButton.key) == false)
         #expect(DefaultSettings.mine[RefreshButton.key] as? Bool == true)
+    }
+}
+
+/// Arrastrar a otra app debe dar la ruta original del archivo, no una copia en ~/Library/Caches.
+@Suite struct DragPathTests {
+    @available(macOS 15.2, *)
+    @Test func dragExportsTheOriginalPathNotACacheCopy() async throws {
+        let url = URL(fileURLWithPath: "/Volumes/Disco/carpeta/ficha.pdf")
+        let data = try await FileDragPayload(url: url).exported(as: .fileURL)
+        let exported = try #require(URL(dataRepresentation: data, relativeTo: nil))
+        #expect(exported.path == url.path)
+        #expect(!exported.path.contains("Caches"))
     }
 }
