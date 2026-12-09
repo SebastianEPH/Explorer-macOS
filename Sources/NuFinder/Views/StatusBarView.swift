@@ -32,8 +32,7 @@ enum StatusBarSettings {
     }
 
     static func freeSpace(at url: URL) -> Int64? {
-        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        return values?.volumeAvailableCapacityForImportantUsage
+        VolumeSpace.available(at: url) // Fork: exFAT daba 0 KB
     }
 }
 

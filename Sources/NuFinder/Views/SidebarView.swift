@@ -183,7 +183,7 @@ struct SidebarView: View {
                 isEjectable: values.volumeIsEjectable ?? false,
                 isNetwork: values.volumeIsLocal == false,
                 totalBytes: values.volumeTotalCapacity.map(Int64.init),
-                availableBytes: values.volumeAvailableCapacityForImportantUsage
+                availableBytes: VolumeSpace.available(at: url) // Fork: exFAT daba 0 KB
             )
         }
     }
