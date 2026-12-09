@@ -1,3 +1,4 @@
+import AppKit
 import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
@@ -44,6 +45,7 @@ extension FileDragPayload {
     /// carpeta a ~/Library/Caches/com.apple.SwiftUI.Drag-… y la otra app recibía esa copia.
     /// Aquí solo se entregan datos (la ruta original y la selección), sin archivos que copiar.
     func itemProvider() -> NSItemProvider {
+        Self.replaceDragPasteboard(with: urls)
         let provider = NSItemProvider()
         let url = primaryURL
         provider.suggestedName = url.lastPathComponent
@@ -54,5 +56,18 @@ extension FileDragPayload {
             done(url.dataRepresentation, nil); return nil
         }
         return provider
+    }
+
+    /// Fork: SwiftUI, aunque solo reciba datos, escribe en el portapapeles del arrastre una promesa
+    /// de archivo y, al soltar, copia el archivo o la carpeta a ~/Library/Caches/com.apple.SwiftUI.Drag-….
+    /// En cuanto empieza el arrastre se cambia ese contenido por las rutas originales (como el Finder):
+    /// la otra app recibe `/Volumes/…/carpeta` y nadie pide la copia.
+    static func replaceDragPasteboard(with urls: [URL], pasteboard: NSPasteboard = NSPasteboard(name: .drag)) {
+        let write = {
+            pasteboard.clearContents()
+            pasteboard.writeObjects(urls.map { $0 as NSURL })
+        }
+        DispatchQueue.main.async(execute: write)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: write)
     }
 }

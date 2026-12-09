@@ -214,6 +214,7 @@ struct FileListView: View {
             }
         }
         .tableMiddleClick { row in if browser.displayedItems.indices.contains(row) { MiddleClick.itemClicked(browser.displayedItems[row], in: browser) } } // Fork: rueda
+        .tableSelectionSync(browser) // Fork: una sola selección (toda la fila)
         // Fork: recuadro de selección al arrastrar desde una zona vacía, como en Windows.
         .tableMarquee(onSelect: { rows in
             let items = browser.displayedItems

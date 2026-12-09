@@ -1235,3 +1235,6 @@
 "Open “Network” inside Explorer" = "Abrir «Red» dentro de Explorer";
 "Shows the computers on your network, their shared folders and your saved connections in Explorer. Off: opens Finder’s Network window." = "Muestra en Explorer los equipos de tu red, sus carpetas compartidas y tus conexiones guardadas. Apagado: abre la ventana Red del Finder.";
 "Finder → Network" = "Finder → Red";
+"One selection in the list" = "Una sola selección en la lista";
+"A single click marks the whole row. Off: as before, sometimes only the name gets a light blue background and you have to click again to mark the whole row." = "Un solo clic marca la fila entera. Apagado: como antes, a veces solo el nombre se pone azul claro y hay que volver a hacer clic para marcar toda la fila.";
+"Preview: selected file in the list" = "Vista previa: archivo seleccionado en la lista";
