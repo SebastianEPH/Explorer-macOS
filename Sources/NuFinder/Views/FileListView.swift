@@ -538,7 +538,7 @@ struct FileListView: View {
     }
 
     private func moveDroppedItems(_ urls: [URL], to destination: URL) {
-        let shouldMove = NSApp.currentEvent?.modifierFlags.contains(.option) != true
+        let shouldMove = !DragCopy.isCopy() // Fork: ⌥ o ⇧ copian
         let movable = urls.filter {
             (!shouldMove || $0.standardizedFileURL.deletingLastPathComponent() != destination.standardizedFileURL) &&
             $0.standardizedFileURL != destination.standardizedFileURL

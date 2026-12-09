@@ -1243,3 +1243,15 @@
 "Preview: moving “Photos” onto “Photos”" = "Vista previa: mover «Fotos» sobre «Fotos»";
 "Photos" = "Fotos";
 "Trash: Photos (b.jpg, c.jpg)" = "Papelera: Fotos (b.jpg, c.jpg)";
+"Dim cut items" = "Atenuar lo cortado";
+"After “Cut” (⌘X), the icons of what you cut look faded in every window until you paste them or copy something else, like in Windows. Off: as before, only small scissors next to the name when it is selected." = "Después de «Cortar» (⌘X), los iconos de lo cortado se ven atenuados en todas las ventanas hasta que los pegas o copias otra cosa, como en Windows. Apagado: como antes, solo unas tijeras pequeñas junto al nombre cuando está seleccionado.";
+"How faded" = "Cuánto se atenúa";
+"Turn on “Dim cut items” to choose how faded they look." = "Activa «Atenuar lo cortado» para elegir cuánto se atenúan.";
+"Preview: “informe.pdf” cut" = "Vista previa: «informe.pdf» cortado";
+"Copy when dragging with ⇧" = "Copiar al arrastrar con ⇧";
+"Hold ⇧ (Shift) while dragging to copy instead of move; the pointer shows a green “+”. ⌥ (Option) also copies. Off: only ⌥ copies, as before." = "Mantén ⇧ (Mayúsculas) mientras arrastras para copiar en vez de mover; el puntero muestra un «+» verde. ⌥ (Opción) también copia. Apagado: solo ⌥ copia, como antes.";
+"Preview: the pointer while dragging" = "Vista previa: el puntero al arrastrar";
+"Move" = "Mover";
+"⇧ or ⌥: Copy" = "⇧ o ⌥: Copiar";
+"⌥: Copy" = "⌥: Copiar";
+"Drag and drop" = "Arrastrar y soltar";

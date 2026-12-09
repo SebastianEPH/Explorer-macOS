@@ -19,6 +19,7 @@ struct FileThumbnailView: View {
             }
         }
         .frame(width: size, height: size)
+        .cutDimmed(item.url) // Fork: lo cortado se ve atenuado (como Windows)
         .clipShape(RoundedRectangle(cornerRadius: max(2, size * 0.09)))
         .task(id: item.url) {
             thumbnail = nil

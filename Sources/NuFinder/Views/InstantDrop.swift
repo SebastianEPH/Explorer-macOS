@@ -36,7 +36,7 @@ private struct InstantDropDelegate: DropDelegate {
     func dropEntered(info: DropInfo) { isTargeted(true) }
     func dropExited(info: DropInfo) { isTargeted(false) }
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        enabled ? DropProposal(operation: NSEvent.modifierFlags.contains(.option) ? .copy : .move) : DropProposal(operation: .forbidden)
+        enabled ? DropProposal(operation: DragCopy.isCopy() ? .copy : .move) : DropProposal(operation: .forbidden)
     }
 
     func performDrop(info: DropInfo) -> Bool {
