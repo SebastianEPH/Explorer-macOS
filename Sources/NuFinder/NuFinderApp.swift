@@ -136,7 +136,7 @@ struct FreeloaderApp: App {
                 .disabled(activeBrowser.searchText.isEmpty)
             }
             CommandGroup(replacing: .newItem) {
-                Button("New Window") { WindowService.open(at: browser.currentURL) }
+                Button("New Window") { WindowService.open(at: HomePage.newWindowURL(from: browser.currentURL)) } // Fork
                     .keyboardShortcut("n")
                 Button("New Tab") { browser.newTab() }
                     .keyboardShortcut("t")
@@ -237,7 +237,7 @@ struct FreeloaderApp: App {
             }
             }
             ExplorerMenus(browser: { browser }, commandPaletteKey: commandPaletteKey) // Fork: menú Opciones y navegación
-            NetworkMenu(currentFolder: { keyFocus.windowBrowser?.currentURL }) // Fork: menú «Red» (conectarse y compartir)
+            NetworkMenu(currentFolder: { keyFocus.windowBrowser.flatMap { HomePage.folderOnly($0.currentURL) } }) // Fork: menú «Red» (conectarse y compartir)
         }
         Settings {
             SettingsView()

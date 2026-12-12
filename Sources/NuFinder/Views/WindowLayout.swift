@@ -179,6 +179,7 @@ struct PathButtonsBar: View {
             }
             .buttonStyle(HoverPressButtonStyle())
             .help(Text("Copy path"))
+            .disabled(HomePage.isHome(browser.currentURL))
         }
     }
 }

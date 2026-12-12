@@ -889,7 +889,7 @@ struct FileListView: View {
         let parent = url.deletingLastPathComponent()
         let root: URL
         switch browser.searchScope {
-        case .folder, .subfolders: root = browser.currentURL
+        case .folder, .subfolders: root = HomePage.realFolder(browser.currentURL) // Fork
         case .home: root = FileManager.default.homeDirectoryForCurrentUser
         case .computer: return parent.path
         }

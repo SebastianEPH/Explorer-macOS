@@ -46,12 +46,13 @@ struct SidebarVolumeRow: View {
 /// Barra fina de espacio usado (como la `ProgressView` mini del original, sin AppKit).
 struct VolumeUsageBar: View {
     let fraction: Double
+    var color: Color = .accentColor
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.12))
-                Capsule().fill(Color.accentColor)
+                Capsule().fill(color)
                     .frame(width: max(0, min(1, fraction)) * geo.size.width)
             }
         }

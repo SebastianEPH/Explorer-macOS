@@ -5,6 +5,7 @@ enum TerminalService {
     static let applicationPathKey = "preferredTerminalPath"
 
     static func open(at url: URL) {
+        let url = HomePage.realFolder(url) // Fork: desde «Este Mac», la carpeta personal
         let preferred = UserDefaults.standard.string(forKey: applicationPathKey)
             .map { URL(fileURLWithPath: $0) }
         let application = preferred.flatMap {

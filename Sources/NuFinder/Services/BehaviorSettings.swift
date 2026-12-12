@@ -52,6 +52,7 @@ enum BehaviorSettings {
         let home = FileManager.default.homeDirectoryForCurrentUser
         switch value {
         case "": return nil
+        case HomePage.value: return HomePage.url // «Este Mac»
         case "home": return home
         case "desktop": return home.appendingPathComponent("Desktop", isDirectory: true)
         case "documents": return home.appendingPathComponent("Documents", isDirectory: true)
@@ -134,11 +135,12 @@ struct FolderChoicePicker: View {
     var body: some View {
         Picker(selection: $value) {
             Text(emptyLabel).tag("")
+            Label("This Mac (favorites and disks)", systemImage: HomePage.symbol).tag(HomePage.value)
             Label("Home", systemImage: "house").tag("home")
             Label("Desktop", systemImage: "menubar.dock.rectangle").tag("desktop")
             Label("Documents", systemImage: "doc").tag("documents")
             Label("Downloads", systemImage: "arrow.down.circle").tag("downloads")
-            if !["", "home", "desktop", "documents", "downloads"].contains(value) {
+            if !["", HomePage.value, "home", "desktop", "documents", "downloads"].contains(value) {
                 Label(URL(filePath: value).lastPathComponent, systemImage: "folder").tag(value)
             }
         } label: { Label(title, systemImage: symbol) }
@@ -182,6 +184,7 @@ struct StartupSection: View {
             Section("Tabs") {
                 FolderChoicePicker(title: "New tab opens", symbol: "plus.square.on.square",
                                    emptyLabel: "The current folder", value: $newTabFolder)
+                NewWindowFolderPicker()
             }
         }
         if shows("view") {

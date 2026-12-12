@@ -20,7 +20,7 @@ final class FTPClientModel: ObservableObject {
     @Published var message: String?
     /// Carpeta donde se descarga: la de la ventana de Explorer activa (o Descargas).
     var downloadFolder: () -> URL = {
-        KeyWindowFocus.shared.windowBrowser?.currentURL
+        KeyWindowFocus.shared.windowBrowser.flatMap { HomePage.folderOnly($0.currentURL) }
             ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
     }
 

@@ -29,6 +29,7 @@ struct SettingsView: View {
             SettingsPagesView(tab: "startup", pages: [
                 SettingsPage("opens", "When Explorer Opens", "power") { StartupSection(part: "opens") },
                 SettingsPage("tabs", "Tabs", "rectangle.stack") { StartupSection(part: "tabs"); TabMemorySection() },
+                SettingsPage("home", "This Mac", "desktopcomputer") { HomePageSection() }, // Fork
                 SettingsPage("view", "Default View", "eye") { StartupSection(part: "view") }
             ])
             .settingsTab("Startup", systemImage: "power").tag("startup")
@@ -85,7 +86,7 @@ struct SettingsView: View {
             Toggle(isOn: $toolbarShowsTerminal) { Label("Terminal", systemImage: "terminal"); Text("Opens the current folder in the terminal.") }
             Toggle(isOn: $toolbarShowsHidden) { Label("Hidden Files", systemImage: "eye"); Text("Shows or hides files that start with a dot (.github, .gitignore) and remembers it in every window.") } // Fork
             Toggle(isOn: $toolbarShowsRefresh) { Label("Refresh", systemImage: "arrow.clockwise"); Text("Reads the folder again and recalculates the size of every folder in it.") } // Fork
-            Toggle(isOn: $toolbarShowsNewWindow) { Label("New Window", systemImage: "macwindow.badge.plus"); Text("Opens another Explorer window in the current folder.") } // Fork
+            Toggle(isOn: $toolbarShowsNewWindow) { Label("New Window", systemImage: "macwindow.badge.plus"); Text("Opens another Explorer window, in the place chosen in Startup → This Mac.") } // Fork
             Toggle(isOn: $toolbarShowsOperations) { Label("File Operations", systemImage: "arrow.left.arrow.right.circle"); Text("Progress of copies and moves in progress.") }
         }
     }

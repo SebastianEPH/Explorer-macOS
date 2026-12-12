@@ -8,7 +8,7 @@ struct TabBarView: View {
             HStack(spacing: 3) {
                 ForEach(browser.tabs) { tab in
                     HStack(spacing: 6) {
-                        Image(systemName: tab.isPinned ? "pin.fill" : "folder")
+                        Image(systemName: tab.isPinned ? "pin.fill" : HomePage.isHome(tab.url) ? HomePage.symbol : "folder")
                             .foregroundStyle(.secondary)
                         Text(tab.title).lineLimit(1)
                         if browser.tabs.count > 1 && !tab.isPinned {

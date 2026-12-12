@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Fork: botón de la barra de arriba, junto al de Terminal, que abre otra ventana de Explorer
-/// en la carpeta actual (como Archivo → Nueva ventana). `toolbar.showsNewWindow`; apagado = original.
+/// en la carpeta actual o donde diga `windows.newFolder` (como Archivo → Nueva ventana). `toolbar.showsNewWindow`; apagado = original.
 enum NewWindowButton {
     static let key = "toolbar.showsNewWindow"
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
@@ -10,7 +10,7 @@ enum NewWindowButton {
     nonisolated(unsafe) static var openWindow: @MainActor (URL) -> Void = { WindowService.open(at: $0) }
 
     @MainActor
-    static func press(from browser: BrowserModel) { openWindow(browser.currentURL) }
+    static func press(from browser: BrowserModel) { openWindow(HomePage.newWindowURL(from: browser.currentURL)) }
 }
 
 struct NewWindowToolbarButton: View {
@@ -25,7 +25,7 @@ struct NewWindowToolbarButton: View {
                 FreeloaderToolbarIcon(systemName: "macwindow.badge.plus")
             }
             .buttonStyle(.plain)
-            .help("Open a New Window Here")
+            .help("New Window")
         }
     }
 }

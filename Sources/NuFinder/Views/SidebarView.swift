@@ -12,6 +12,7 @@ struct SidebarView: View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 List {
+                    HomeSidebarRow() // Fork: «Este Mac»
                     Section("Favorites") {
                         ForEach(browser.favorites) { favorite in
                             Button {

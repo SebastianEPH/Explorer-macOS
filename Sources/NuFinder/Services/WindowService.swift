@@ -46,7 +46,7 @@ enum WindowService {
         let path = paths.removeFirst()
         UserDefaults.standard.set(paths, forKey: closedWindowsKey)
         let url = URL(fileURLWithPath: path, isDirectory: true)
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        guard HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path) else {
             reopenLastClosedWindow()
             return
         }

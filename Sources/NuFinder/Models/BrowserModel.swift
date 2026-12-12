@@ -20,7 +20,8 @@ struct BrowserTab: Identifiable, Equatable {
     var isPinned = false
 
     var title: String {
-        url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
+        if HomePage.isHome(url) { return HomePage.title } // Fork
+        return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
     }
 }
 
@@ -181,9 +182,9 @@ final class BrowserModel: ObservableObject {
         // contentsOfDirectory(at:) when handed the link URL. Browse the
         // canonical target so loading, watching, breadcrumbs, and Go Up all
         // operate on the real directory.
-        let url = rawURL.resolvingSymlinksInPath().standardizedFileURL
+        let url = HomePage.isHome(rawURL) ? HomePage.url : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
         var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+        guard HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
               isDirectory.boolValue else {
             errorMessage = String(localized: "The folder “\(url.path)” could not be opened.")
             return
@@ -191,7 +192,7 @@ final class BrowserModel: ObservableObject {
         if url != currentURL { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
         currentURL = url
         restoreViewPreferences(for: url)
-        addressText = url.path
+        addressText = HomePage.folderOnly(url)?.path ?? "" // Fork
         selection.removeAll()
         if addingHistory {
             if historyIndex < history.count - 1 { history.removeSubrange((historyIndex + 1)...) }
@@ -205,6 +206,7 @@ final class BrowserModel: ObservableObject {
     }
 
     func navigateFromAddress() {
+        guard !addressText.isEmpty else { return } // Fork: en «Este Mac» el campo está vacío
         let expanded = NSString(string: addressText).expandingTildeInPath
         navigate(to: URL(fileURLWithPath: expanded))
     }
@@ -247,7 +249,7 @@ final class BrowserModel: ObservableObject {
     func beginEditingAddress() {
         // Keep the canonical path visible and editable whenever the field gains focus.
         isEditingAddress = true
-        addressText = currentURL.path
+        addressText = HomePage.folderOnly(currentURL)?.path ?? "" // Fork
     }
 
     func endEditingAddress() {
@@ -359,7 +361,7 @@ final class BrowserModel: ObservableObject {
         if FolderViewConsistency.isOn(defaults) { restoreViewPreferences(for: tab.url) } // Fork
         history = tab.history
         historyIndex = tab.historyIndex
-        addressText = tab.url.path
+        addressText = HomePage.folderOnly(tab.url)?.path ?? "" // Fork
         selection.removeAll()
         reload()
         watcher.watch(tab.url) { [weak self] in self?.reload() }
@@ -367,12 +369,14 @@ final class BrowserModel: ObservableObject {
     }
 
     func goUp() {
+        if HomePage.isHome(currentURL) { return } // Fork
         let parent = currentURL.deletingLastPathComponent()
         if parent.path != currentURL.path { navigate(to: parent) }
     }
 
     func reload() {
         reloadTask?.cancel()
+        if HomePage.isHome(currentURL) { items = []; isLoading = false; tabMemory.clearShown(); HomeVolumes.shared.refresh(); return } // Fork: no es una carpeta
         if let cached = tabMemory.restore(tab: activeTabID, url: currentURL, hidden: showsHiddenFiles) { items = sort(cached) } // Fork: pestaña o carpeta del historial ya leída: al instante
         isLoading = !tabMemory.isShowing(currentURL, hidden: showsHiddenFiles) // Fork: la carpeta que ya se ve se actualiza sin la carga
         let directory = currentURL
@@ -427,7 +431,7 @@ final class BrowserModel: ObservableObject {
         }
         let origin = currentURL
         let scope = searchScope
-        let root = scope == .home ? FileManager.default.homeDirectoryForCurrentUser : currentURL
+        let root = scope == .home ? FileManager.default.homeDirectoryForCurrentUser : HomePage.realFolder(currentURL) // Fork
         let recursive = scope != .folder
         let mode = searchMatchMode
         let searchesContents = searchContents
@@ -897,7 +901,7 @@ final class BrowserModel: ObservableObject {
     func paste(into destination: URL, operations: FileOperationManager) async {
         let sources = clipboard
         let move = clipboardIsCut
-        guard !sources.isEmpty else { return }
+        guard !sources.isEmpty, !HomePage.blocks(destination, in: self) else { return } // Fork
         await transfer(sources: sources, destination: destination, move: move, operations: operations)
         if move && clipboard == sources { // Fork: no borrar lo que se cortó mientras se movía
             clipboard.removeAll()
@@ -909,7 +913,7 @@ final class BrowserModel: ObservableObject {
 
     func pasteAsLinks(into destination: URL, symbolic: Bool) {
         let sources = clipboard
-        guard !sources.isEmpty else { return }
+        guard !sources.isEmpty, !HomePage.blocks(destination, in: self) else { return } // Fork
         var created: [URL] = []
         do {
             for source in sources {
@@ -1038,6 +1042,7 @@ final class BrowserModel: ObservableObject {
     }
 
     private func validatedNewItemURL(named name: String) -> URL? {
+        if HomePage.blocks(currentURL, in: self) { return nil } // Fork
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !trimmed.contains("/") else {
             errorMessage = String(localized: "Enter a name without a slash.")
@@ -1073,6 +1078,7 @@ final class BrowserModel: ObservableObject {
     }
 
     private func recordRecent(_ url: URL) {
+        if HomePage.isHome(url) { return } // Fork
         recentLocations.removeAll { $0.standardizedFileURL == url.standardizedFileURL }
         recentLocations.insert(url, at: 0)
         if recentLocations.count > 15 { recentLocations.removeLast(recentLocations.count - 15) }
@@ -1080,6 +1086,7 @@ final class BrowserModel: ObservableObject {
     }
 
     func saveViewPreferences() {
+        if HomePage.isHome(currentURL) { return } // Fork: la página no tiene vista propia
         let preference = currentViewPreference()
         guard let data = try? JSONEncoder().encode(preference) else { return }
         defaults.set(data, forKey: viewPreferenceKey(for: currentURL))

@@ -9,7 +9,7 @@ struct AddressBarRow: View {
             HStack(spacing: 10) {
                 Menu {
                     ForEach(browser.backHistory.reversed(), id: \.self) { url in
-                        Button(url.path) { browser.navigateToHistory(url) }
+                        Button(HomePage.label(url)) { browser.navigateToHistory(url) }
                     }
                 } label: {
                     paneNavigationIcon("chevron.left")
@@ -25,7 +25,7 @@ struct AddressBarRow: View {
 
                 Menu {
                     ForEach(browser.forwardHistory.reversed(), id: \.self) { url in
-                        Button(url.path) { browser.navigateToHistory(url) }
+                        Button(HomePage.label(url)) { browser.navigateToHistory(url) }
                     }
                 } label: {
                     paneNavigationIcon("chevron.right")

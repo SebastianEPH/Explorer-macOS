@@ -47,6 +47,10 @@ enum DefaultSettings {
             "shortcut.commandPalette": "p",
             "fileViewer.enabled": true,
             "sidebar.networkInExplorer": true,
+            "tabs.newTabFolder": HomePage.value,
+            "windows.newFolder": HomePage.value,
+            "startup.folder": HomePage.value,
+            "sidebar.showsHome": true,
         ]
     }
 
@@ -79,7 +83,7 @@ enum DefaultSettings {
             values.merge(saved) { _, new in new }
         }
         defaults.register(defaults: values)
-        if !force { startSaving() }
+        if !force { HomePage.migrate(defaults); startSaving() }
     }
 
     /// Escribe en el archivo lo guardado ahora (solo ajustes).

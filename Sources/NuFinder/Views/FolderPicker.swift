@@ -24,7 +24,7 @@ struct FolderPicker: View {
         self.title = title
         self.confirm = confirm
         self.done = done
-        let initial = start ?? KeyWindowFocus.shared.windowBrowser?.currentURL ?? FileManager.default.homeDirectoryForCurrentUser
+        let initial = start ?? KeyWindowFocus.shared.windowBrowser.flatMap { HomePage.folderOnly($0.currentURL) } ?? FileManager.default.homeDirectoryForCurrentUser
         _folder = State(initialValue: initial.standardizedFileURL)
     }
 

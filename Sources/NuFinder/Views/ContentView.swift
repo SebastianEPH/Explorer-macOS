@@ -152,7 +152,7 @@ struct ContentView: View {
             LayoutSearchBar() // Fork: búsqueda según Ajustes
             TrashBarView() // Fork: barra de la Papelera con «Vaciar Papelera»
             HStack(spacing: 0) {
-                FileListView()
+                if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { HomePageView() } else { FileListView() } // Fork: «Este Mac»
                 if let previewItem = previewItem(in: model) {
                     Divider()
                     ImagePreviewPane(item: previewItem)
@@ -163,7 +163,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.16), value: previewItem(in: model)?.url)
-            StatusBarView() // Fork: barra de estado
+            if !HomePage.isHome(model.currentURL) || !model.searchText.isEmpty { StatusBarView() } // Fork: barra de estado
         }
         .background {
             PaneInteractionMonitor {
@@ -191,7 +191,7 @@ struct ContentView: View {
         .onChange(of: model.sortCriteria) { _, _ in model.saveViewPreferences() }
         .onReceive(FolderSizeService.shared.$entries.debounce(for: .milliseconds(400), scheduler: RunLoop.main)) { _ in model.resortForFolderSizes() } // Fork
         .task(id: model.currentURL) {
-            if gitStatusEnabled {
+            if gitStatusEnabled && !HomePage.isHome(model.currentURL) { // Fork
                 GitStatusService.shared.refresh(for: model.currentURL)
             }
         }

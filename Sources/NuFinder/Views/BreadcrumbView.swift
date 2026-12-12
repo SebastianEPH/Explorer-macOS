@@ -8,6 +8,7 @@ struct BreadcrumbView: View {
     }
 
     static func componentURLs(for url: URL) -> [URL] {
+        if HomePage.isHome(url) { return [url] } // Fork
         let names = url.standardizedFileURL.pathComponents
         var result: [URL] = []
         var path = "/"
@@ -32,8 +33,8 @@ struct BreadcrumbView: View {
                         browser.navigate(to: url)
                     } label: {
                         Label(
-                            url.path == "/" ? "Macintosh HD" : url.lastPathComponent,
-                            systemImage: index == components.count - 1 ? "folder.fill" : "folder"
+                            HomePage.isHome(url) ? HomePage.title : url.path == "/" ? "Macintosh HD" : url.lastPathComponent,
+                            systemImage: HomePage.isHome(url) ? HomePage.symbol : index == components.count - 1 ? "folder.fill" : "folder"
                         )
                         .lineLimit(1)
                     }
