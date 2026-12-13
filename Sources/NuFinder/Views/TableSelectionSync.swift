@@ -38,6 +38,12 @@ enum TableSelectionSync {
         window.makeFirstResponder(table)
     }
 
+    /// Espera antes de marcar la fila: tras un clic sencillo, el tiempo de doble clic de macOS.
+    static func delay(after event: NSEvent?, interval: TimeInterval = NSEvent.doubleClickInterval) -> TimeInterval {
+        guard let event, [.leftMouseDown, .leftMouseUp].contains(event.type), event.clickCount == 1 else { return 0 }
+        return interval
+    }
+
     /// La `NSTableView` más cercana a una vista colocada junto a la `Table` de SwiftUI.
     static func table(near view: NSView) -> NSTableView? {
         var current: NSView? = view
@@ -74,8 +80,13 @@ private struct TableSelectionSyncAnchor: NSViewRepresentable {
         guard TableSelectionSync.isEnabled, selection != context.coordinator.last else { return }
         context.coordinator.last = selection
         let selection = selection, items = items
-        DispatchQueue.main.async {
-            guard let table = TableSelectionSync.table(near: view) else { return }
+        let coordinator = context.coordinator
+        // Tocar la tabla entre los dos clics de un doble clic la redibuja y SwiftUI pierde la cuenta:
+        // el segundo clic contaba como primero y hacían falta tres. Tras un clic se espera a que pase
+        // el tiempo de doble clic.
+        let delay = TableSelectionSync.delay(after: NSApp.currentEvent)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard coordinator.last == selection, let table = TableSelectionSync.table(near: view) else { return }
             TableSelectionSync.apply(selection, items: items, to: table)
             if !selection.isEmpty { TableSelectionSync.focus(table) }
         }
