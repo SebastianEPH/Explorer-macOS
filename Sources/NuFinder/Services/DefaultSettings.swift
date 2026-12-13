@@ -37,6 +37,7 @@ enum DefaultSettings {
             "drag.copyWithShift": true,
             "trash.showBar": true,
             "archive.moreFormats": true,
+            "files.detectContent": true,
             "middleClick.closesTab": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,

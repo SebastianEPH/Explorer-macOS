@@ -23,6 +23,7 @@ final class ThumbnailService: @unchecked Sendable {
             scale: scale,
             representationTypes: .thumbnail
         )
+        if let type = FileContentType.recognized(url) { request.contentType = type } // Fork: sin extensión no hay miniatura
 
         let image: NSImage? = await withCheckedContinuation { continuation in
             QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in

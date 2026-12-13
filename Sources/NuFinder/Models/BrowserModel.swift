@@ -883,7 +883,7 @@ final class BrowserModel: ObservableObject {
 
     func open(_ item: FileItem) {
         if item.isDirectory { navigate(to: item.url) }
-        else { NSWorkspace.shared.open(item.url) }
+        else if !FileContentType.open(item) { NSWorkspace.shared.open(item.url) } // Fork: sin extensión, según su contenido
     }
 
     func cutSelection() {

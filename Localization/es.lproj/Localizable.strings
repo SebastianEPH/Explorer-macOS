@@ -1271,3 +1271,10 @@
 "When to Open It" = "Cuándo se abre";
 "New window opens" = "La ventana nueva abre";
 "Opens another Explorer window, in the place chosen in Startup → This Mac." = "Abre otra ventana de Explorer, en el sitio elegido en Inicio → Este Mac.";
+"How do you want to open “%@”?" = "¿Con qué quieres abrir «%@»?";
+"It is a program. Run it only if you know where it comes from." = "Es un programa. Ejecútalo solo si sabes de dónde viene.";
+"It has no extension and its content isn’t recognized." = "No tiene extensión y no se reconoce su contenido.";
+"Run in Terminal" = "Ejecutar en Terminal";
+"Recognize files without an extension" = "Reconocer los archivos sin extensión";
+"Looks at the content: a photo without “.jpg” is shown and opened as a photo. If it isn’t recognized or it is a program, asks what to open it with. Off: macOS decides, and on external disks they appear as executables that open in Terminal, as before. Applies when the folder is read again." = "Mira el contenido: una foto sin «.jpg» se ve y se abre como foto. Si no se reconoce o es un programa, pregunta con qué abrirlo. Apagado: decide macOS y en discos externos salen como ejecutables que se abren en Terminal, como antes. Se aplica al volver a leer la carpeta.";
+"Preview: a photo named “IMG_2025”" = "Vista previa: una foto llamada «IMG_2025»";

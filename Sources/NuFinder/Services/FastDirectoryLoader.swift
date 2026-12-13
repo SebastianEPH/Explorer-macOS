@@ -54,7 +54,7 @@ enum FastDirectoryLoader {
             modified: values.contentModificationDate,
             created: values.creationDate,
             kind: kind
-        )
+        ).recognizingContent()
     }
 
     /// Resultados de cada trozo, escritos desde varios hilos.

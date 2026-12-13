@@ -228,6 +228,7 @@ struct FileBehaviorSection: View {
                 TrashBarToggle() // Fork
                 WindowsReplaceToggle() // Fork
                 ArchiveFormatsToggle() // Fork
+                FileContentToggle() // Fork
             }
         }
         if shows("panels") {

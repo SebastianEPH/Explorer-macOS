@@ -11,6 +11,7 @@ struct FileItem: Identifiable, Hashable, Sendable {
     let modified: Date?
     let created: Date?
     let kind: String
+    var contentType: UTType? = nil // Fork: tipo según el contenido (archivos sin extensión)
 
     var id: URL { url }
 
@@ -33,7 +34,7 @@ struct FileItem: Identifiable, Hashable, Sendable {
             modified: values.contentModificationDate,
             created: values.creationDate,
             kind: values.localizedTypeDescription ?? (isDirectory ? "Folder" : "File")
-        )
+        ).recognizingContent() // Fork
     }
 
     static func isNavigableDirectory(_ url: URL) -> Bool {
@@ -43,10 +44,12 @@ struct FileItem: Identifiable, Hashable, Sendable {
     }
 
     var icon: NSImage {
-        NSWorkspace.shared.icon(forFile: url.path)
+        if let contentType { return NSWorkspace.shared.icon(for: contentType) } // Fork
+        return NSWorkspace.shared.icon(forFile: url.path)
     }
 
     var isImage: Bool {
+        if let contentType { return contentType.conforms(to: .image) } // Fork
         guard !isDirectory,
               let type = UTType(filenameExtension: url.pathExtension) else {
             return false

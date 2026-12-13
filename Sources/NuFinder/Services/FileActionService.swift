@@ -27,7 +27,7 @@ enum FileActionService {
     }
 
     static func openWithApplications(for url: URL) -> [URL] {
-        NSWorkspace.shared.urlsForApplications(toOpen: url)
+        (FileContentType.recognized(url).map { NSWorkspace.shared.urlsForApplications(toOpen: $0) } ?? NSWorkspace.shared.urlsForApplications(toOpen: url)) // Fork
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
@@ -63,7 +63,7 @@ enum FileActionService {
     @MainActor
     static func setDefaultApplication(_ application: URL, for url: URL) async throws {
         let values = try url.resourceValues(forKeys: [.contentTypeKey])
-        guard let type = values.contentType else { throw CocoaError(.fileReadUnknown) }
+        guard let type = FileContentType.recognized(url) ?? values.contentType else { throw CocoaError(.fileReadUnknown) }
         try await NSWorkspace.shared.setDefaultApplication(
             at: application,
             toOpen: type
