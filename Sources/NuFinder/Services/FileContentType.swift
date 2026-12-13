@@ -140,23 +140,17 @@ enum FileContentType {
     nonisolated(unsafe) static var chooser: @MainActor (URL, Bool) -> URL? = { OpenWithPrompt.run($0, isProgram: $1) }
 
     /// true si se ocupó; false = sigue el camino original.
+    /// No se toca `com.apple.quarantine`: unos bytes iniciales no prueban que sea inofensivo.
     @MainActor
     static func open(_ item: FileItem) -> Bool {
         let url = item.url.resolvingSymlinksInPath()
         guard isOn, macOSType(url) != nil, let content = read(url) else { return false }
         if case .known(let type) = content, let app = NSWorkspace.shared.urlForApplication(toOpen: type) {
-            if type.conforms(to: .image) || type.conforms(to: .audiovisualContent) { clearQuarantine(url) }
             launcher(url, app)
         } else if let app = chooser(url, content == .program) {
             launcher(url, app)
         }
         return true
-    }
-
-    /// Con la marca de «descargado» y el permiso de ejecución, macOS toma la foto por un programa y
-    /// ofrece tirarla a la Papelera. Solo se quita en fotos, audio y vídeo ya reconocidos.
-    static func clearQuarantine(_ url: URL) {
-        removexattr(url.path, "com.apple.quarantine", 0)
     }
 }
 

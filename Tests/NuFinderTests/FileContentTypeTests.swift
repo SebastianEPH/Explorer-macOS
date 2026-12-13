@@ -117,7 +117,7 @@ struct FileContentTypeTests {
             #expect(try item("IMG_2025").kind == FileContentType.kindName(.jpeg))
             browser.open(try item("IMG_2025"))
             #expect(opened.count == 1 && opened[0].1 == NSWorkspace.shared.urlForApplication(toOpen: UTType.jpeg))
-            #expect(getxattr(photo.path, "com.apple.quarantine", nil, 0, 0, 0) < 0, "si no, macOS la toma por un programa")
+            #expect(getxattr(photo.path, "com.apple.quarantine", nil, 0, 0, 0) > 0, "la protección de macOS no se quita nunca")
             #expect(asked.isEmpty)
 
             browser.open(try item("programa"))
