@@ -44,8 +44,8 @@ final class BrowserModel: ObservableObject {
     @Published var addressText = ""
     @Published var errorMessage: String?
     @Published var showsTree = false
-    @Published var showsNewFilePrompt = false
-    @Published var showsNewFolderPrompt = false
+    @Published var showsNewFilePrompt = false { didSet { if showsNewFilePrompt, WindowsNewItem.createInline(folder: false, in: self) { showsNewFilePrompt = false } } } // Fork: como Windows
+    @Published var showsNewFolderPrompt = false { didSet { if showsNewFolderPrompt, WindowsNewItem.createInline(folder: true, in: self) { showsNewFolderPrompt = false } } } // Fork: como Windows
     @Published var showsConnectToServer = false
     @Published var serverAddress = "smb://"
     @Published private(set) var isConnectingToServer = false
@@ -190,10 +190,12 @@ final class BrowserModel: ObservableObject {
             return
         }
         if url != currentURL { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
+        let leaving = currentURL // Fork: WindowsSelection
         currentURL = url
         restoreViewPreferences(for: url)
         addressText = HomePage.folderOnly(url)?.path ?? "" // Fork
         selection.removeAll()
+        WindowsSelection.afterNavigating(from: leaving, to: url, in: self) // Fork: al subir, la carpeta de la que se viene queda seleccionada
         if addingHistory {
             if historyIndex < history.count - 1 { history.removeSubrange((historyIndex + 1)...) }
             if history.last != url { history.append(url) }
@@ -207,6 +209,7 @@ final class BrowserModel: ObservableObject {
 
     func navigateFromAddress() {
         guard !addressText.isEmpty else { return } // Fork: en «Este Mac» el campo está vacío
+        if WindowsAddressBar.handle(addressText, in: self) { return } // Fork: cmd, %USERPROFILE%, rutas relativas…
         let expanded = NSString(string: addressText).expandingTildeInPath
         navigate(to: URL(fileURLWithPath: expanded))
     }
@@ -902,13 +905,14 @@ final class BrowserModel: ObservableObject {
         let sources = clipboard
         let move = clipboardIsCut
         guard !sources.isEmpty, !HomePage.blocks(destination, in: self) else { return } // Fork
-        await transfer(sources: sources, destination: destination, move: move, operations: operations)
+        let results = await transfer(sources: sources, destination: destination, move: move, operations: operations) // Fork: lo pegado queda seleccionado
         if move && clipboard == sources { // Fork: no borrar lo que se cortó mientras se movía
             clipboard.removeAll()
             clipboardIsCut = false
             cutItems.removeAll()
         }
         reload()
+        WindowsSelection.selectPasted(results, in: self) // Fork
     }
 
     func pasteAsLinks(into destination: URL, symbolic: Bool) {
@@ -981,6 +985,7 @@ final class BrowserModel: ObservableObject {
         }
         let target = url.deletingLastPathComponent().appendingPathComponent(trimmed)
         guard target != url else { renameTarget = nil; return }
+        guard WindowsRename.confirmRename(url, to: trimmed) else { return } // Fork: aviso al cambiar la extensión
         guard !FileManager.default.fileExists(atPath: target.path) else {
             errorMessage = String(localized: "An item named “\(trimmed)” already exists.")
             return
@@ -1135,6 +1140,7 @@ final class BrowserModel: ObservableObject {
         guard !urls.isEmpty else { return }
         if TrashDelete.handle(urls, model: self) { return } // Fork: dentro de la Papelera, borrar para siempre
         guard BehaviorSettings.confirmTrash(count: urls.count) else { return } // Fork
+        let nextSelection = WindowsSelection.selectionAfterDelete(urls, in: self) // Fork: como Windows, queda seleccionado el siguiente
 
         NSWorkspace.shared.recycle(urls) { [weak self] trashedURLs, error in
             Task { @MainActor in
@@ -1144,6 +1150,7 @@ final class BrowserModel: ObservableObject {
                     return
                 }
                 self.selection.subtract(urls)
+                if let nextSelection { self.selection = [nextSelection]; WindowsSelection.reveal(nextSelection, in: self) } // Fork
                 self.cutItems.subtract(urls)
                 self.reload()
                 self.registerUndo { [weak self] in

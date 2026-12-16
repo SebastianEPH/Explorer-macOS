@@ -221,7 +221,7 @@ struct SidebarView: View {
     }
 
     private func moveDroppedItems(_ urls: [URL], to destination: URL) -> Bool {
-        let shouldMove = !DragCopy.isCopy() // Fork: ⌥ o ⇧ copian
+        let shouldMove = !DragCopy.isCopy(urls, to: destination) // Fork: ⌥ o ⇧ copian; a otro disco, copia
         let movable = urls.filter {
             (!shouldMove || $0.standardizedFileURL.deletingLastPathComponent() != destination.standardizedFileURL) &&
             $0.standardizedFileURL != destination.standardizedFileURL
@@ -356,7 +356,7 @@ private struct FolderTreeNode: View {
 
     private func moveDroppedItems(_ urls: [URL]) -> Bool {
         let destination = url.standardizedFileURL
-        let shouldMove = !DragCopy.isCopy() // Fork: ⌥ o ⇧ copian
+        let shouldMove = !DragCopy.isCopy(urls, to: destination) // Fork: ⌥ o ⇧ copian; a otro disco, copia
         let movable = urls.filter {
             (!shouldMove || $0.standardizedFileURL.deletingLastPathComponent() != destination) &&
             $0.standardizedFileURL != destination

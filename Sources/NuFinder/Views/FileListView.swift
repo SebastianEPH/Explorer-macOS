@@ -57,7 +57,7 @@ struct FileListView: View {
                 return .ignored
             }
             typeSelectionBuffer.append(character.lowercased())
-            if let match = browser.displayedItems.first(where: {
+            if let match = WindowsSelection.typeAhead(typeSelectionBuffer, in: browser.displayedItems, selection: browser.selection) ?? browser.displayedItems.first(where: { // Fork: la misma letra va pasando de uno en uno
                 $0.name.lowercased().hasPrefix(typeSelectionBuffer)
             }) {
                 browser.select(match.url)
@@ -126,7 +126,7 @@ struct FileListView: View {
                 .contentShape(Rectangle())
                 .onRightMouseDown { selectForContextMenu(item.url) } // Fork
                 .onHover { trackHover(item.url, $0) } // Fork
-                .instantFileDrop(enabled: item.isDirectory) { urls in // Fork: todas las rutas al instante
+                .instantFileDrop(enabled: item.isDirectory, destination: item.url) { urls in // Fork: todas las rutas al instante
                     moveDroppedItems(urls, to: item.url)
                 } isTargeted: { targeted in
                     if targeted && item.isDirectory {
@@ -244,7 +244,7 @@ struct FileListView: View {
                 backgroundMenuEntry(option)
             }
         }
-        .instantFileDrop { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
+        .instantFileDrop(destination: browser.currentURL) { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
         .overlay {
             if browser.isLoading {
                 ProgressView()
@@ -297,7 +297,7 @@ struct FileListView: View {
                     .allowsHitTesting(false)
             }
         }
-        .instantFileDrop { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
+        .instantFileDrop(destination: browser.currentURL) { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
         .contextMenu {
             // Fork: el orden y lo visible vienen de Ajustes → Menú contextual.
             let options = ContextMenuSettings.order(.background, in: menuOrder).filter { menu($0) }
@@ -346,7 +346,7 @@ struct FileListView: View {
             .onTapGesture { select(item.url) }
             .simultaneousGesture(TapGesture(count: 2).onEnded { activate(item) })
             .onDrag { dragPayload(for: item.url).itemProvider() } // Fork: ruta original, sin copias en Caches
-            .instantFileDrop(enabled: item.isDirectory) { urls in // Fork: todas las rutas al instante
+            .instantFileDrop(enabled: item.isDirectory, destination: item.url) { urls in // Fork: todas las rutas al instante
                 moveDroppedItems(urls, to: item.url)
             } isTargeted: { targeted in
                 scheduleSpringOpen(item, targeted: targeted)
@@ -538,7 +538,7 @@ struct FileListView: View {
     }
 
     private func moveDroppedItems(_ urls: [URL], to destination: URL) {
-        let shouldMove = !DragCopy.isCopy() // Fork: ⌥ o ⇧ copian
+        let shouldMove = !DragCopy.isCopy(urls, to: destination) // Fork: ⌥ o ⇧ copian
         let movable = urls.filter {
             (!shouldMove || $0.standardizedFileURL.deletingLastPathComponent() != destination.standardizedFileURL) &&
             $0.standardizedFileURL != destination.standardizedFileURL
@@ -562,6 +562,7 @@ struct FileListView: View {
     }
 
     private func moveKeyboardSelection(_ direction: MoveCommandDirection) {
+        if WindowsGrid.move(direction, frames: tileFrames, in: browser) { return } // Fork: columnas reales y ⇧ amplía
         let items = browser.displayedItems
         guard !items.isEmpty else { return }
         let current = browser.selection.first.flatMap { url in
@@ -955,6 +956,7 @@ private struct RenameField: View {
                 name = item.name
                 focused = true
                 appearedAt = Date() // Fork: RenameGuard
+                WindowsRename.selectStem(item) // Fork: nombre sin la extensión seleccionado
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { if !focused && name == item.name && browser.renameTarget == item.url { focused = true } } // Fork
             }
             .onSubmit { browser.rename(item.url, to: name) }

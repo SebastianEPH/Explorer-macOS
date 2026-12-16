@@ -59,6 +59,23 @@ enum DragCopy {
                        shift: Bool = UserDefaults.standard.bool(forKey: shiftKey)) -> Bool {
         flags.contains(.option) || (shift && flags.contains(.shift))
     }
+
+    /// Fork: como Windows, arrastrar a otro disco copia y dentro del mismo disco mueve
+    /// (`drag.copyAcrossDisks`; apagado = original: siempre mueve). ⌘ obliga a mover.
+    static let acrossDisksKey = "drag.copyAcrossDisks"
+
+    static func isCopy(_ sources: [URL], to destination: URL?, flags: NSEvent.ModifierFlags = NSEvent.modifierFlags,
+                       acrossDisks: Bool = UserDefaults.standard.bool(forKey: acrossDisksKey)) -> Bool {
+        if isCopy(flags) { return true }
+        guard acrossDisks, !flags.contains(.command), let destination, !sources.isEmpty else { return false }
+        let target = volume(of: destination)
+        return sources.prefix(20).contains { volume(of: $0).map { $0 != target } ?? false }
+    }
+
+    static func volume(of url: URL) -> String? {
+        guard let value = try? url.resourceValues(forKeys: [.volumeURLKey]).volume else { return nil }
+        return value.standardizedFileURL.path
+    }
 }
 
 // MARK: - Ajustes
@@ -67,6 +84,7 @@ struct WindowsLikeFilesSection: View {
     @AppStorage(CutState.key) private var dim = false
     @AppStorage(CutState.opacityKey) private var opacity = CutState.defaultOpacity
     @AppStorage(DragCopy.shiftKey) private var shiftCopies = false
+    @AppStorage(DragCopy.acrossDisksKey) private var acrossDisks = false
 
     var body: some View {
         Section {
@@ -94,6 +112,10 @@ struct WindowsLikeFilesSection: View {
             Toggle(isOn: $shiftCopies) {
                 Label("Copy when dragging with ⇧", systemImage: "plus.circle.fill")
                 Text("Hold ⇧ (Shift) while dragging to copy instead of move; the pointer shows a green “+”. ⌥ (Option) also copies. Off: only ⌥ copies, as before.")
+            }
+            Toggle(isOn: $acrossDisks) {
+                Label("Dragging to another disk copies", systemImage: "externaldrive.badge.plus")
+                Text("Like Windows: dragging to a different disk (a USB drive, another partition) copies and leaves the original; inside the same disk it moves. Hold ⌘ to move anyway. Off: dragging always moves.")
             }
             SettingsPreviewBox(title: "Preview: the pointer while dragging") {
                 HStack(spacing: 24) {

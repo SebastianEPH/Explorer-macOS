@@ -205,11 +205,11 @@ private struct HomeTileActions: ViewModifier {
         content
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor, lineWidth: targeted ? 2 : 0).allowsHitTesting(false))
             .onMiddleClick { if let item = FileItem.load(url) { MiddleClick.itemClicked(item, in: browser) } }
-            .instantFileDrop(perform: drop, isTargeted: { targeted = $0 })
+            .instantFileDrop(destination: url, perform: drop, isTargeted: { targeted = $0 })
     }
 
     private func drop(_ urls: [URL]) {
-        let move = !DragCopy.isCopy()
+        let move = !DragCopy.isCopy(urls, to: url)
         let target = url.standardizedFileURL
         let sources = urls.filter {
             $0.standardizedFileURL != target && (!move || $0.standardizedFileURL.deletingLastPathComponent() != target)

@@ -327,6 +327,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
     }
 
     nonisolated static func uniqueDestination(for source: URL, in directory: URL) -> URL {
+        if let windows = WindowsCopyName.unique(for: source, in: directory) { return windows } // Fork: «foto - copia.jpg»
         var candidate = directory.appendingPathComponent(source.lastPathComponent)
         guard FileManager.default.fileExists(atPath: candidate.path) else { return candidate }
         let ext = source.pathExtension

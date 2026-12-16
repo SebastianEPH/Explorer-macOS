@@ -52,6 +52,20 @@ enum DefaultSettings {
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,
             "sidebar.showsHome": true,
+            "windows.keys": true,
+            "drag.copyAcrossDisks": true,
+            "windows.backspace": "back",
+            "windows.gridKeys": true,
+            "windows.typeAheadCycle": true,
+            "windows.zoomWheel": true,
+            "windows.newInline": true,
+            "windows.renameStem": true,
+            "windows.extensionWarning": true,
+            "windows.copyNames": true,
+            "windows.selectPasted": true,
+            "windows.selectNextAfterDelete": true,
+            "windows.selectChildOnUp": true,
+            "windows.addressBar": true,
         ]
     }
 

@@ -29,6 +29,7 @@ enum InstantDrop {
 
 private struct InstantDropDelegate: DropDelegate {
     let enabled: Bool
+    var destination: URL? = nil // Fork: para saber si se copia (otro disco)
     let perform: ([URL]) -> Void
     let isTargeted: (Bool) -> Void
 
@@ -36,7 +37,7 @@ private struct InstantDropDelegate: DropDelegate {
     func dropEntered(info: DropInfo) { isTargeted(true) }
     func dropExited(info: DropInfo) { isTargeted(false) }
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        enabled ? DropProposal(operation: DragCopy.isCopy() ? .copy : .move) : DropProposal(operation: .forbidden)
+        enabled ? DropProposal(operation: DragCopy.isCopy(InstantDrop.urls(), to: destination) ? .copy : .move) : DropProposal(operation: .forbidden)
     }
 
     func performDrop(info: DropInfo) -> Bool {
@@ -63,7 +64,7 @@ private struct InstantDropDelegate: DropDelegate {
 
 extension View {
     /// Fork: sustituye a `.dropDestination(for: FileDragPayload.self)`; entrega todas las rutas al soltar.
-    func instantFileDrop(enabled: Bool = true, perform: @escaping ([URL]) -> Void, isTargeted: @escaping (Bool) -> Void = { _ in }) -> some View {
-        onDrop(of: InstantDrop.types, delegate: InstantDropDelegate(enabled: enabled, perform: perform, isTargeted: isTargeted))
+    func instantFileDrop(enabled: Bool = true, destination: URL? = nil, perform: @escaping ([URL]) -> Void, isTargeted: @escaping (Bool) -> Void = { _ in }) -> some View {
+        onDrop(of: InstantDrop.types, delegate: InstantDropDelegate(enabled: enabled, destination: destination, perform: perform, isTargeted: isTargeted))
     }
 }
