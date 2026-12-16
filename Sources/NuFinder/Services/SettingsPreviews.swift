@@ -258,6 +258,8 @@ extension ContextMenuOption {
         case .bgHiddenFiles: "eye.slash"
         case .bgRevealHidden: "timer"
         case .bgViewAs: "square.grid.2x2"
+        case .bgSortBy: "arrow.up.arrow.down"
+        case .openFileLocation: "folder.badge.questionmark"
         case .bgReload: "arrow.clockwise"
         }
     }
@@ -268,7 +270,7 @@ extension ContextMenuOption {
     }
 
     var hasSubmenu: Bool {
-        [.openWith, .imageActions, .checksums, .newFromTemplate, .bgNewFromTemplate, .bgPasteAs, .bgViewAs].contains(self)
+        [.openWith, .imageActions, .checksums, .newFromTemplate, .bgNewFromTemplate, .bgPasteAs, .bgViewAs, .bgSortBy].contains(self)
     }
 
     /// Cuándo aparece, para las opciones que no salen siempre.
@@ -279,6 +281,7 @@ extension ContextMenuOption {
         case .cloudDownload: "Only on cloud files not yet downloaded"
         case .cloudEvict: "Only on downloaded cloud files"
         case .bgRevealHidden: "Only while hidden files are hidden"
+        case .openFileLocation: "Only in search results"
         default: nil
         }
     }

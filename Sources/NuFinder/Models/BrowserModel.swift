@@ -91,10 +91,10 @@ final class BrowserModel: ObservableObject {
     private var history: [URL] = []
     private var historyIndex = -1
     private var clipboard: [URL] { // Fork: compartido entre ventanas
-        get { SharedClipboard.urls } set { SharedClipboard.urls = newValue }
+        get { WindowsClipboard.external() ?? SharedClipboard.urls } set { SharedClipboard.urls = newValue; WindowsClipboard.publish(newValue, cut: SharedClipboard.isCut) } // Fork: y con otras apps
     }
     private var clipboardIsCut: Bool {
-        get { SharedClipboard.isCut } set { SharedClipboard.isCut = newValue }
+        get { WindowsClipboard.external() == nil && SharedClipboard.isCut } set { SharedClipboard.isCut = newValue; WindowsClipboard.publish(SharedClipboard.urls, cut: newValue) } // Fork
     }
     private let watcher = DirectoryWatcher()
     let tabMemory = TabMemory() // Fork
@@ -420,13 +420,14 @@ final class BrowserModel: ObservableObject {
     func sortedAgain() { items = sort(items) }
 
     var displayedItems: [FileItem] {
-        searchText.isEmpty ? items : searchResults
+        WindowsFilter.apply(searchText.isEmpty ? items : searchResults, for: self) // Fork: filtros por tipo, fecha y tamaño
     }
 
     func updateSearch() {
         searchTask?.cancel()
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else {
+        let parsed = WindowsSearch.parse(searchText.trimmingCharacters(in: .whitespacesAndNewlines)) // Fork: tipo:imagen fecha:hoy tamaño:>10MB
+        let query = parsed.text
+        guard !query.isEmpty || parsed.filter.isActive else { // Fork
             spotlight.cancel()
             isSearching = false
             searchResults = []
@@ -447,7 +448,7 @@ final class BrowserModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled else { return }
             let spotlightURLs: [URL]?
-            if recursive && self?.usesSpotlight == true && mode == .contains {
+            if recursive && !query.isEmpty && self?.usesSpotlight == true && mode == .contains { // Fork: solo filtros = recorrer
                 spotlightURLs = await self?.spotlight.search(
                     query: query,
                     root: root,
@@ -487,12 +488,13 @@ final class BrowserModel: ObservableObject {
                     : nil
                 return candidates.filter { item in
                     if !searchesContents || !usedSpotlightResults {
-                        guard Self.matches(item.name, query: query, mode: mode) else { return false }
+                        guard query.isEmpty || Self.matches(item.name, query: query, mode: mode) else { return false } // Fork
                     }
                     if kindFilter == .files && item.isDirectory { return false }
                     if kindFilter == .folders && !item.isDirectory { return false }
                     if minimumBytes > 0 && !item.isDirectory && item.size < minimumBytes { return false }
                     if let cutoff, let modified = item.modified, modified < cutoff { return false }
+                    if !parsed.filter.matches(item) { return false } // Fork
                     return true
                 }
             }.value
@@ -886,7 +888,7 @@ final class BrowserModel: ObservableObject {
 
     func open(_ item: FileItem) {
         if item.isDirectory { navigate(to: item.url) }
-        else if !FileContentType.open(item) { NSWorkspace.shared.open(item.url) } // Fork: sin extensión, según su contenido
+        else if !FileContentType.open(item) && !WindowsOpen.open(item) { NSWorkspace.shared.open(item.url) } // Fork: sin extensión, según su contenido; sin app, «¿Cómo quieres abrirlo?»
     }
 
     func cutSelection() {
@@ -1092,6 +1094,7 @@ final class BrowserModel: ObservableObject {
 
     func saveViewPreferences() {
         if HomePage.isHome(currentURL) { return } // Fork: la página no tiene vista propia
+        if WindowsFolderViews.skipsSave(for: self) { return } // Fork: la vista puesta por una regla no es propia
         let preference = currentViewPreference()
         guard let data = try? JSONEncoder().encode(preference) else { return }
         defaults.set(data, forKey: viewPreferenceKey(for: currentURL))
@@ -1109,8 +1112,10 @@ final class BrowserModel: ObservableObject {
     }
 
     private func restoreViewPreferences(for url: URL) {
+        WindowsFolderViews.restoreIconSize(for: url, in: self) // Fork: tamaño de iconos por carpeta
         guard let data = defaults.data(forKey: viewPreferenceKey(for: url)),
               let preference = try? JSONDecoder().decode(FolderViewPreference.self, from: data) else {
+            WindowsFolderViews.applyDefault(for: url, in: self) // Fork: regla de la carpeta superior o vista de su tipo, como Windows
             return
         }
         viewMode = FileViewMode(rawValue: preference.viewMode) ?? .list

@@ -39,6 +39,7 @@ struct BreadcrumbView: View {
                         .lineLimit(1)
                     }
                     .buttonStyle(HoverPressButtonStyle()) // Fork: efecto al pasar el ratón y al pulsar
+                    .windowsDropTarget(url, browser: browser) // Fork: soltar archivos en la ruta, como Windows
                     .contextMenu {
                         Button("Open in New Tab") { browser.newTab(at: url) }
                         Button("Open in New Window") { WindowService.open(at: url) }

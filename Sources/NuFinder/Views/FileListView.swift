@@ -31,7 +31,9 @@ struct FileListView: View {
     @AppStorage(ContextMenuSettings.orderKey) private var menuOrder = "" // Fork
     @State private var hoveredURL: URL? // Fork: preselección al pasar el ratón
     @State private var hover = HoverTracker() // Fork: preselección sin redibujar toda la vista
-    @AppStorage(BehaviorSettings.iconSizeKey) private var iconSize = BehaviorSettings.defaultIconSize // Fork
+    @AppStorage(BehaviorSettings.iconSizeKey) private var globalIconSize = BehaviorSettings.defaultIconSize // Fork
+    @ObservedObject private var folderViews = FolderViewStore.shared // Fork: tamaño de iconos por carpeta
+    private var iconSize: Double { WindowsFolderViews.iconSize(for: browser) ?? globalIconSize } // Fork
     private func menu(_ option: ContextMenuOption, _ item: FileItem? = nil) -> Bool { ContextMenuSettings.isVisible(option, scope: item.map(ContextMenuScope.of) ?? .background, in: hiddenMenuOptions) } // Fork
 
     private static let byteFormatter: ByteCountFormatter = {
@@ -272,8 +274,8 @@ struct FileListView: View {
                 )],
                 spacing: gridSpacing
             ) {
-                ForEach(browser.displayedItems) { item in
-                    tile(for: item)
+                ForEach(WindowsGroups.groups(browser.displayedItems, by: WindowsGroups.field(for: browser))) { group in // Fork: «Agrupar por», como Windows
+                    Section { ForEach(group.items) { item in tile(for: item) } } header: { if !group.title.isEmpty { FileGroupHeader(group: group) } }
                 }
             }
             .padding(10)
@@ -538,6 +540,7 @@ struct FileListView: View {
     }
 
     private func moveDroppedItems(_ urls: [URL], to destination: URL) {
+        if WindowsDrop.openWithApp(urls, destination: destination) { return } // Fork: soltar en una app la abre con ella
         let shouldMove = !DragCopy.isCopy(urls, to: destination) // Fork: ⌥ o ⇧ copian
         let movable = urls.filter {
             (!shouldMove || $0.standardizedFileURL.deletingLastPathComponent() != destination.standardizedFileURL) &&
@@ -597,6 +600,8 @@ struct FileListView: View {
         switch option {
         case .open:
             Button("Open") { browser.open(item) }
+        case .openFileLocation: // Fork: en resultados de búsqueda, su carpeta con el archivo seleccionado
+            if !browser.searchText.isEmpty { Button("Open file location") { WindowsSelection.openLocation(of: item.url, in: browser) } }
         case .openInNewTab:
             Button("Open in New Tab") { browser.newTab(at: item.url) }
         case .openInNewWindow:
@@ -630,6 +635,7 @@ struct FileListView: View {
                         )
                     }
                 }
+                Button("Choose another app…") { WindowsOpen.choose(for: item.url) } // Fork: como Windows, con «Usar siempre»
                 Divider()
                 Menu("Always Open With") {
                     ForEach(FileActionService.openWithApplications(for: item.url), id: \.self) { application in
@@ -869,6 +875,9 @@ struct FileListView: View {
                     }
                 }
             }
+        case .bgSortBy: // Fork: «Ordenar por» del clic derecho de Windows
+            WindowsSortSubmenu(browser: browser)
+            if UserDefaults.standard.bool(forKey: WindowsGroups.key) { WindowsGroupSubmenu(browser: browser) }
         case .bgReload:
             Button("Reload") { browser.reload() }
         default:

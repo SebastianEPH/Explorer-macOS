@@ -29,7 +29,7 @@ struct SettingsView: View {
             SettingsPagesView(tab: "startup", pages: [
                 SettingsPage("opens", "When Explorer Opens", "power") { StartupSection(part: "opens") },
                 SettingsPage("tabs", "Tabs", "rectangle.stack") { StartupSection(part: "tabs"); TabMemorySection() },
-                SettingsPage("home", "This Mac", "desktopcomputer") { HomePageSection() }, // Fork
+                SettingsPage("home", "This Mac", "desktopcomputer") { HomePageSection(); WindowsHomeSection() }, // Fork
                 SettingsPage("view", "Default View", "eye") { StartupSection(part: "view") }
             ])
             .settingsTab("Startup", systemImage: "power").tag("startup")
@@ -39,7 +39,7 @@ struct SettingsView: View {
                 SettingsPage("panels", "Panels", "sidebar.right") { FileBehaviorSection(part: "panels") },
                 SettingsPage("cloud", "Cloud Files", "icloud") { CloudStatusSection() },
                 SettingsPage("mouse", "Mouse", "computermouse") { MiddleClickSection() }, // Fork
-                SettingsPage("windows", "Like Windows 11", "keyboard") { WindowsExplorerSection() } // Fork
+                SettingsPage("windows", "Like Windows 11", "keyboard") { WindowsFolderViewsSection(); WindowsFunctionsSection(); WindowsExplorerSection() } // Fork
             ])
             .settingsTab("Files", systemImage: "doc").tag("files")
             SettingsPagesView(tab: "appearance", pages: [

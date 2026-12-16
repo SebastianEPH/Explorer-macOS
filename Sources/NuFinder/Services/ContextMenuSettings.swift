@@ -4,7 +4,7 @@ import SwiftUI
 /// Las claves de texto son las mismas que usa el menú, así reutilizan sus traducciones.
 enum ContextMenuOption: String, CaseIterable, Identifiable {
     // Sobre un archivo o carpeta
-    case open, openInNewTab, openInNewWindow, showPackageContents, quickLook, getInfo
+    case open, openFileLocation, openInNewTab, openInNewWindow, showPackageContents, quickLook, getInfo // Fork: openFileLocation, como Windows
     case revealInFinder, openWith, share, imageActions, favorite, openInTerminal
     case cut, copy, paste, duplicate, compress, extract
     case copyPath, copyFilename, copyFileURL, calculateSize, checksums
@@ -14,7 +14,7 @@ enum ContextMenuOption: String, CaseIterable, Identifiable {
     // Sobre el espacio vacío de la carpeta
     // «Abrir terminal aquí» va igual que en los demás menús: la última de su grupo, justo antes de la línea.
     case bgNewFolder, bgNewFile, bgNewFromTemplate, bgRevealInFinder, bgCopyFolderPath, bgOpenInTerminal
-    case bgPaste, bgPasteAs, bgHiddenFiles, bgRevealHidden, bgViewAs, bgReload
+    case bgPaste, bgPasteAs, bgHiddenFiles, bgRevealHidden, bgViewAs, bgSortBy, bgReload // Fork: bgSortBy, como Windows
 
     var id: String { rawValue }
 
@@ -70,6 +70,8 @@ enum ContextMenuOption: String, CaseIterable, Identifiable {
         case .bgHiddenFiles: "Show Hidden Files"
         case .bgRevealHidden: "Reveal Hidden Files for 30 Seconds"
         case .bgViewAs: "View As"
+        case .bgSortBy: "Sort by"
+        case .openFileLocation: "Open file location"
         case .bgReload: "Reload"
         }
     }

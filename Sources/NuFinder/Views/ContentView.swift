@@ -251,6 +251,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help("Open in Terminal")
             }
+            WindowsCommandMenus(browser: activeBrowser) // Fork: «Ver», «Ordenar» y «Filtrar» como Windows 11
             HiddenFilesToolbarButton(browser: activeBrowser) // Fork: mostrar u ocultar archivos ocultos
             RefreshToolbarButton(browser: activeBrowser) // Fork: volver a leer y recalcular tamaños
             NewWindowToolbarButton(browser: activeBrowser) // Fork: abrir otra ventana aquí

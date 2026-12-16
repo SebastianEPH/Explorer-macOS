@@ -29,24 +29,27 @@ struct WindowsLikeFilesTests {
     }
 
     /// Flujo: en una ventana real, ⌘X sobre un archivo lo deja atenuado y pegar lo devuelve.
-    @Test func cuttingInAWindowDimsTheFile() async throws {
-        let saved = (SharedClipboard.urls, SharedClipboard.isCut)
-        defer { SharedClipboard.urls = saved.0; SharedClipboard.isCut = saved.1 }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir.appendingPathComponent("destino"), withIntermediateDirectories: true)
-        try Data("x".utf8).write(to: dir.appendingPathComponent("informe.txt"))
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let browser = BrowserModel()
-        browser.navigate(to: dir)
-        for _ in 0..<50 where !browser.items.contains(where: { $0.name == "informe.txt" }) { try await Task.sleep(for: .milliseconds(50)) }
-        let item = try #require(browser.items.first { $0.name == "informe.txt" })
-        browser.selection = [item.url]
-        browser.cutSelection()
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(CutState.shared.isCut(item.url))
-        await browser.paste(into: dir.appendingPathComponent("destino"), operations: FileOperationManager())
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(!CutState.shared.isCut(item.url))
-        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("destino/informe.txt").path))
+    /// En su propio proceso: el portapapeles de Explorer es global y otras suites en paralelo
+    /// también cortan y copian (se pisaban entre «cortar» y «pegar»).
+    @Test func cuttingInAWindowDimsTheFile() async {
+        await #expect(processExitsWith: .success) {
+            try await Task { @MainActor in
+                let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                try FileManager.default.createDirectory(at: dir.appendingPathComponent("destino"), withIntermediateDirectories: true)
+                try Data("x".utf8).write(to: dir.appendingPathComponent("informe.txt"))
+                let browser = BrowserModel()
+                browser.navigate(to: dir)
+                for _ in 0..<50 where !browser.items.contains(where: { $0.name == "informe.txt" }) { try await Task.sleep(for: .milliseconds(50)) }
+                guard let item = browser.items.first(where: { $0.name == "informe.txt" }) else { exit(2) }
+                browser.selection = [item.url]
+                browser.cutSelection()
+                try await Task.sleep(for: .milliseconds(50))
+                guard CutState.shared.isCut(item.url) else { exit(3) }
+                await browser.paste(into: dir.appendingPathComponent("destino"), operations: FileOperationManager())
+                try await Task.sleep(for: .milliseconds(50))
+                guard !CutState.shared.isCut(item.url) else { exit(4) }
+                exit(FileManager.default.fileExists(atPath: dir.appendingPathComponent("destino/informe.txt").path) ? 0 : 1)
+            }.value
+        }
     }
 }

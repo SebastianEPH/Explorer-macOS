@@ -178,3 +178,92 @@ struct WindowsExplorerSection: View {
         }
     }
 }
+
+/// Fork: Ajustes → Archivos → «Como Windows 11»: ver, ordenar, filtrar, buscar, portapapeles, abrir y soltar.
+struct WindowsFunctionsSection: View {
+    @AppStorage("toolbar.windowsMenus") private var menus = false
+    @AppStorage(WindowsFilter.key) private var filters = false
+    @AppStorage(WindowsGroups.key) private var groups = false
+    @AppStorage(WindowsSearch.key) private var searchSyntax = false
+    @AppStorage(WindowsClipboard.key) private var systemClipboard = false
+    @AppStorage(WindowsOpen.key) private var openPrompt = false
+    @AppStorage(WindowsDrop.key) private var dropTargets = false
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $menus) {
+                Label("“View” and “Sort” buttons in the toolbar", systemImage: "square.grid.2x2")
+                Text("Like the command bar of Windows 11: “View” (extra large, large, medium and small icons, list, details, hidden items, preview pane, columns, folder options) and “Sort” (field, ascending, descending). Off: not shown.")
+            }
+            Toggle(isOn: $filters) {
+                Label("Filter by type, date and size", systemImage: "line.3.horizontal.decrease.circle")
+                Text("A “Filter” button with the categories of Windows: pictures, videos, documents…; today, yesterday, last week…; tiny, small, large, huge… Several in one group add up; filters go away when you change folder. Off: no filters.")
+            }
+            Toggle(isOn: $groups) {
+                Label("Group by", systemImage: "rectangle.3.group")
+                Text("Group by name, date modified, type or size, saved for each folder; in icons and compact view each group has a header. In the “Sort” button and in the right-click menu (“Sort by”). Off: no groups.")
+            }
+            SettingsPreviewBox(title: "Preview: toolbar and a grouped folder") {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        if menus {
+                            Image(systemName: "square.grid.2x2")
+                            Image(systemName: "arrow.up.arrow.down")
+                        }
+                        if menus && filters { Image(systemName: "line.3.horizontal.decrease.circle.fill").foregroundStyle(Color.accentColor) }
+                        if !menus { Text("No buttons").font(.caption).foregroundStyle(.secondary) }
+                    }
+                    if groups {
+                        groupRow("Today", ["informe.pdf", "foto.jpg"])
+                        groupRow("Last week", ["notas.txt"])
+                    }
+                }
+            }
+            if filters && !menus { DisabledReason("The “Filter” button appears with “View” and “Sort” buttons on. Typed filters in search work anyway.") }
+        } header: { Text("View, sort and filter") }
+
+        Section {
+            Toggle(isOn: $searchSyntax) {
+                Label("Search with filters, like Windows", systemImage: "magnifyingglass")
+                Text("In the search box you can write, besides the name: tipo:imagen (or kind:picture), ext:pdf, tamaño:>10MB, tamaño:grande, fecha:hoy, fecha:semana… Alone, they list everything of that kind in the folder and subfolders. Off: everything typed is part of the name.")
+            }
+            SettingsPreviewBox(title: "Preview: “factura tipo:documento fecha:mes”") {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: searchSyntax ? "Name contains “factura” · Documents · Earlier this month" : "Name contains “factura tipo:documento fecha:mes”")
+                        .font(.caption)
+                }
+            }
+        } header: { Text("Search") }
+
+        Section {
+            Toggle(isOn: $systemClipboard) {
+                Label("Copy and paste with other apps", systemImage: "doc.on.clipboard")
+                Text("Like Windows, ⌘C on files in Explorer can be pasted in Finder, Mail or a chat, and files copied in another app paste into Explorer. Off: Explorer’s clipboard only works between Explorer windows.")
+            }
+            Toggle(isOn: $openPrompt) {
+                Label("Ask how to open unknown files", systemImage: "questionmark.app")
+                Text("When no app opens a file type, Explorer asks which one, with “Always use this app”, like Windows (macOS shows an error). Also adds “Choose another app…” to “Open With”. Off: as before.")
+            }
+            Toggle(isOn: $dropTargets) {
+                Label("Drop on the path, on tabs and on apps", systemImage: "arrow.down.doc")
+                Text("Drop files on a folder of the path bar or on a tab to move them there (holding over a tab opens it), and on an app to open them with it, like Windows. Off: as before (dropping on an app moved files inside it).")
+            }
+            SettingsPreviewBox(title: "Preview: ⌘C here, ⌘V in another app") {
+                HStack(spacing: 10) {
+                    Image(systemName: "folder").foregroundStyle(.blue)
+                    Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                    Image(systemName: systemClipboard ? "checkmark.circle.fill" : "xmark.circle")
+                        .foregroundStyle(systemClipboard ? .green : .secondary)
+                    Text(systemClipboard ? "Mail, Finder, chats" : "Only Explorer").font(.caption)
+                }
+            }
+        } header: { Text("Clipboard, opening and dropping") }
+    }
+
+    private func groupRow(_ title: LocalizedStringKey, _ names: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack { Text(title).font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor); Rectangle().fill(.separator).frame(height: 1) }
+            HStack(spacing: 10) { ForEach(names, id: \.self) { Label($0, systemImage: "doc").font(.caption2) } }
+        }
+    }
+}

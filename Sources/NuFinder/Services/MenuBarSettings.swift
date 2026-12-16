@@ -181,8 +181,8 @@ struct ExplorerMenus: Commands {
                         }
                     }
                 }
-                Button("Bigger Icons") { iconSize = min(128, iconSize + 8) }.keyboardShortcut("+")
-                Button("Smaller Icons") { iconSize = max(32, iconSize - 8) }.keyboardShortcut("-")
+                Button("Bigger Icons") { WindowsFolderViews.setIconSize(WindowsFolderViews.effectiveIconSize(for: browser()) + 8, for: browser()) }.keyboardShortcut("+")
+                Button("Smaller Icons") { WindowsFolderViews.setIconSize(WindowsFolderViews.effectiveIconSize(for: browser()) - 8, for: browser()) }.keyboardShortcut("-")
                 Divider()
                 Toggle("Split Pane", isOn: splitPanes.keyWindowBinding).keyboardShortcut("s", modifiers: [.command, .option])
                 Toggle("Tabs in the top bar (one row)", isOn: $compactTop)

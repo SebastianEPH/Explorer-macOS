@@ -135,7 +135,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
 
                 update(id) { $0.currentItem = source.lastPathComponent }
                 var policy = overridePolicy ?? conflictPolicy
-                if policy == .ask {
+                if policy == .ask && !WindowsCopyName.isSameFolderCopy(source, into: destination, move: move) { // Fork: en la misma carpeta, «- copia» sin preguntar
                     if let answeredPolicy {
                         policy = answeredPolicy
                     } else if FileManager.default.fileExists(atPath: destination.appendingPathComponent(source.lastPathComponent).path) {

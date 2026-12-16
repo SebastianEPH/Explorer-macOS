@@ -82,7 +82,8 @@ struct FTPClient: Sendable {
         let config = "user = \"\(user.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\"\n"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: FTPClient.curlPath)
-        process.arguments = ["--silent", "--show-error", "--connect-timeout", "10", "--ftp-pasv", "-K", "-"] + arguments
+        // Fork: sin «--ftp-pasv»: el curl de macOS 27.3 la rechaza («option --ftp-pasv: is unknown») y pasivo ya es lo de curl por defecto.
+        process.arguments = ["--silent", "--show-error", "--connect-timeout", "10", "-K", "-"] + arguments
         let input = Pipe(), output = Pipe(), errors = Pipe()
         process.standardInput = input; process.standardOutput = output; process.standardError = errors
         return try await withCheckedThrowingContinuation { continuation in

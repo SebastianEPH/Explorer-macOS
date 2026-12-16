@@ -85,11 +85,12 @@ enum WindowsKeyboard {
 
     /// La ventana de Explorer activa, sin hojas ni alertas encima.
     private static func activeBrowser(for event: NSEvent) -> (NSWindow, BrowserModel)? {
-        guard let window = event.window ?? NSApp.keyWindow, window.isKeyWindow,
+        guard let window = event.window ?? NSApp.keyWindow,
               window.attachedSheet == nil, NSApp.modalWindow == nil,
-              KeyWindowFocus.shared.isBrowserWindow(window),
-              let browser = KeyWindowFocus.shared.browser else { return nil }
-        return (window, browser)
+              KeyWindowFocus.shared.isBrowserWindow(window) else { return nil }
+        // Ventana activa: el panel con el foco (panel dividido); si no, el modelo de esa ventana.
+        let browser = window.isKeyWindow ? KeyWindowFocus.shared.browser : KeyWindowFocus.shared.browser(for: window)
+        return browser.map { (window, $0) }
     }
 
     private static func isTyping(in window: NSWindow) -> Bool {
@@ -203,10 +204,11 @@ enum WindowsKeyboard {
             if bigger { browser.viewMode = .icons }
             return true
         }
-        let current = defaults.object(forKey: BehaviorSettings.iconSizeKey) as? Double ?? BehaviorSettings.defaultIconSize
+        _ = defaults
+        let current = WindowsFolderViews.effectiveIconSize(for: browser)
         let next = WindowsSelection.zoomed(current, bigger: bigger)
         if next == current, !bigger { browser.viewMode = .list; return true } // más pequeño que lo mínimo: lista, como Windows
-        defaults.set(next, forKey: BehaviorSettings.iconSizeKey)
+        WindowsFolderViews.setIconSize(next, for: browser) // en la carpeta, como Windows
         return true
     }
 }
@@ -237,8 +239,18 @@ enum WindowsSelection {
         return destination.standardizedFileURL.appendingPathComponent(from[to.count])
     }
 
+    /// «Abrir ubicación del archivo»: su carpeta, con el archivo seleccionado y a la vista.
+    static func openLocation(of url: URL, in browser: BrowserModel) {
+        browser.searchText = ""
+        browser.updateSearch()
+        browser.navigate(to: url.deletingLastPathComponent())
+        browser.selection = [url]
+        reveal(url, in: browser)
+    }
+
     /// Enganche de `BrowserModel.navigate`.
     static func afterNavigating(from previous: URL, to url: URL, in browser: BrowserModel) {
+        if previous.standardizedFileURL != url.standardizedFileURL { WindowsFilter.clear(browser); WindowsHome.recordVisit(url) } // los filtros son de la carpeta
         guard WindowsExplorer.isOn(WindowsExplorer.selectChildOnUpKey),
               let child = childToSelect(leaving: previous, arrivingAt: url) else { return }
         browser.selection = [child]
@@ -410,6 +422,12 @@ enum WindowsRename {
 }
 
 enum WindowsCopyName {
+    /// Copiar y pegar en la misma carpeta: Windows no pregunta, crea la copia.
+    static func isSameFolderCopy(_ source: URL, into directory: URL, move: Bool,
+                                 enabled: Bool = UserDefaults.standard.bool(forKey: WindowsExplorer.copyNamesKey)) -> Bool {
+        enabled && !move && source.deletingLastPathComponent().standardizedFileURL.path == directory.standardizedFileURL.path
+    }
+
     /// Enganche de `FileOperationManager.uniqueDestination`. Pegar en la misma carpeta:
     /// «foto - copia.jpg», «foto - copia (2).jpg»; en otra carpeta con el nombre ocupado
     /// («Conservar ambos»): «foto (2).jpg». `nil` = nombres originales («foto 2.jpg»).
@@ -562,5 +580,131 @@ enum WindowsAddressBar {
         }
         browser.requestAddressBlur()
         return true
+    }
+}
+
+// MARK: - Portapapeles del sistema
+
+/// Fork: como en Windows, el portapapeles de archivos es el del sistema: ⌘C en Explorer se pega
+/// en el Finder, Mail o WhatsApp, y archivos copiados en otra app se pegan en Explorer.
+/// `windows.systemClipboard` apagado = original (portapapeles solo de Explorer).
+@MainActor
+enum WindowsClipboard {
+    static let key = "windows.systemClipboard"
+    static let cutType = NSPasteboard.PasteboardType("com.explorer.cut")
+    nonisolated(unsafe) static var pasteboard = NSPasteboard.general
+    private static var ownChangeCount = -1
+    private static var cachedCount = -1
+    private static var cachedURLs: [URL] = []
+
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+
+    /// Explorer copió o cortó: también al portapapeles del sistema.
+    static func publish(_ urls: [URL], cut: Bool) {
+        guard isOn else { return }
+        if urls.isEmpty {
+            // Tras pegar lo cortado se vacía, como Windows; solo si sigue siendo lo nuestro.
+            if pasteboard.changeCount == ownChangeCount { pasteboard.clearContents(); ownChangeCount = pasteboard.changeCount }
+            return
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls.map { $0 as NSURL })
+        if cut { pasteboard.setData(Data(), forType: cutType) }
+        ownChangeCount = pasteboard.changeCount
+    }
+
+    /// Archivos que otra app puso en el portapapeles después de lo último de Explorer (nil = ninguno).
+    static func external() -> [URL]? {
+        guard isOn else { return nil }
+        let count = pasteboard.changeCount
+        guard count != ownChangeCount else { return nil }
+        if count != cachedCount {
+            cachedCount = count
+            cachedURLs = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        }
+        return cachedURLs.isEmpty ? nil : cachedURLs
+    }
+}
+
+// MARK: - Abrir archivos
+
+/// Fork: «¿Cómo quieres abrir este archivo?» de Windows. Si ninguna app abre una extensión
+/// (macOS mostraría un error), se elige una de la lista; con «Usar siempre esta aplicación…»
+/// queda como app por defecto de esa extensión (en macOS, como «Abrir siempre con»; si macOS no lo
+/// permite, solo en Explorer). `windows.openPrompt` apagado = original.
+@MainActor
+enum WindowsOpen {
+    static let key = "windows.openPrompt"
+    static let mapKey = "windows.openWith" // extensión → ruta de la app (solo Explorer)
+
+    /// Sustituible en pruebas: abre `url` con la app.
+    static var launcher: (URL, URL) -> Void = { url, app in
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+    /// Sustituible en pruebas: (app elegida, usar siempre) o nil.
+    static var chooser: (URL, Bool) -> (URL, Bool)? = { url, hasApp in WindowsOpen.prompt(url, hasDefault: hasApp) }
+    /// Sustituible en pruebas: hacerla app por defecto en macOS (nunca en pruebas).
+    static var systemDefault: (URL, URL) -> Void = { app, url in Task { try? await FileActionService.setDefaultApplication(app, for: url) } }
+
+    static func savedApp(forExtension ext: String, _ defaults: UserDefaults = .standard) -> URL? {
+        guard let path = (defaults.dictionary(forKey: mapKey) as? [String: String])?[ext.lowercased()],
+              FileManager.default.fileExists(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    static func remember(_ app: URL, forExtension ext: String, _ defaults: UserDefaults = .standard) {
+        var map = defaults.dictionary(forKey: mapKey) as? [String: String] ?? [:]
+        map[ext.lowercased()] = app.path
+        defaults.set(map, forKey: mapKey)
+    }
+
+    /// Enganche de `BrowserModel.open`. `true` = ya se ocupó.
+    static func open(_ item: FileItem) -> Bool {
+        guard UserDefaults.standard.bool(forKey: key), !item.isDirectory else { return false }
+        let ext = item.url.pathExtension
+        guard !ext.isEmpty else { return false }
+        if let app = savedApp(forExtension: ext) { launcher(item.url, app); return true }
+        guard NSWorkspace.shared.urlForApplication(toOpen: item.url) == nil else { return false }
+        choose(for: item.url, hasDefault: false)
+        return true
+    }
+
+    /// «Abrir con → Elegir otra aplicación…».
+    static func choose(for url: URL, hasDefault: Bool = true) {
+        guard let (app, always) = chooser(url, hasDefault) else { return }
+        launcher(url, app)
+        guard always, !url.pathExtension.isEmpty else { return }
+        remember(app, forExtension: url.pathExtension)
+        systemDefault(app, url)
+    }
+
+    static func prompt(_ url: URL, hasDefault: Bool) -> (URL, Bool)? {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "How do you want to open “\(url.lastPathComponent)”?")
+        alert.informativeText = hasDefault
+            ? String(localized: "Choose an app.")
+            : String(localized: "No app on this Mac opens “.\(url.pathExtension)” files. Choose one.")
+        let suggested = NSWorkspace.shared.urlsForApplications(toOpen: url)
+        var apps = suggested + OpenWithPrompt.applications().filter { !suggested.contains($0) }
+        apps.insert(OpenWithPrompt.textEdit, at: min(suggested.count, apps.count))
+        let popup = NSPopUpButton(frame: NSRect(x: 0, y: 30, width: 300, height: 26))
+        for app in apps {
+            let item = NSMenuItem(title: FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: ""), action: nil, keyEquivalent: "")
+            let icon = NSWorkspace.shared.icon(forFile: app.path)
+            icon.size = NSSize(width: 16, height: 16)
+            item.image = icon
+            popup.menu?.addItem(item)
+        }
+        let always = NSButton(checkboxWithTitle: String(localized: "Always use this app to open .\(url.pathExtension) files"), target: nil, action: nil)
+        always.frame = NSRect(x: 0, y: 0, width: 300, height: 22)
+        always.isHidden = url.pathExtension.isEmpty
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 58))
+        box.addSubview(popup)
+        box.addSubview(always)
+        alert.accessoryView = box
+        alert.addButton(withTitle: String(localized: "Open"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn, apps.indices.contains(popup.indexOfSelectedItem) else { return nil }
+        return (apps[popup.indexOfSelectedItem], always.state == .on)
     }
 }

@@ -178,6 +178,7 @@ struct HomePageView: View {
                     }
             }
             .padding(20)
+            WindowsHomeSections() // Fork: carpetas frecuentes y archivos recientes, como el Inicio de Windows 11
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .textBackgroundColor))
