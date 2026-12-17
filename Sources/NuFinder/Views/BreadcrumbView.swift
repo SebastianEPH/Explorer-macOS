@@ -21,6 +21,7 @@ struct BreadcrumbView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 3) {
                 ForEach(Array(components.enumerated()), id: \.element) { index, url in
@@ -44,9 +45,19 @@ struct BreadcrumbView: View {
                         Button("Open in New Tab") { browser.newTab(at: url) }
                         Button("Open in New Window") { WindowService.open(at: url) }
                     }
+                    .id(url)
                 }
             }
         }
+        // La carpeta actual va a la vista (a la derecha), no la primera de la ruta.
+        .onAppear { showCurrent(proxy) }
+        .onChange(of: browser.currentURL) { _, _ in showCurrent(proxy) }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func showCurrent(_ proxy: ScrollViewProxy) {
+        guard let last = components.last else { return }
+        DispatchQueue.main.async { proxy.scrollTo(last, anchor: .trailing) }
     }
 }
