@@ -50,6 +50,9 @@ struct BreadcrumbView: View {
             }
         }
         // La carpeta actual va a la vista (a la derecha), no la primera de la ruta.
+        .defaultScrollAnchor(.trailing, for: .initialOffset)
+        .defaultScrollAnchor(.trailing, for: .sizeChanges)
+        .defaultScrollAnchor(.leading, for: .alignment)
         .onAppear { showCurrent(proxy) }
         .onChange(of: browser.currentURL) { _, _ in showCurrent(proxy) }
         }
@@ -59,5 +62,7 @@ struct BreadcrumbView: View {
     private func showCurrent(_ proxy: ScrollViewProxy) {
         guard let last = components.last else { return }
         DispatchQueue.main.async { proxy.scrollTo(last, anchor: .trailing) }
+        // Los botones nuevos se colocan después: se repite cuando ya tienen su ancho.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { proxy.scrollTo(last, anchor: .trailing) }
     }
 }

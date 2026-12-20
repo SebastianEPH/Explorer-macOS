@@ -43,6 +43,7 @@ enum DefaultSettings {
             "toolbar.showsNewWindow": true,
             "toolbar.showsRefresh": true,
             "toolbar.iconStyle": "apple",
+            "toolbar.showsPathSort": false,
             "toolbar.showsHiddenFiles": true,
             "layout.roundedTabs": true,
             "view.iconSize": 40.0,

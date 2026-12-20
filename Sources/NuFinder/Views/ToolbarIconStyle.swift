@@ -55,6 +55,7 @@ struct ToolbarIconStylePicker: View {
             Text("“macOS” draws the icons like Finder: no background, gray when the mouse is over them. The colors below only apply to colored buttons.")
         }
         .pickerStyle(.segmented)
+        PathSortToggle()
         SettingsPreviewBox(title: "Preview: button style") {
             HStack(spacing: 12) {
                 ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
@@ -67,6 +68,17 @@ struct ToolbarIconStylePicker: View {
                     .environment(\.colorScheme, scheme)
                 }
             }
+        }
+    }
+}
+
+/// Fork: botón de ordenar (flechas) a la derecha de la ruta. `toolbar.showsPathSort`; encendido = original.
+struct PathSortToggle: View {
+    @AppStorage("toolbar.showsPathSort") private var shows = true
+    var body: some View {
+        Toggle(isOn: $shows) {
+            Label("Sort button next to the path", systemImage: "arrow.up.arrow.down")
+            Text("The arrows button with a menu at the right of the path. “Sort” in the top bar does the same.")
         }
     }
 }

@@ -1455,3 +1455,5 @@
 "Button style" = "Estilo de los botones";
 "“macOS” draws the icons like Finder: no background, gray when the mouse is over them. The colors below only apply to colored buttons." = "«macOS» dibuja los iconos como el Finder: sin fondo, con un gris suave al pasar el ratón. Los colores de abajo solo se usan con los botones de color.";
 "Preview: button style" = "Vista previa: estilo de los botones";
+"Sort button next to the path" = "Botón de ordenar junto a la ruta";
+"The arrows button with a menu at the right of the path. “Sort” in the top bar does the same." = "El botón de flechas con menú a la derecha de la ruta. «Ordenar» de la barra de arriba hace lo mismo.";

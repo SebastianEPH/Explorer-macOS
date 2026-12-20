@@ -3,6 +3,7 @@ import SwiftUI
 struct AddressBarRow: View {
     @EnvironmentObject private var browser: BrowserModel
     @AppStorage(LayoutSettings.pathKey) private var pathMode = "both" // Fork
+    @AppStorage("toolbar.showsPathSort") private var showsPathSort = true // Fork
 
     var body: some View {
         VStack(spacing: 7) {
@@ -66,7 +67,7 @@ struct AddressBarRow: View {
                 .hoverLift() // Fork
                 }
                 // Fork: sin botones de vista arriba; están en la barra de estado (abajo)
-                SortMenu()
+                if showsPathSort { SortMenu() } // Fork: se puede quitar
             }
             if pathMode == "both" { BreadcrumbView() } // Fork
         }
