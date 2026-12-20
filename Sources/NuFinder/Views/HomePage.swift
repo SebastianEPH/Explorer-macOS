@@ -184,7 +184,6 @@ struct HomePageView: View {
             WindowsHomeSections() // Fork: carpetas frecuentes y archivos recientes, como el Inicio de Windows 11
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .textBackgroundColor))
         .onAppear { disks.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disks.refresh() // el espacio libre pudo cambiar

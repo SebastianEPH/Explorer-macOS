@@ -146,7 +146,6 @@ struct AirDropPageView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .textBackgroundColor))
         .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
             receive(providers)
             return true
