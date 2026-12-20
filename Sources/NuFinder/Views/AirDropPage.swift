@@ -87,10 +87,10 @@ struct AirDropTopBar: View {
             .buttonStyle(.borderless)
             .padding(.horizontal, 4).padding(.vertical, 3)
             .background(Color.secondary.opacity(0.12), in: Capsule())
-            Text("AirDrop").font(.title3.bold())
+            Text("AirDrop").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
             Spacer()
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
+        .padding(.horizontal, 10).padding(.vertical, 6)
     }
 }
 
@@ -102,23 +102,23 @@ struct AirDropPageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 avatar
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("You’re using AirDrop as").foregroundStyle(.secondary)
-                    Text(NSFullUserName()).font(.title2.bold())
+                    Text("You’re using AirDrop as").font(.body).foregroundStyle(.secondary)
+                    Text(NSFullUserName()).font(.title3.weight(.semibold))
                 }
                 Spacer()
             }
-            .padding(.horizontal, 28)
-            .padding(.vertical, 26)
-            Divider().padding(.horizontal, 28)
-            VStack(spacing: 6) {
+            .padding(.horizontal, 20)
+            .padding(.vertical, 18)
+            Divider().padding(.horizontal, 20)
+            VStack(spacing: 4) {
                 Spacer()
                 // Igual que el Finder: título y frase en el centro. macOS no deja a otras apps ver
                 // quién hay cerca, así que en vez de la lista de personas se ofrece soltar archivos.
-                Text("Drop files here to send them").font(.title2.bold())
-                Text("You choose who to send them to in the AirDrop window.").foregroundStyle(.secondary)
+                Text("Drop files here to send them").font(.title3.weight(.semibold))
+                Text("You choose who to send them to in the AirDrop window.").font(.callout).foregroundStyle(.secondary)
                 if !lastSent.isEmpty {
                     Button("Send again") { AirDropPage.send(lastSent) }.padding(.top, 6)
                 }
@@ -127,7 +127,7 @@ struct AirDropPageView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(isTargeted ? Color.accentColor.opacity(0.08) : .clear)
             Divider()
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text("AirDrop lets you share instantly with people nearby.")
                 HStack(spacing: 8) {
                     Text("Allow me to be discovered by:").foregroundStyle(Color.accentColor)
@@ -137,11 +137,12 @@ struct AirDropPageView: View {
                         Text("Everyone").tag("Everyone")
                     }
                     .labelsHidden()
+                    .controlSize(.small)
                     .fixedSize()
                     .onChange(of: mode) { _, new in apply(new) }
                 }
             }
-            .padding(.horizontal, 28).padding(.vertical, 14)
+            .padding(.horizontal, 20).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -167,13 +168,13 @@ struct AirDropPageView: View {
                     Image(systemName: "person.crop.circle.fill").resizable().foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 64, height: 64)
+            .frame(width: 52, height: 52)
             .clipShape(Circle())
             // Insignia redonda como la del Finder.
             Image(systemName: "dot.radiowaves.up.forward")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 7, weight: .bold))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 20, height: 20)
+                .frame(width: 16, height: 16)
                 .background(Circle().fill(Color(nsColor: .windowBackgroundColor)))
                 .overlay(Circle().stroke(Color.accentColor.opacity(0.6), lineWidth: 1.5))
                 .offset(x: 2, y: 2)
