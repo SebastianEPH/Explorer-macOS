@@ -303,6 +303,7 @@ struct WindowsCommandMenus: View {
         case .pictures: "Pictures"
         case .music: "Music"
         case .videos: "Videos"
+        case .applications: "Applications"
         }
     }
 

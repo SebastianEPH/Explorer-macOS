@@ -13,7 +13,7 @@ import UniformTypeIdentifiers
 /// `windows.folderViews` apagado = original (sin tamaño por carpeta; la carpeta sin vista
 /// propia se queda con la vista que había).
 enum FolderKind: String, CaseIterable, Identifiable, Codable {
-    case general, documents, pictures, music, videos
+    case general, documents, pictures, music, videos, applications // Fork: aplicaciones en iconos
     var id: String { rawValue }
 
     var title: LocalizedStringKey {
@@ -23,6 +23,7 @@ enum FolderKind: String, CaseIterable, Identifiable, Codable {
         case .pictures: "Pictures"
         case .music: "Music"
         case .videos: "Videos"
+        case .applications: "Applications"
         }
     }
 
@@ -33,6 +34,7 @@ enum FolderKind: String, CaseIterable, Identifiable, Codable {
         case .pictures: "photo.on.rectangle"
         case .music: "music.note"
         case .videos: "film"
+        case .applications: "square.grid.3x3"
         }
     }
 
@@ -40,6 +42,7 @@ enum FolderKind: String, CaseIterable, Identifiable, Codable {
     var factoryView: (mode: FileViewMode, iconSize: Double?) {
         switch self {
         case .pictures, .videos: (.icons, 96)
+        case .applications: (.icons, 64)
         case .general, .documents, .music: (.list, nil)
         }
     }
@@ -97,10 +100,27 @@ enum WindowsFolderViews {
         let path = folder.standardizedFileURL.path
         let known: [(String, FolderKind)] = [("Pictures", .pictures), ("Movies", .videos), ("Music", .music), ("Documents", .documents)]
         for (name, kind) in known where path == home.appendingPathComponent(name).path { return kind }
+        if appFolders(home: home).contains(path) { return .applications }
         return kind(forExtensions: sample(folder))
     }
 
+    /// Carpetas de aplicaciones: siempre en iconos, como el Launchpad / el Finder.
+    nonisolated static func appFolders(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [String] {
+        ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities",
+         home.appendingPathComponent("Applications").path]
+    }
+
+    nonisolated static let appsMigratedKey = "folderViews.appsAsIcons"
+    /// Una vez (app instalada): olvida la vista en lista guardada antes en las carpetas de aplicaciones,
+    /// que ganaba a la plantilla nueva.
+    nonisolated static func migrateAppFolders(_ defaults: UserDefaults) {
+        guard !defaults.bool(forKey: appsMigratedKey) else { return }
+        for path in appFolders() { defaults.removeObject(forKey: "folderViewPreference.\(path)") }
+        defaults.set(true, forKey: appsMigratedKey)
+    }
+
     nonisolated static func kind(forExtensions extensions: [String]) -> FolderKind {
+        if extensions.count >= 3, Double(extensions.filter { $0 == "app" }.count) / Double(extensions.count) >= 0.5 { return .applications }
         let types = extensions.compactMap { UTType(filenameExtension: $0) }
         guard types.count >= 3 else { return .general }
         func share(_ parent: UTType) -> Double { Double(types.filter { $0.conforms(to: parent) }.count) / Double(types.count) }

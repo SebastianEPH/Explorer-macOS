@@ -529,3 +529,24 @@ struct WindowsExplorerWindowTests {
         }
     }
 }
+
+/// Aplicaciones sale siempre en iconos (antes en lista: tipo «general»).
+struct AppFoldersAsIconsTests {
+    @Test func applicationsFolderIsIcons() {
+        let kind = WindowsFolderViews.kind(of: URL(filePath: "/Applications"), sample: { _ in [] })
+        #expect(kind == .applications)
+        #expect(kind.factoryView.mode == .icons)
+        #expect(WindowsFolderViews.kind(forExtensions: ["app", "app", "app", "txt"]) == .applications)
+        #expect(WindowsFolderViews.kind(forExtensions: ["txt", "pdf", "rtf"]) != .applications)
+    }
+
+    @Test func oldSavedListViewIsForgottenOnce() {
+        let d = UserDefaults(suiteName: "apps-\(UUID())")!
+        d.set(Data([1]), forKey: "folderViewPreference./Applications")
+        WindowsFolderViews.migrateAppFolders(d)
+        #expect(d.object(forKey: "folderViewPreference./Applications") == nil)
+        d.set(Data([1]), forKey: "folderViewPreference./Applications")
+        WindowsFolderViews.migrateAppFolders(d)
+        #expect(d.object(forKey: "folderViewPreference./Applications") != nil, "solo una vez: lo que elijas después se respeta")
+    }
+}

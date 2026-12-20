@@ -114,7 +114,7 @@ enum DefaultSettings {
             values.merge(saved) { _, new in new }
         }
         defaults.register(defaults: values)
-        if !force { HomePage.migrate(defaults); startSaving() }
+        if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); startSaving() }
     }
 
     /// Escribe en el archivo lo guardado ahora (solo ajustes).
