@@ -1483,3 +1483,9 @@
 "The tab and the path show “Trash”, “Downloads”, “Applications”… as macOS names them, instead of “.Trash” or the name on disk. Off: the name on disk, as before." = "La pestaña y la ruta muestran «Papelera», «Descargas», «Aplicaciones»… como los llama macOS, en vez de «.Trash» o el nombre en el disco. Apagado: el nombre en el disco, como antes.";
 "You choose who to send them to in the AirDrop window." = "Eliges a quién enviarlos en la ventana de AirDrop.";
 "AirDrop lets you share instantly with people nearby." = "AirDrop te permite compartir al instante con las personas cerca de ti.";
+
+/* Fork: archivos del sistema ocultos (SystemFiles.swift) */
+"Always hide macOS system files" = "Ocultar siempre los archivos del sistema de macOS";
+"Files macOS creates for itself, like .DS_Store (Finder’s view of the folder) and .localized (the folder’s translated name), never show, even with hidden files visible. Off: they show with hidden files, as before." = "Los archivos que macOS crea para sí mismo, como .DS_Store (la vista de la carpeta en el Finder) y .localized (el nombre traducido de la carpeta), no salen nunca, aunque muestres los ocultos. Apagado: salen con los ocultos, como antes.";
+"Files to hide (comma separated, * at the end = starts with)" = "Archivos a ocultar (separados por comas; * al final = empieza por)";
+"Restore the list" = "Restaurar la lista";

@@ -200,6 +200,7 @@ struct StartupSection: View {
                     Label("Show hidden files from the start", systemImage: "eye.slash")
                     Text("Files whose name starts with a dot, like .gitignore.")
                 }
+                SystemFilesToggle() // Fork: .DS_Store, .localized… siempre ocultos
                 Text("Folders with their own saved view keep it.").font(.caption).foregroundStyle(.secondary)
                 FolderViewConsistencyToggle() // Fork
             }

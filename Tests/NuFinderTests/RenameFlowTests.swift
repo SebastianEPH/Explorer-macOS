@@ -279,4 +279,32 @@ struct RenameLogicTests {
         #expect(!RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start, nameChanged: true, stillRenaming: true))
         #expect(!RenameGuard.shouldRefocus(focused: false, appearedAt: start, now: start, nameChanged: false, stillRenaming: false))
     }
+
+}
+
+extension RenameFlowTests {
+    /// Como Windows: al empezar a renombrar queda seleccionado el nombre sin «.txt» (con el menú o con foco robado).
+    @Test(arguments: [(FileViewMode.list, false), (.icons, false), (.list, true)])
+    func selectsNameWithoutExtension(viewMode: FileViewMode, stealFocus: Bool) async throws {
+        UserDefaults.standard.register(defaults: [WindowsExplorer.renameStemKey: true])
+        let dir = try folder(["informe final.txt"])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = viewMode
+        try await spin(0.4)
+        window.makeKeyAndOrderFront(nil)
+        let file = try #require(browser.items.first?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        if stealFocus {
+            for _ in 0..<100 where editingField(in: window) == nil { try await spin(0.02) }
+            window.makeFirstResponder(nil)
+        }
+        try await spin(0.9)
+        window.makeKeyAndOrderFront(nil)
+        try await spin(0.2)
+        let editor = try #require(window.firstResponder as? NSTextView)
+        #expect(editor.string == "informe final.txt")
+        #expect(editor.selectedRange() == NSRange(location: 0, length: 13), "seleccionado: \(editor.selectedRange()) (\(viewMode), robado: \(stealFocus))")
+        browser.renameTarget = nil
+    }
 }

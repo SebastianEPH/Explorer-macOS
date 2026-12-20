@@ -387,11 +387,16 @@ enum WindowsRename {
     static func selectStem(_ item: FileItem) {
         guard WindowsExplorer.isOn(WindowsExplorer.renameStemKey) else { return }
         let range = stemRange(of: item.name, isDirectory: item.isDirectory)
-        for delay in [0.05, 0.2] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor,
-                      editor.string == item.name else { return }
-                editor.setSelectedRange(range)
+        // SwiftUI y AppKit vuelven a seleccionar todo al dar el foco (también al recuperarlo):
+        // durante 1,5 s, mientras no se haya escrito, si está todo seleccionado se deja solo el nombre.
+        let full = NSRange(location: 0, length: (item.name as NSString).length)
+        for step in 1...30 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 0.05) {
+                for window in NSApp.windows {
+                    guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+                          editor.string == item.name, editor.selectedRange() == full else { continue }
+                    editor.setSelectedRange(range)
+                }
             }
         }
     }

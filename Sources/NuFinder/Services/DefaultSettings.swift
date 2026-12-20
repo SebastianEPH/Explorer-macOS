@@ -54,6 +54,7 @@ enum DefaultSettings {
             "alerts.centered": true,
             "trash.adminDelete": true,
             "view.friendlyFolderNames": true,
+            "files.hideSystemFiles": true,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

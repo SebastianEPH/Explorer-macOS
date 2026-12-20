@@ -420,7 +420,7 @@ final class BrowserModel: ObservableObject {
     func sortedAgain() { items = sort(items) }
 
     var displayedItems: [FileItem] {
-        WindowsFilter.apply(searchText.isEmpty ? items : searchResults, for: self) // Fork: filtros por tipo, fecha y tamaño
+        WindowsFilter.apply(SystemFiles.filter(searchText.isEmpty ? items : searchResults), for: self) // Fork: sin .DS_Store;: filtros por tipo, fecha y tamaño
     }
 
     func updateSearch() {
