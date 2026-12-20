@@ -71,29 +71,6 @@ enum AirDropPage {
     }
 }
 
-/// Barra de arriba en AirDrop: solo atrás/adelante y el título, como el Finder (sin ruta, subir ni búsqueda).
-struct AirDropTopBar: View {
-    @EnvironmentObject private var browser: BrowserModel
-
-    var body: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 0) {
-                Button { browser.goBack() } label: { Image(systemName: "chevron.left").frame(width: 30, height: 24) }
-                    .disabled(!browser.canGoBack)
-                Divider().frame(height: 16)
-                Button { browser.goForward() } label: { Image(systemName: "chevron.right").frame(width: 30, height: 24) }
-                    .disabled(!browser.canGoForward)
-            }
-            .buttonStyle(.borderless)
-            .padding(.horizontal, 4).padding(.vertical, 3)
-            .background(Color.secondary.opacity(0.12), in: Capsule())
-            Text("AirDrop").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-    }
-}
-
 struct AirDropPageView: View {
     @State private var picture: NSImage?
     @State private var mode = AirDropPage.readDiscoverability() ?? "Contacts Only"
