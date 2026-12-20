@@ -52,6 +52,7 @@ struct RenameSettingsSection: View {
 
     var body: some View {
         Section {
+            RenameBoxToggle() // Fork: recuadro visible al renombrar
             Toggle(isOn: $keep) {
                 Label("Keep the rename field focused", systemImage: "character.cursor.ibeam")
                 Text("While renaming, the field only closes when you press Return, Esc or click elsewhere. If something else takes the focus (the folder reloading, another window), it comes back with what you typed. Off: as before, the field can be left half typed and without focus.")

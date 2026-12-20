@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import SwiftUI
 
 /// Fork: con «Mostrar archivos ocultos» salían también los archivos que macOS crea para sí mismo
@@ -23,6 +23,13 @@ enum SystemFiles {
         patterns.contains { p in
             p.hasSuffix("*") ? name.hasPrefix(String(p.dropLast())) : name == p
         }
+    }
+
+    /// «Ver → Archivos protegidos del sistema» (como Windows): muestra u oculta y redibuja todas las ventanas.
+    @MainActor
+    static func toggleShown(_ defaults: UserDefaults = .standard) {
+        defaults.set(!isOn(defaults), forKey: key)
+        for window in NSApp.windows { KeyWindowFocus.shared.browser(for: window)?.objectWillChange.send() }
     }
 
     /// Enganche en `BrowserModel.displayedItems`.

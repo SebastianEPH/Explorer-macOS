@@ -362,7 +362,7 @@ struct FileListView: View {
             VStack(spacing: 7) {
                 FileThumbnailView(item: item, size: iconSize)
                 if browser.renameTarget == item.url {
-                    RenameField(item: item)
+                    RenameField(item: item, wraps: RenameBox.isOn()) // Fork: nombre entero, en varias líneas
                         .multilineTextAlignment(.center)
                 } else {
                     Text(item.name)
@@ -950,14 +950,16 @@ private struct TileFrameReporter: ViewModifier {
 private struct RenameField: View {
     @EnvironmentObject private var browser: BrowserModel
     let item: FileItem
+    var wraps = false // Fork: en iconos, el nombre entero en varias líneas (`RenameBox`)
     @State private var name: String = ""
     @FocusState private var focused: Bool
     @State private var appearedAt = Date() // Fork
     @State private var hadFocus = false // Fork
 
     var body: some View {
-        TextField("Name", text: $name)
+        Group { if wraps { TextField("Name", text: $name, axis: .vertical).lineLimit(1...6) } else { TextField("Name", text: $name) } } // Fork
             .textFieldStyle(.plain)
+            .renameBox() // Fork: recuadro visible, como Windows
             .autocorrectionDisabled() // Fork: sin autocorrección ni herramientas de escritura al renombrar
             .writingToolsBehavior(.disabled)
             .focused($focused)

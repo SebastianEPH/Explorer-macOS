@@ -55,6 +55,7 @@ enum DefaultSettings {
             "trash.adminDelete": true,
             "view.friendlyFolderNames": true,
             "files.hideSystemFiles": true,
+            "rename.box": true,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

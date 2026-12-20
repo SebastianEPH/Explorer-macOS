@@ -307,4 +307,31 @@ extension RenameFlowTests {
         #expect(editor.selectedRange() == NSRange(location: 0, length: 13), "seleccionado: \(editor.selectedRange()) (\(viewMode), robado: \(stealFocus))")
         browser.renameTarget = nil
     }
+
+    /// En iconos con un nombre largo se veía «8e18d045-40» y nada más: ahora el campo usa varias líneas,
+    /// se ve el nombre entero, queda seleccionado sin la extensión y se puede renombrar con Intro.
+    @Test func longNameInIconsIsFullyVisibleAndRenames() async throws {
+        UserDefaults.standard.register(defaults: [WindowsExplorer.renameStemKey: true, RenameBox.key: true])
+        let long = "8e18d045-40a1-4c2b-9f3e-77aa01bb22cc.mp4"
+        let dir = try folder([long])
+        let (window, browser) = try await open(dir)
+        defer { window.close() }
+        browser.viewMode = .icons
+        try await spin(0.4)
+        window.makeKeyAndOrderFront(nil)
+        let file = try #require(browser.items.first?.url)
+        browser.selection = [file]; browser.renameTarget = file
+        try await spin(0.9)
+        window.makeKeyAndOrderFront(nil)
+        try await spin(0.2)
+        let editor = try #require(window.firstResponder as? NSTextView)
+        #expect(editor.string == long)
+        #expect(editor.selectedRange() == NSRange(location: 0, length: long.count - 4))
+        let lineHeight = editor.font.map { NSLayoutManager().defaultLineHeight(for: $0) } ?? 14
+        #expect(editor.frame.height > lineHeight * 1.5, "el nombre largo tiene que verse en varias líneas: alto \(editor.frame.height)")
+        editor.insertText("nuevo", replacementRange: editor.selectedRange())
+        editor.insertNewline(nil)
+        try await spin(0.4)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("nuevo.mp4").path))
+    }
 }

@@ -1489,3 +1489,8 @@
 "Files macOS creates for itself, like .DS_Store (Finder’s view of the folder) and .localized (the folder’s translated name), never show, even with hidden files visible. Off: they show with hidden files, as before." = "Los archivos que macOS crea para sí mismo, como .DS_Store (la vista de la carpeta en el Finder) y .localized (el nombre traducido de la carpeta), no salen nunca, aunque muestres los ocultos. Apagado: salen con los ocultos, como antes.";
 "Files to hide (comma separated, * at the end = starts with)" = "Archivos a ocultar (separados por comas; * al final = empieza por)";
 "Restore the list" = "Restaurar la lista";
+"Protected system files" = "Archivos protegidos del sistema";
+
+/* Fork: recuadro al renombrar (RenameBox.swift) */
+"Visible box when renaming" = "Recuadro visible al renombrar";
+"The name being edited gets a box with a colored border and, in Icons view, the whole name on several lines, like Windows. Off: plain text field as wide as the icon, as before." = "El nombre que editas lleva un recuadro con borde de color y, en la vista de iconos, el nombre entero en varias líneas, como en Windows. Apagado: campo sin borde tan ancho como el icono, como antes.";

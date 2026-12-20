@@ -272,6 +272,7 @@ struct WindowsCommandMenus: View {
             }
             Section("Show") {
                 Button { browser.toggleHiddenFiles() } label: { check(browser.showsHiddenFiles, "Hidden items") }
+                Button { SystemFiles.toggleShown() } label: { check(!SystemFiles.isOn(), "Protected system files") } // Fork: como Windows
                 Button { previewVisible.toggle() } label: { check(previewVisible, "Preview pane") }
                 Menu("Columns") {
                     Toggle("Kind", isOn: $browser.showsKindColumn)
