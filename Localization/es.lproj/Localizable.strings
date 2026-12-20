@@ -1457,3 +1457,15 @@
 "Preview: button style" = "Vista previa: estilo de los botones";
 "Sort button next to the path" = "Botón de ordenar junto a la ruta";
 "The arrows button with a menu at the right of the path. “Sort” in the top bar does the same." = "El botón de flechas con menú a la derecha de la ruta. «Ordenar» de la barra de arriba hace lo mismo.";
+
+/* Fork: «AirDrop» dentro de Explorer (AirDropPage.swift) */
+"You’re using AirDrop as" = "Estás usando AirDrop como";
+"Drop files here to send them" = "Suelta archivos aquí para enviarlos";
+"Drag files onto this window and choose who to send them to with AirDrop." = "Arrastra archivos a esta ventana y elige con AirDrop a quién enviarlos.";
+"Send again" = "Volver a enviar";
+"Allow me to be discovered by:" = "Permitir que me descubran:";
+"Everyone" = "Todos";
+"No One" = "Nadie";
+"Contacts Only" = "Solo contactos";
+"Open “AirDrop” inside Explorer" = "Abrir «AirDrop» dentro de Explorer";
+"Shows AirDrop in the window, like Finder: your name and photo, and a place to drop files to send them. Off: sends the selected files or opens Finder’s AirDrop window." = "Muestra AirDrop en la ventana, como el Finder: tu nombre y foto, y un sitio donde soltar archivos para enviarlos. Apagado: envía lo seleccionado o abre la ventana AirDrop del Finder.";

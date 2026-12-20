@@ -152,7 +152,7 @@ struct ContentView: View {
             LayoutSearchBar() // Fork: búsqueda según Ajustes
             TrashBarView() // Fork: barra de la Papelera con «Vaciar Papelera»
             HStack(spacing: 0) {
-                if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { HomePageView() } else { FileListView() } // Fork: «Este Mac»
+                if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { if AirDropPage.isPage(model.currentURL) { AirDropPageView() } else { HomePageView() } } else { FileListView() } // Fork: «Este Mac»
                 if let previewItem = previewItem(in: model) {
                     Divider()
                     ImagePreviewPane(item: previewItem)

@@ -50,6 +50,7 @@ enum DefaultSettings {
             "shortcut.commandPalette": "p",
             "fileViewer.enabled": true,
             "sidebar.networkInExplorer": true,
+            "sidebar.airDropInExplorer": true,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

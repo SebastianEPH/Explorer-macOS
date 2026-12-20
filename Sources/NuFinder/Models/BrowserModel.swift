@@ -20,7 +20,7 @@ struct BrowserTab: Identifiable, Equatable {
     var isPinned = false
 
     var title: String {
-        if HomePage.isHome(url) { return HomePage.title } // Fork
+        if HomePage.isHome(url) { return HomePage.title(for: url) } // Fork
         return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
     }
 }
@@ -182,7 +182,7 @@ final class BrowserModel: ObservableObject {
         // contentsOfDirectory(at:) when handed the link URL. Browse the
         // canonical target so loading, watching, breadcrumbs, and Go Up all
         // operate on the real directory.
-        let url = HomePage.isHome(rawURL) ? HomePage.url : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
+        let url = HomePage.isHome(rawURL) ? (AirDropPage.isPage(rawURL) ? AirDropPage.url : HomePage.url) : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
         var isDirectory: ObjCBool = false
         guard HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
               isDirectory.boolValue else {

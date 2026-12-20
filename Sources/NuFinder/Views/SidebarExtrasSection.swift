@@ -22,7 +22,7 @@ enum SidebarExtras: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .airDrop: "airplayaudio"
+        case .airDrop: AirDropPage.symbol
         case .network: "network"
         case .cloud: "cloud"
         case .iCloud: "icloud"
@@ -99,7 +99,7 @@ struct SidebarExtrasRows: View {
 
     var body: some View {
         if showsAirDrop {
-            row(SidebarExtras.airDrop.title, SidebarExtras.airDrop.symbol, url: nil) { airDrop() }
+            row(SidebarExtras.airDrop.title, SidebarExtras.airDrop.symbol, url: AirDropPage.isOn() ? AirDropPage.url : nil) { airDrop() }
                 .help(Text("Send the selected files by AirDrop, or open the AirDrop window"))
         }
         if showsNetwork {
@@ -140,6 +140,7 @@ struct SidebarExtrasRows: View {
     }
 
     private func airDrop() {
+        if AirDropPage.isOn() { browser.navigate(to: AirDropPage.url); return } // Fork: página como la del Finder
         let urls = Array(browser.selection)
         if !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: urls) {
             service.perform(withItems: urls)

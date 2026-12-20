@@ -312,6 +312,7 @@ struct AppearanceSection: View {
                     Label("Show “Locations” (disks and servers)", systemImage: "externaldrive")
                 }
                 SidebarExtrasToggles()
+                AirDropPageToggle() // Fork: «AirDrop» dentro de Explorer
                 NetworkBrowserToggle() // Fork: «Red» dentro de Explorer o en el Finder
             }
         }

@@ -21,7 +21,10 @@ enum HomePage {
 
     static var title: String { String(localized: "This Mac") }
 
-    static func isHome(_ url: URL) -> Bool { url.isFileURL && url.path == "/.explorer-home" }
+    static func isHome(_ url: URL) -> Bool { url.isFileURL && url.path == "/.explorer-home" || AirDropPage.isPage(url) }
+    /// Título e icono de la página (Este Mac o AirDrop).
+    static func title(for url: URL) -> String { AirDropPage.isPage(url) ? "AirDrop" : title }
+    static func symbol(for url: URL) -> String { AirDropPage.isPage(url) ? AirDropPage.symbol : symbol }
 
     /// nil si es la página (para lo que necesita una carpeta de verdad).
     static func folderOnly(_ url: URL) -> URL? { isHome(url) ? nil : url }
@@ -32,7 +35,7 @@ enum HomePage {
     }
 
     /// Ruta para el historial y la barra de dirección.
-    static func label(_ url: URL) -> String { isHome(url) ? title : url.path }
+    static func label(_ url: URL) -> String { isHome(url) ? title(for: url) : url.path }
 
     /// Dónde se abre una ventana nueva pedida desde `current`.
     static func newWindowURL(from current: URL, _ defaults: UserDefaults = .standard) -> URL {
@@ -354,7 +357,7 @@ struct HomeSidebarRow: View {
             Button { browser.navigate(to: HomePage.url) } label: {
                 Label("This Mac", systemImage: HomePage.symbol).lineLimit(1)
             }
-            .buttonStyle(SidebarRowButtonStyle(isCurrent: HomePage.isHome(browser.currentURL)))
+            .buttonStyle(SidebarRowButtonStyle(isCurrent: HomePage.isHome(browser.currentURL) && !AirDropPage.isPage(browser.currentURL)))
             .contextMenu {
                 Button("Open in New Tab") { browser.newTab(at: HomePage.url) }
                 Button("Open in New Window") { WindowService.open(at: HomePage.url) }

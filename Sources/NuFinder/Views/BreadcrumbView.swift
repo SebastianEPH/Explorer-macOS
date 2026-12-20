@@ -34,8 +34,8 @@ struct BreadcrumbView: View {
                         browser.navigate(to: url)
                     } label: {
                         Label(
-                            HomePage.isHome(url) ? HomePage.title : url.path == "/" ? "Macintosh HD" : url.lastPathComponent,
-                            systemImage: HomePage.isHome(url) ? HomePage.symbol : index == components.count - 1 ? "folder.fill" : "folder"
+                            HomePage.isHome(url) ? HomePage.title(for: url) : url.path == "/" ? "Macintosh HD" : url.lastPathComponent,
+                            systemImage: HomePage.isHome(url) ? HomePage.symbol(for: url) : index == components.count - 1 ? "folder.fill" : "folder"
                         )
                         .lineLimit(1)
                     }
