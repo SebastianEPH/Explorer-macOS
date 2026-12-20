@@ -1450,3 +1450,8 @@
 "Choose an app." = "Elige una aplicación.";
 "No app on this Mac opens “.%@” files. Choose one." = "Ninguna app de este Mac abre archivos «.%@». Elige una.";
 "Always use this app to open .%@ files" = "Usar siempre esta aplicación para abrir archivos .%@";
+"macOS (no background)" = "macOS (sin fondo)";
+"Colored buttons" = "Botones de color";
+"Button style" = "Estilo de los botones";
+"“macOS” draws the icons like Finder: no background, gray when the mouse is over them. The colors below only apply to colored buttons." = "«macOS» dibuja los iconos como el Finder: sin fondo, con un gris suave al pasar el ratón. Los colores de abajo solo se usan con los botones de color.";
+"Preview: button style" = "Vista previa: estilo de los botones";

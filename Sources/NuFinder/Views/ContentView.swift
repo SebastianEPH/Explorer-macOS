@@ -363,8 +363,10 @@ struct FreeloaderToolbarIcon: View {
     @Environment(\.colorScheme) private var colorScheme // Fork
     private var toolbarColor: String { AppearanceSettings.toolbarColorID(light: toolbarColorLight, dark: toolbarColorDark, scheme: colorScheme) } // Fork
     @State private var isHovering = false
+    @AppStorage(ToolbarIconStyle.key) private var iconStyle = "color" // Fork: estilo macOS
 
     var body: some View {
+        if iconStyle == "apple" { AppleToolbarIcon(systemName: systemName, isActive: isActive, badge: badge) } else { // Fork
         Image(systemName: systemName)
             .font(.system(size: 12, weight: .bold, design: .rounded))
             .symbolEffect(.bounce, value: isActive)
@@ -405,5 +407,6 @@ struct FreeloaderToolbarIcon: View {
             .rotationEffect(.degrees(isHovering ? -1.5 : 0))
             .animation(.spring(response: 0.22, dampingFraction: 0.68), value: isHovering)
             .onHover { isHovering = $0 }
+        } // Fork
     }
 }

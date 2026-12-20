@@ -42,6 +42,7 @@ enum DefaultSettings {
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,
             "toolbar.showsRefresh": true,
+            "toolbar.iconStyle": "apple",
             "toolbar.showsHiddenFiles": true,
             "layout.roundedTabs": true,
             "view.iconSize": 40.0,

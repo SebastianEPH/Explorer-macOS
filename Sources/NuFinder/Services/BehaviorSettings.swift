@@ -284,6 +284,7 @@ struct AppearanceSection: View {
         }
         if shows("buttons") {
             Section("Toolbar Buttons") {
+                ToolbarIconStylePicker() // Fork: estilo macOS o de color
                 ToolbarColorRow(title: "Light mode", symbol: "sun.max", value: $toolbarColor, allowsSame: false)
                 ToolbarColorRow(title: "Dark mode", symbol: "moon", value: $toolbarColorDark, allowsSame: true)
                 SettingsPreviewBox(title: "Preview: the purple buttons of the window, in light and dark mode") {
