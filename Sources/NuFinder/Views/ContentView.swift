@@ -147,9 +147,11 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HiddenFilesSyncAnchor(browser: model) // Fork: archivos ocultos iguales en todas las ventanas
             LayoutTabBar() // Fork: pestañas según Ajustes → Ventana
+            if AirDropPage.isPage(model.currentURL) { AirDropTopBar(); Divider() } else { // Fork: AirDrop sin ruta ni búsqueda, como el Finder
             AddressBarRow()
             Divider()
             LayoutSearchBar() // Fork: búsqueda según Ajustes
+            }
             TrashBarView() // Fork: barra de la Papelera con «Vaciar Papelera»
             HStack(spacing: 0) {
                 if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { if AirDropPage.isPage(model.currentURL) { AirDropPageView() } else { HomePageView() } } else { FileListView() } // Fork: «Este Mac»

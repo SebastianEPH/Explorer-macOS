@@ -1463,7 +1463,7 @@
 "Drop files here to send them" = "Suelta archivos aquí para enviarlos";
 "Drag files onto this window and choose who to send them to with AirDrop." = "Arrastra archivos a esta ventana y elige con AirDrop a quién enviarlos.";
 "Send again" = "Volver a enviar";
-"Allow me to be discovered by:" = "Permitir que me descubran:";
+"Allow me to be discovered by:" = "Permitir que me puedan encontrar:";
 "Everyone" = "Todos";
 "No One" = "Nadie";
 "Contacts Only" = "Solo contactos";
@@ -1481,3 +1481,5 @@
 /* Fork: nombres de carpeta arriba (FolderDisplayName.swift) */
 "Friendly folder names on top" = "Nombres de carpeta legibles arriba";
 "The tab and the path show “Trash”, “Downloads”, “Applications”… as macOS names them, instead of “.Trash” or the name on disk. Off: the name on disk, as before." = "La pestaña y la ruta muestran «Papelera», «Descargas», «Aplicaciones»… como los llama macOS, en vez de «.Trash» o el nombre en el disco. Apagado: el nombre en el disco, como antes.";
+"You choose who to send them to in the AirDrop window." = "Eliges a quién enviarlos en la ventana de AirDrop.";
+"AirDrop lets you share instantly with people nearby." = "AirDrop te permite compartir al instante con las personas cerca de ti.";

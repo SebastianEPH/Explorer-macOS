@@ -33,8 +33,14 @@ enum AirDropPage {
         }
     }
 
+    static func writeDiscoverability(_ value: String) {
+        CFPreferencesSetAppValue("DiscoverableMode" as CFString, value as CFString, "com.apple.sharingd" as CFString)
+        CFPreferencesAppSynchronize("com.apple.sharingd" as CFString)
+    }
+
     static func readDiscoverability() -> String? {
-        CFPreferencesCopyAppValue("DiscoverableMode" as CFString, "com.apple.sharingd" as CFString) as? String
+        CFPreferencesAppSynchronize("com.apple.sharingd" as CFString)
+        return CFPreferencesCopyAppValue("DiscoverableMode" as CFString, "com.apple.sharingd" as CFString) as? String
     }
 
     /// Foto de la cuenta de este Mac (la del inicio de sesión), sin pedir permisos.
@@ -65,10 +71,32 @@ enum AirDropPage {
     }
 }
 
-struct AirDropPageView: View {
+/// Barra de arriba en AirDrop: solo atrás/adelante y el título, como el Finder (sin ruta, subir ni búsqueda).
+struct AirDropTopBar: View {
     @EnvironmentObject private var browser: BrowserModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 0) {
+                Button { browser.goBack() } label: { Image(systemName: "chevron.left").frame(width: 30, height: 24) }
+                    .disabled(!browser.canGoBack)
+                Divider().frame(height: 16)
+                Button { browser.goForward() } label: { Image(systemName: "chevron.right").frame(width: 30, height: 24) }
+                    .disabled(!browser.canGoForward)
+            }
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 4).padding(.vertical, 3)
+            .background(Color.secondary.opacity(0.12), in: Capsule())
+            Text("AirDrop").font(.title3.bold())
+            Spacer()
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+}
+
+struct AirDropPageView: View {
     @State private var picture: NSImage?
-    @State private var mode = AirDropPage.readDiscoverability()
+    @State private var mode = AirDropPage.readDiscoverability() ?? "Contacts Only"
     @State private var isTargeted = false
     @State private var lastSent: [URL] = []
 
@@ -82,33 +110,39 @@ struct AirDropPageView: View {
                 }
                 Spacer()
             }
-            .padding(.horizontal, 32)
-            .padding(.vertical, 24)
-            Divider().padding(.horizontal, 32)
-            VStack(spacing: 10) {
+            .padding(.horizontal, 28)
+            .padding(.vertical, 26)
+            Divider().padding(.horizontal, 28)
+            VStack(spacing: 6) {
                 Spacer()
-                Image(systemName: AirDropPage.symbol)
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(isTargeted ? Color.accentColor : .secondary)
+                // Igual que el Finder: título y frase en el centro. macOS no deja a otras apps ver
+                // quién hay cerca, así que en vez de la lista de personas se ofrece soltar archivos.
                 Text("Drop files here to send them").font(.title2.bold())
-                Text("Drag files onto this window and choose who to send them to with AirDrop.")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                Text("You choose who to send them to in the AirDrop window.").foregroundStyle(.secondary)
                 if !lastSent.isEmpty {
-                    Button("Send again") { AirDropPage.send(lastSent) }
+                    Button("Send again") { AirDropPage.send(lastSent) }.padding(.top, 6)
                 }
                 Spacer()
-                HStack(spacing: 4) {
-                    Text("Allow me to be discovered by:").foregroundStyle(.secondary)
-                    Button { openAirDropSettings() } label: {
-                        Text(AirDropPage.discoverability(mode))
-                    }
-                    .buttonStyle(.link)
-                }
-                .padding(.bottom, 20)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(isTargeted ? Color.accentColor.opacity(0.08) : .clear)
+            Divider()
+            VStack(alignment: .leading, spacing: 6) {
+                Text("AirDrop lets you share instantly with people nearby.")
+                HStack(spacing: 8) {
+                    Text("Allow me to be discovered by:").foregroundStyle(Color.accentColor)
+                    Picker("", selection: $mode) {
+                        Text("No One").tag("Off")
+                        Text("Contacts Only").tag("Contacts Only")
+                        Text("Everyone").tag("Everyone")
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .onChange(of: mode) { _, new in apply(new) }
+                }
+            }
+            .padding(.horizontal, 28).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .textBackgroundColor))
@@ -118,10 +152,9 @@ struct AirDropPageView: View {
         }
         .task {
             picture = await Task.detached { AirDropPage.accountPicture() }.value
-            mode = AirDropPage.readDiscoverability()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            mode = AirDropPage.readDiscoverability()
+            if let now = AirDropPage.readDiscoverability(), now != mode { mode = now }
         }
     }
 
@@ -136,12 +169,23 @@ struct AirDropPageView: View {
             }
             .frame(width: 64, height: 64)
             .clipShape(Circle())
-            Image(systemName: AirDropPage.symbol)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 6))
-                .offset(x: 4, y: 2)
+            // Insignia redonda como la del Finder.
+            Image(systemName: "dot.radiowaves.up.forward")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(Color(nsColor: .windowBackgroundColor)))
+                .overlay(Circle().stroke(Color.accentColor.opacity(0.6), lineWidth: 1.5))
+                .offset(x: 2, y: 2)
+        }
+    }
+
+    /// Cambia quién puede encontrarte; si macOS no lo acepta, abre su ajuste.
+    private func apply(_ value: String) {
+        guard AirDropPage.readDiscoverability() != value else { return }
+        AirDropPage.writeDiscoverability(value)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            if AirDropPage.readDiscoverability() != value { openAirDropSettings() }
         }
     }
 
