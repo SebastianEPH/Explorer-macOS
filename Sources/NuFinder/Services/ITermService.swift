@@ -53,7 +53,7 @@ enum ITermService {
                 let alert = NSAlert()
                 alert.alertStyle = .warning
                 alert.messageText = String(localized: "Could not open iTerm: \(message)")
-                alert.runModal()
+                alert.runCentered()
             }
         }
         try? process.run()

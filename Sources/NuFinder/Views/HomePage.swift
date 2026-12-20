@@ -129,7 +129,7 @@ final class HomeVolumes: ObservableObject {
             alert.informativeText = String(localized: "Disconnecting or ejecting now may interrupt a file operation using this volume.")
             alert.addButton(withTitle: String(localized: "Cancel"))
             alert.addButton(withTitle: volume.isNetwork ? String(localized: "Disconnect Anyway") : String(localized: "Eject Anyway"))
-            guard alert.runModal() == .alertSecondButtonReturn else { return }
+            guard alert.runCentered() == .alertSecondButtonReturn else { return }
         }
         Task {
             do {

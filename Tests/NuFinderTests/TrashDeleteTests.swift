@@ -53,6 +53,9 @@ struct TrashDeleteTests {
         TrashDelete.confirm = { _ in asked += 1; return true }
         browser.moveSelectionToTrash()
         #expect(asked == 2, "pide confirmación")
+        for _ in 0..<100 where FileManager.default.fileExists(atPath: file.path) || !browser.selection.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(!FileManager.default.fileExists(atPath: file.path), "borrado para siempre")
         #expect(browser.selection.isEmpty)
     }
@@ -109,11 +112,15 @@ struct TrashDeleteTests {
         defer { TrashBar.confirm = oldConfirm }
         var asked = 0
         TrashBar.confirm = { n in asked = n; return false }
-        #expect(TrashBar.empty(root, count: 2) == nil)
+        let model = BrowserModel(initialURL: root, restoresSession: false)
+        TrashBar.empty(root, count: 2, model: model)
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).count == 2, "cancelar no borra")
         TrashBar.confirm = { n in asked = n; return true }
-        #expect(TrashBar.empty(root, count: 2) == nil)
+        TrashBar.empty(root, count: 2, model: model)
         #expect(asked == 2)
+        for _ in 0..<100 where !((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []).isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 }

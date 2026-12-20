@@ -131,7 +131,7 @@ enum FileContentType {
             Task { @MainActor in
                 let alert = NSAlert()
                 alert.messageText = message
-                alert.runModal()
+                alert.runCentered()
             }
         }
     }
@@ -196,7 +196,7 @@ enum OpenWithPrompt {
         alert.accessoryView = popup
         alert.addButton(withTitle: String(localized: "Open"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn, apps.indices.contains(popup.indexOfSelectedItem) else { return nil }
+        guard alert.runCentered() == .alertFirstButtonReturn, apps.indices.contains(popup.indexOfSelectedItem) else { return nil }
         return apps[popup.indexOfSelectedItem]
     }
 }

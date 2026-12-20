@@ -44,7 +44,7 @@ enum BehaviorSettings {
             : String(localized: "Move \(count) items to the Trash?")
         alert.addButton(withTitle: String(localized: "Move to Trash"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runCentered() == .alertFirstButtonReturn
     }
 
     /// "" o "home" → personal; "desktop", "documents", "downloads"; otra cosa = ruta.
@@ -225,6 +225,7 @@ struct FileBehaviorSection: View {
                     Text("Shows a confirmation before deleting with ⌘⌫ or the menu.")
                 }
                 TrashDeleteToggle() // Fork
+                CenteredAlertsToggle() // Fork: avisos en el centro
                 TrashBarToggle() // Fork
                 WindowsReplaceToggle() // Fork
                 ArchiveFormatsToggle() // Fork

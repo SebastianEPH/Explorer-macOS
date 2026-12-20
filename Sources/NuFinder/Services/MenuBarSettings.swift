@@ -139,7 +139,7 @@ struct ExplorerMenus: Commands {
                     .disabled(!hasSelection)
                 Divider()
                 Button("Empty Trash…") {
-                    if let error = SidebarExtras.emptyTrash() { browser().errorMessage = error }
+                    SidebarExtras.emptyTrash(model: browser())
                 }
             }
         }

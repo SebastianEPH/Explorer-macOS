@@ -112,16 +112,16 @@ final class UpdateService {
             alert.informativeText = String(localized: "Explorer will download it, replace itself and restart. Your settings are kept.")
             alert.addButton(withTitle: String(localized: "Install and Restart"))
             alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runModal() == .alertFirstButtonReturn { await install(from: url) }
+            if alert.runCentered() == .alertFirstButtonReturn { await install(from: url) }
         case .upToDate:
             alert.messageText = String(localized: "You have the latest version")
             alert.informativeText = String(localized: "Installed version: \(currentVersion)")
-            alert.runModal()
+            alert.runCentered()
         case .failed(let message):
             alert.alertStyle = .warning
             alert.messageText = String(localized: "Could not check for updates")
             alert.informativeText = message
-            alert.runModal()
+            alert.runCentered()
         default:
             break
         }

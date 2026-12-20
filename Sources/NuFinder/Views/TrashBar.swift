@@ -21,19 +21,18 @@ enum TrashBar {
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Empty Trash"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runCentered() == .alertFirstButtonReturn
     }
 
+    /// Vacía mientras la lista se va quedando vacía (`LiveDelete`); al final avisa si algo falló.
     @MainActor
-    static func empty(_ folder: URL, count: Int) -> String? {
-        guard confirm(count) else { return nil }
-        do {
-            for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) {
-                try FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+    static func empty(_ folder: URL, count: Int, model: BrowserModel) {
+        guard confirm(count) else { return }
+        Task { @MainActor in
+            if let error = await LiveDelete.run(LiveDelete.contents(of: folder), models: [model]) {
+                model.errorMessage = String(localized: "Couldn’t empty the Trash: \(error). Explorer may need Full Disk Access (Settings → System).")
             }
-            return nil
-        } catch {
-            return String(localized: "Couldn’t empty the Trash: \(error.localizedDescription). Explorer may need Full Disk Access (Settings → System).")
+            model.reload()
         }
     }
 }
@@ -47,8 +46,7 @@ struct TrashBarView: View {
             let count = browser.items.filter { $0.name != ".DS_Store" }.count
             VStack(spacing: 0) {
                 TrashBarContent(count: count) {
-                    if let error = TrashBar.empty(browser.currentURL, count: count) { browser.errorMessage = error }
-                    browser.reload()
+                    TrashBar.empty(browser.currentURL, count: count, model: browser)
                 }
                 Divider()
             }

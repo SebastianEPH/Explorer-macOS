@@ -68,21 +68,20 @@ enum SidebarExtras: String, CaseIterable, Identifiable {
 
     /// Borra para siempre lo que hay en la Papelera, tras confirmarlo.
     @MainActor
-    static func emptyTrash() -> String? {
+    static func emptyTrash(model: BrowserModel) {
         let alert = NSAlert()
         alert.messageText = String(localized: "Empty the Trash?")
         alert.informativeText = String(localized: "The items will be deleted permanently. This can’t be undone.")
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Empty Trash"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        do {
-            for name in try FileManager.default.contentsOfDirectory(atPath: trashURL.path) {
-                try FileManager.default.removeItem(at: trashURL.appendingPathComponent(name))
+        guard alert.runCentered() == .alertFirstButtonReturn else { return }
+        // Se vacía en segundo plano y la lista de la Papelera abierta se va vaciando (`LiveDelete`).
+        Task { @MainActor in
+            if let error = await LiveDelete.run(LiveDelete.contents(of: trashURL), models: [model]) {
+                model.errorMessage = String(localized: "Couldn’t empty the Trash: \(error). Explorer may need Full Disk Access (Settings → System).")
             }
-            return nil
-        } catch {
-            return String(localized: "Couldn’t empty the Trash: \(error.localizedDescription). Explorer may need Full Disk Access (Settings → System).")
+            if model.currentURL.standardizedFileURL == trashURL.standardizedFileURL { model.reload() }
         }
     }
 }
@@ -123,8 +122,7 @@ struct SidebarExtrasRows: View {
             row(SidebarExtras.trash.title, SidebarExtras.trash.symbol, url: SidebarExtras.trashURL) { openTrash() }
                 .contextMenu {
                     Button("Empty Trash…", role: .destructive) {
-                        if let error = SidebarExtras.emptyTrash() { browser.errorMessage = error }
-                        if browser.currentURL.standardizedFileURL == SidebarExtras.trashURL.standardizedFileURL { browser.reload() }
+                        SidebarExtras.emptyTrash(model: browser)
                     }
                     .disabled(SidebarExtras.trashIsEmpty)
                 }
@@ -157,7 +155,7 @@ struct SidebarExtrasRows: View {
             alert.informativeText = String(localized: "macOS protects the Trash. Turn on Explorer in Privacy & Security → Full Disk Access, then reopen Explorer.")
             alert.addButton(withTitle: String(localized: "Open Settings"))
             alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runModal() == .alertFirstButtonReturn { PermissionsService.open(.fullDisk) }
+            if alert.runCentered() == .alertFirstButtonReturn { PermissionsService.open(.fullDisk) }
             return
         }
         browser.navigate(to: SidebarExtras.trashURL)

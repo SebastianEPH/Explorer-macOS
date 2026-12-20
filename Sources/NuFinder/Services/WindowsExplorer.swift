@@ -417,7 +417,7 @@ enum WindowsRename {
         alert.addButton(withTitle: String(localized: "No"))
         isAsking = true
         defer { isAsking = false }
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runCentered() == .alertFirstButtonReturn
     }
 }
 
@@ -464,7 +464,7 @@ enum WindowsDelete {
         alert.informativeText = String(localized: "They won’t go to the Trash. This can’t be undone.")
         alert.addButton(withTitle: String(localized: "Delete"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard alert.runCentered() == .alertFirstButtonReturn else { return }
         let next = WindowsSelection.nextAfterRemoving(Set(urls), in: browser.displayedItems.map(\.url))
         var failed: [String] = []
         for url in urls {
@@ -704,7 +704,7 @@ enum WindowsOpen {
         alert.accessoryView = box
         alert.addButton(withTitle: String(localized: "Open"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn, apps.indices.contains(popup.indexOfSelectedItem) else { return nil }
+        guard alert.runCentered() == .alertFirstButtonReturn, apps.indices.contains(popup.indexOfSelectedItem) else { return nil }
         return (apps[popup.indexOfSelectedItem], always.state == .on)
     }
 }

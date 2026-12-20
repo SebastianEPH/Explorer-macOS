@@ -31,7 +31,7 @@ enum TrashDelete {
         alert.alertStyle = .warning
         alert.addButton(withTitle: String(localized: "Delete Permanently"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
+        return alert.runCentered() == .alertFirstButtonReturn
     }
 
     /// Devuelve true si se ocupó (todo estaba en la Papelera); false = sigue el camino original.
@@ -39,14 +39,13 @@ enum TrashDelete {
     static func handle(_ urls: [URL], model: BrowserModel) -> Bool {
         guard isOn, !urls.isEmpty, urls.allSatisfy({ isInsideTrash($0) }) else { return false }
         guard confirm(urls.count) else { return true }
-        var failed: [String] = []
-        for url in urls {
-            do { try FileManager.default.removeItem(at: url) } catch { failed.append(error.localizedDescription) }
-        }
-        model.selection.subtract(urls)
-        model.reload()
-        if let first = failed.first {
-            model.errorMessage = String(localized: "Couldn’t delete from the Trash: \(first). Explorer may need Full Disk Access (Settings → System).")
+        Task { @MainActor in
+            // Cada elemento desaparece de la lista en cuanto se borra (`LiveDelete`).
+            let failed = await LiveDelete.run(urls, models: [model])
+            model.reload()
+            if let first = failed {
+                model.errorMessage = String(localized: "Couldn’t delete from the Trash: \(first). Explorer may need Full Disk Access (Settings → System).")
+            }
         }
         return true
     }

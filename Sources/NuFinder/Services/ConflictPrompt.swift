@@ -30,7 +30,7 @@ enum ConflictPrompt {
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = String(localized: "Apply to all")
         NSApp.activate(ignoringOtherApps: true)
-        let response = alert.runModal()
+        let response = alert.runCentered()
         let applyToAll = alert.suppressionButton?.state == .on
         switch response {
         case .alertFirstButtonReturn: return Answer(policy: .replace, applyToAll: applyToAll)

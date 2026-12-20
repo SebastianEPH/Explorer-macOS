@@ -1469,3 +1469,7 @@
 "Contacts Only" = "Solo contactos";
 "Open “AirDrop” inside Explorer" = "Abrir «AirDrop» dentro de Explorer";
 "Shows AirDrop in the window, like Finder: your name and photo, and a place to drop files to send them. Off: sends the selected files or opens Finder’s AirDrop window." = "Muestra AirDrop en la ventana, como el Finder: tu nombre y foto, y un sitio donde soltar archivos para enviarlos. Apagado: envía lo seleccionado o abre la ventana AirDrop del Finder.";
+
+/* Fork: avisos centrados (CenteredAlerts.swift) */
+"Center confirmation windows" = "Centrar las ventanas de confirmación";
+"Warnings and confirmations (delete, empty Trash, replace…) appear in the middle of the Explorer window. Off: near the top of the screen, as macOS does." = "Los avisos y confirmaciones (borrar, vaciar Papelera, reemplazar…) salen en el centro de la ventana de Explorer. Apagado: cerca de la parte de arriba de la pantalla, como hace macOS.";
