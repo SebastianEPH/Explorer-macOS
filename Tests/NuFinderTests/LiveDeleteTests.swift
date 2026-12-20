@@ -15,16 +15,14 @@ struct LiveDeleteTests {
         let urls = model.items.map(\.url).sorted { $0.lastPathComponent < $1.lastPathComponent }
         #expect(urls.count == 3)
 
-        let old = LiveDelete.remove
-        defer { LiveDelete.remove = old }
         final class Box: @unchecked Sendable { var counts: [Int] = [] }
         let box = Box()
-        LiveDelete.remove = { url in
+        let remover: @Sendable (URL) throws -> Void = { url in
             try FileManager.default.removeItem(at: url)
             let seen = DispatchQueue.main.sync { MainActor.assumeIsolated { model.items.count } }
             box.counts.append(seen)
         }
-        _ = await LiveDelete.run(urls, models: [model])
+        _ = await LiveDelete.run(urls, models: [model], remove: remover, force: false)
         #expect(box.counts == [3, 2, 1], "cada borrado ya se ve antes del siguiente")
         #expect(model.items.isEmpty)
     }

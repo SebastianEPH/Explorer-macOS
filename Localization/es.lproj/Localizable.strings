@@ -1473,3 +1473,7 @@
 /* Fork: avisos centrados (CenteredAlerts.swift) */
 "Center confirmation windows" = "Centrar las ventanas de confirmación";
 "Warnings and confirmations (delete, empty Trash, replace…) appear in the middle of the Explorer window. Off: near the top of the screen, as macOS does." = "Los avisos y confirmaciones (borrar, vaciar Papelera, reemplazar…) salen en el centro de la ventana de Explorer. Apagado: cerca de la parte de arriba de la pantalla, como hace macOS.";
+
+/* Fork: borrar lo bloqueado de la Papelera (TrashAdminDelete.swift) */
+"Delete everything in the Trash, even locked items" = "Borrar todo de la Papelera, también lo bloqueado";
+"Locked, read-only or other users’ items in the Trash are deleted too. If administrator permission is needed, Touch ID is asked once and then never again (Settings → System → Permissions). Off: they stay in the Trash, as before." = "También se borra lo bloqueado, de solo lectura o de otros usuarios. Si hace falta permiso de administrador, se pide Touch ID una sola vez y después nunca más (Ajustes → Sistema → Permisos). Apagado: se quedan en la Papelera, como antes.";

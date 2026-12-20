@@ -62,7 +62,7 @@ enum AdminAuthorization {
     static var wantsRemember: Bool { UserDefaults.standard.object(forKey: rememberKey) as? Bool ?? true }
     /// Versión de la regla: si se añaden órdenes, las instalaciones antiguas se renuevan solas
     /// (la próxima vez que haga falta se pide Touch ID una vez y se reinstala).
-    static let ruleVersion = 2
+    static let ruleVersion = 3
     static let ruleVersionKey = "admin.ruleVersion"
     static var isRemembered: Bool {
         FileManager.default.fileExists(atPath: sudoersPath)
@@ -73,7 +73,8 @@ enum AdminAuthorization {
     static func sudoersRule(user: String = NSUserName()) -> String {
         let commands = ["/usr/sbin/sharing *"] + SMBServer.launchctlCommands
             + ["/usr/bin/pwpolicy -u * -sethashtypes SMB-NT on", "/usr/bin/pwpolicy -u * -sethashtypes SMB-NT off", // acceso desde iPhone/Windows
-               "/bin/rm -f \(sudoersPath)"]
+               "/bin/rm -f \(sudoersPath)",
+               "\(TrashAdminDelete.helperPath) *"] // borrar lo bloqueado de la Papelera
         let escaped = commands.map { $0.replacingOccurrences(of: ":", with: "\\:").replacingOccurrences(of: ",", with: "\\,") }
         return "# Explorer: servidor SMB sin volver a pedir permiso (se quita en Ajustes → Red → SMB)\n"
             + "\(user) ALL=(root) NOPASSWD: " + escaped.joined(separator: ", ") + "\n"
@@ -82,7 +83,7 @@ enum AdminAuthorization {
     /// Guion (como administrador) que instala la regla, comprobada antes con visudo.
     static func installRuleScript() -> String {
         let temp = "/tmp/explorer-sudoers-\(UUID().uuidString)"
-        return "printf '%s' \(SMBServer.quoted(sudoersRule())) > \(temp) && /usr/sbin/visudo -cf \(temp) >/dev/null && "
+        return TrashAdminDelete.installHelperScript() + " && printf '%s' \(SMBServer.quoted(sudoersRule())) > \(temp) && /usr/sbin/visudo -cf \(temp) >/dev/null && "
             + "/usr/bin/install -m 0440 -o root -g wheel \(temp) \(sudoersPath); rm -f \(temp)"
     }
 
