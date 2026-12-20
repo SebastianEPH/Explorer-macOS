@@ -550,3 +550,34 @@ struct FileGroupHeader: View {
         .padding(.top, 6)
     }
 }
+
+/// «Ver ▸» del clic derecho en el espacio vacío, como Windows 11: iconos muy grandes, grandes,
+/// medianos y pequeños, Lista y Detalles, y mostrar ocultos / archivos del sistema.
+/// Sustituye a «Ver como» del autor solo con `windows.folderViews` encendido (apagado = original).
+struct WindowsViewSubmenu: View {
+    @ObservedObject var browser: BrowserModel
+
+    static let sizes: [(LocalizedStringKey, Double)] =
+        [("Extra large icons", 128), ("Large icons", 96), ("Medium icons", 64), ("Small icons", 40)]
+
+    var body: some View {
+        Menu(String(localized: "View (context menu)", defaultValue: "View")) {
+            let size = WindowsFolderViews.effectiveIconSize(for: browser)
+            ForEach(Self.sizes, id: \.1) { title, value in
+                Button { browser.viewMode = .icons; WindowsFolderViews.setIconSize(value, for: browser) } label: {
+                    check(browser.viewMode == .icons && abs(size - value) < 12, title)
+                }
+            }
+            Button { browser.viewMode = .compact } label: { check(browser.viewMode == .compact, "List") }
+            Button { browser.viewMode = .list } label: { check(browser.viewMode == .list, "Details") }
+            Divider()
+            Button { browser.toggleHiddenFiles() } label: { check(browser.showsHiddenFiles, "Hidden items") }
+            Button { SystemFiles.toggleShown() } label: { check(!SystemFiles.isOn(), "Protected system files") }
+        }
+    }
+
+    @ViewBuilder
+    private func check(_ on: Bool, _ title: LocalizedStringKey) -> some View {
+        if on { Label(title, systemImage: "checkmark") } else { Text(title) }
+    }
+}

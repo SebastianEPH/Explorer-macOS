@@ -550,3 +550,11 @@ struct AppFoldersAsIconsTests {
         #expect(d.object(forKey: "folderViewPreference./Applications") != nil, "solo una vez: lo que elijas después se respeta")
     }
 }
+
+/// Clic derecho en el espacio vacío → «Ver ▸» con los tamaños de Windows.
+struct WindowsViewSubmenuTests {
+    @Test func hasTheFourWindowsIconSizes() {
+        #expect(WindowsViewSubmenu.sizes.map(\.1) == [128, 96, 64, 40])
+        #expect(ContextMenuScope.background.options.contains(.bgViewAs))
+    }
+}

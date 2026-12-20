@@ -1494,3 +1494,4 @@
 /* Fork: recuadro al renombrar (RenameBox.swift) */
 "Visible box when renaming" = "Recuadro visible al renombrar";
 "The name being edited gets a box with a colored border and, in Icons view, the whole name on several lines, like Windows. Off: plain text field as wide as the icon, as before." = "El nombre que editas lleva un recuadro con borde de color y, en la vista de iconos, el nombre entero en varias líneas, como en Windows. Apagado: campo sin borde tan ancho como el icono, como antes.";
+"View (context menu)" = "Ver";

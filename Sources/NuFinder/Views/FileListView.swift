@@ -862,6 +862,7 @@ struct FileListView: View {
                 }
             }
         case .bgViewAs:
+            if WindowsFolderViews.isOn() { WindowsViewSubmenu(browser: browser) } else { // Fork: «Ver ▸» con tamaños, como Windows
             Menu("View As") {
                 ForEach(FileViewMode.allCases) { mode in
                     Button {
@@ -874,6 +875,7 @@ struct FileListView: View {
                         }
                     }
                 }
+            }
             }
         case .bgSortBy: // Fork: «Ordenar por» del clic derecho de Windows
             WindowsSortSubmenu(browser: browser)
