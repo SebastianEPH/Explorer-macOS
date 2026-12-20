@@ -225,6 +225,7 @@ struct FileBehaviorSection: View {
                     Text("Shows a confirmation before deleting with ⌘⌫ or the menu.")
                 }
                 TrashDeleteToggle() // Fork
+                FolderDisplayNameToggle() // Fork: «Papelera» arriba
                 TrashAdminDeleteToggle() // Fork: borrar también lo bloqueado
                 CenteredAlertsToggle() // Fork: avisos en el centro
                 TrashBarToggle() // Fork

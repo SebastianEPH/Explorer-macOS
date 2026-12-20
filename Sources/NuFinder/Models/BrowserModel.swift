@@ -21,7 +21,7 @@ struct BrowserTab: Identifiable, Equatable {
 
     var title: String {
         if HomePage.isHome(url) { return HomePage.title(for: url) } // Fork
-        return url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
+        return FolderDisplayName.name(for: url) // Fork: «Papelera» en vez de «.Trash»
     }
 }
 

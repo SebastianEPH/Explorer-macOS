@@ -53,6 +53,7 @@ enum DefaultSettings {
             "sidebar.airDropInExplorer": true,
             "alerts.centered": true,
             "trash.adminDelete": true,
+            "view.friendlyFolderNames": true,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

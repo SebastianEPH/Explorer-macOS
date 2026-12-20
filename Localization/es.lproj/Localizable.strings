@@ -1477,3 +1477,7 @@
 /* Fork: borrar lo bloqueado de la Papelera (TrashAdminDelete.swift) */
 "Delete everything in the Trash, even locked items" = "Borrar todo de la Papelera, también lo bloqueado";
 "Locked, read-only or other users’ items in the Trash are deleted too. If administrator permission is needed, Touch ID is asked once and then never again (Settings → System → Permissions). Off: they stay in the Trash, as before." = "También se borra lo bloqueado, de solo lectura o de otros usuarios. Si hace falta permiso de administrador, se pide Touch ID una sola vez y después nunca más (Ajustes → Sistema → Permisos). Apagado: se quedan en la Papelera, como antes.";
+
+/* Fork: nombres de carpeta arriba (FolderDisplayName.swift) */
+"Friendly folder names on top" = "Nombres de carpeta legibles arriba";
+"The tab and the path show “Trash”, “Downloads”, “Applications”… as macOS names them, instead of “.Trash” or the name on disk. Off: the name on disk, as before." = "La pestaña y la ruta muestran «Papelera», «Descargas», «Aplicaciones»… como los llama macOS, en vez de «.Trash» o el nombre en el disco. Apagado: el nombre en el disco, como antes.";
