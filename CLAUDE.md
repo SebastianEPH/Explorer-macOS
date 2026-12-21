@@ -57,7 +57,7 @@ xattr -dr com.apple.quarantine /Applications/Explorer.app
 
 ## Versiones
 
-- Formato **X.Y.Z**. `X.Y` está en el archivo `VERSION` (súbelo a mano para cambios grandes: `1.1`, `2.0`); `Z` = commits desde el último cambio de `VERSION`, así que vuelve a 0 al subirla. Lo calcula el pipeline (`fetch-depth: 0`) y lo escribe en `CFBundleShortVersionString`; `CFBundleVersion` y `FLBuildNumber` = número de ejecución.
+- Formato **X.Y.Z** (`Scripts/version.sh`, lo usan el instalador y el pipeline; 2026-12-20, el usuario no quería que todo fuera «1.0.x»): `X.Y` base en el archivo `VERSION` (a mano solo para algo enorme: `2.0`); desde el último cambio de `VERSION`, cada commit `feat:` sube `Y` y pone `Z` a 0, y cada `fix:`/`remove:` sube `Z`. Se pasó de 1.0.177 a 1.38.x (sigue siendo mayor, las actualizaciones valen). `CFBundleVersion` y `FLBuildNumber` = número de ejecución.
 - Releases: etiqueta `vX.Y.Z`, título «Explorer X.Y.Z». Notas generadas por `Scripts/release_notes.sh`: solo Features / Fix / Remove, una línea por commit desde la Release anterior (el usuario las quiere al grano).
 - iTerm (`Services/ITermService.swift`): si la terminal elegida es iTerm, «Abrir terminal aquí» le pide por AppleScript (`osascript`) una ventana nueva y hace `cd`; abrir la carpeta con NSWorkspace solo ponía delante la ventana existente. Necesita `NSAppleEventsUsageDescription` en `App-Info.plist`. Si la ventana de iTerm previa está en pantalla completa, la nueva también: se le quita con System Events (`AXFullScreen`), solo si Explorer tiene permiso de Accesibilidad.
 - Menú Ayuda (`HelpVersionItems`): versión instalada, «Acerca de Explorer» (`AboutPanel`) y «Buscar actualizaciones…». El usuario no quiere enlaces a GitHub ahí.

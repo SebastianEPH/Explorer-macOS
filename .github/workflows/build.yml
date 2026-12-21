@@ -23,14 +23,12 @@ jobs:
         with:
           fetch-depth: 0   # historial completo para calcular la versión
 
-      # Versión X.Y.Z: X.Y del archivo VERSION; Z = commits desde el último cambio de VERSION.
+      # Versión X.Y.Z (Scripts/version.sh): X.Y base del archivo VERSION; cada «feat:» sube Y y pone Z a 0; lo demás sube Z.
       - name: Calcular versión
         run: |
-          BASE=$(tr -d '[:space:]' < VERSION)
-          SINCE=$(git log -1 --format=%H -- VERSION)
-          PATCH=$(git rev-list --count "$SINCE"..HEAD)
-          echo "VERSION=$BASE.$PATCH" >> "$GITHUB_ENV"
-          echo "Versión: $BASE.$PATCH"
+          V=$(sh Scripts/version.sh)
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          echo "Versión: $V"
 
       - name: Versión de Xcode
         run: xcodebuild -version && swift --version

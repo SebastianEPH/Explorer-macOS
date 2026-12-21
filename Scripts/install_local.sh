@@ -24,9 +24,7 @@ git checkout -- Freeloader.xcodeproj/project.pbxproj 2>/dev/null || true
 
 APP=build/Release/Explorer.app
 PLIST="$APP/Contents/Info.plist"
-BASE=$(tr -d '[:space:]' < VERSION)
-SINCE=$(git log -1 --format=%H -- VERSION)
-VERSION="$BASE.$(git rev-list --count "$SINCE"..HEAD)"
+VERSION=$(sh Scripts/version.sh) # feat: sube Y, fix:/remove: suben Z
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
 /usr/libexec/PlistBuddy -c "Set :FLBuildNumber 9999" "$PLIST" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Add :FLBuildNumber string 9999" "$PLIST"
