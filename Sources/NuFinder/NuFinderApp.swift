@@ -77,6 +77,7 @@ struct FreeloaderApp: App {
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreatedColumn = false // Fork
     @AppStorage(MenuBarSettings.showsGoKey) private var showsGoMenu = false // Fork
     @AppStorage(MenuExtras.view.key) private var viewMenuExtras = true // Fork
+    @AppStorage(OrganizedMenus.key) private var organizedMenus = false // Fork
     @AppStorage(MenuBarSettings.showsCommandsKey) private var showsCommandsMenu = false // Fork
 
     var body: some Scene {
@@ -136,6 +137,7 @@ struct FreeloaderApp: App {
                 .keyboardShortcut("f", modifiers: [.command, .option])
                 .disabled(activeBrowser.searchText.isEmpty)
             }
+            if !organizedMenus { // Fork: con `menu.organized`, Archivo lo arma OrganizedMenuCommands
             CommandGroup(replacing: .newItem) {
                 Button("New Window") { WindowService.open(at: HomePage.newWindowURL(from: browser.currentURL)) } // Fork
                     .keyboardShortcut("n")
@@ -187,6 +189,8 @@ struct FreeloaderApp: App {
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(browser.selection.isEmpty)
             }
+            }
+            if !organizedMenus { // Fork: con `menu.organized`, Visualización lo arma OrganizedMenuCommands
             CommandGroup(after: .toolbar) {
                 Toggle("Folder Tree in Sidebar", isOn: bind(\.showsTree))
                 Toggle("Preview Pane", isOn: $previewVisible)
@@ -210,6 +214,7 @@ struct FreeloaderApp: App {
                 .keyboardShortcut(".", modifiers: [.command, .shift])
                 Button("Reload") { browser.reload() }
                     .keyboardShortcut("r")
+            }
             }
             if showsGoMenu { // Fork: oculto por defecto (Ajustes → General → Barra de menús)
             CommandMenu("Go") {
@@ -237,6 +242,7 @@ struct FreeloaderApp: App {
                     .keyboardShortcut(shortcutKey(commandPaletteKey, fallback: "p"), modifiers: [.command, .shift])
             }
             }
+            OrganizedMenuCommands(browser: { browser }, operations: { operations }, terminalKey: terminalKey) // Fork: Archivo y Visualización ordenados
             ExplorerMenus(browser: { browser }, commandPaletteKey: commandPaletteKey) // Fork: menú Opciones y navegación
             NetworkMenu(currentFolder: { keyFocus.windowBrowser.flatMap { HomePage.folderOnly($0.currentURL) } }) // Fork: menú «Red» (conectarse y compartir)
         }

@@ -58,6 +58,8 @@ enum DefaultSettings {
             "rename.box": true,
             "statusBar.iconSlider": true,
             "toolbar.windowsViewButton": false,
+            "menu.organized": true,
+            "menu.extras.options": false,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

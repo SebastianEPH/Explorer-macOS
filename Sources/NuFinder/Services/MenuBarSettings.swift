@@ -110,6 +110,7 @@ struct ExplorerMenus: Commands {
     @AppStorage(BehaviorSettings.iconSizeKey) private var iconSize = BehaviorSettings.defaultIconSize
     @ObservedObject private var splitPanes = WindowSplitPanes.shared // Fork: panel de la ventana activa
     @ObservedObject private var keyFocus = KeyWindowFocus.shared
+    @AppStorage(OrganizedMenus.key) private var organized = false // Fork: Archivo y Visualización en OrganizedMenuCommands
 
     private var hasSelection: Bool { !browser().selection.isEmpty }
 
@@ -122,7 +123,7 @@ struct ExplorerMenus: Commands {
         }
         // MARK: Archivo
         CommandGroup(after: .saveItem) {
-            if fileExtras {
+            if fileExtras && !organized {
                 Divider()
                 Button("Compress to ZIP") { browser().createArchiveFromSelection() }
                     .disabled(!hasSelection)
@@ -166,7 +167,7 @@ struct ExplorerMenus: Commands {
         }
         // MARK: Visualización (incluye la navegación de «Ir» si ese menú está oculto)
         CommandGroup(after: .sidebar) {
-            if viewExtras {
+            if viewExtras && !organized {
                 Divider()
                 Button("As List") { browser().viewMode = .list }.keyboardShortcut("1")
                 Button("As Compact") { browser().viewMode = .compact }.keyboardShortcut("2")
@@ -205,7 +206,7 @@ struct ExplorerMenus: Commands {
                 }
                 .onChange(of: theme) { _, _ in AppearanceSettings.apply() }
             }
-            if !showsGo {
+            if !showsGo && !organized {
                 Divider()
                 Button("Back") { browser().goBack() }.keyboardShortcut("[")
                 Button("Forward") { browser().goForward() }.keyboardShortcut("]")
@@ -304,6 +305,7 @@ struct MenuBarSection: View {
                 }
                 .animation(.default, value: menus)
             }
+            OrganizedMenusToggle() // Fork: Archivo y Visualización ordenados
             Toggle(isOn: $showsGo) {
                 Label("“Go” menu", systemImage: "arrow.right.circle")
                 Text("Off: Back, Forward and Enclosing Folder (⌘[ ⌘] ⌘↑) move to the View menu.")

@@ -1502,3 +1502,7 @@
 "A bar at the bottom right to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la derecha para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";
 "“View” button in the toolbar" = "Botón «Ver» en la barra de herramientas";
 "The same options (icon sizes, List, Details, hidden items) are always in the Window menu and when you right-click an empty space. Off: only there." = "Las mismas opciones (tamaño de iconos, Lista, Detalles, ocultos) están siempre en el menú Ventana y al hacer clic derecho en un espacio vacío. Apagado: solo ahí.";
+
+/* Fork: menús ordenados (OrganizedMenus.swift) */
+"Tidy File and View menus" = "Menús Archivo y Visualización ordenados";
+"File: New · Open · Selection · Trash · Close tab. View: View · Show · Go. Only what you use every day; settings you change once stay in Settings. Off: the menus as before." = "Archivo: Nuevo · Abrir · Selección · Papelera · Cerrar pestaña. Visualización: Vista · Mostrar · Ir. Solo lo de uso diario; lo que se configura una vez sigue en Ajustes. Apagado: los menús de antes.";
