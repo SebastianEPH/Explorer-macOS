@@ -128,3 +128,14 @@ struct HomePageTests {
         #expect(SidebarClicker.views(NSTableView.self, in: window.contentView!).count == 2, "barra lateral y lista")
     }
 }
+
+/// «Este Mac» sin barra de ruta/búsqueda y sin carpetas frecuentes ni recientes en mi configuración.
+struct HomePageCleanupTests {
+    @Test func homeIsCleanInMine() {
+        #expect(DefaultSettings.mine[PageTopBar.key] as? Bool == true)
+        #expect(DefaultSettings.mine["home.showsFrequent"] as? Bool == false)
+        #expect(DefaultSettings.mine["home.showsRecent"] as? Bool == false)
+        let d = UserDefaults(suiteName: "ptb-\(UUID())")!
+        #expect(PageTopBar.showsOnPages(d), "apagado = la barra se ve (original)")
+    }
+}

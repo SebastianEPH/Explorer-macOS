@@ -148,7 +148,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HiddenFilesSyncAnchor(browser: model) // Fork: archivos ocultos iguales en todas las ventanas
             LayoutTabBar() // Fork: pestañas según Ajustes → Ventana
-            if !AirDropPage.isPage(model.currentURL) { // Fork: AirDrop sin flechas, ruta ni búsqueda
+            if !HomePage.isHome(model.currentURL) || (PageTopBar.showsOnPages() && !AirDropPage.isPage(model.currentURL)) { // Fork: AirDrop y «Este Mac» sin flechas, ruta ni búsqueda (`PageTopBar`)
             AddressBarRow()
             Divider()
             LayoutSearchBar() // Fork: búsqueda según Ajustes

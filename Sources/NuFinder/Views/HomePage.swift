@@ -384,6 +384,8 @@ struct HomePageSection: View {
                    totalBytes: 64_000_000_000, availableBytes: 3_000_000_000)
     ]
 
+    @AppStorage(PageTopBar.key) private var hidesTopBar = false // Fork
+
     var body: some View {
         Section("This Mac") {
             Text("A page with your favorites and disks, like “This PC” in Windows.")
@@ -398,6 +400,10 @@ struct HomePageSection: View {
             }
             Toggle(isOn: $showsFavorites) { Label("Show favorites", systemImage: "star") }
             Toggle(isOn: $showsDisks) { Label("Show disks", systemImage: "internaldrive") }
+            Toggle(isOn: $hidesTopBar) { // Fork
+                Label("Without path and search bar", systemImage: "rectangle.topthird.inset.filled")
+                Text("“This Mac” is not a folder: the arrows, the path and “Search by file name” do nothing there. Off: they are shown, as before.")
+            }
             LabeledContent {
                 Slider(value: $tileWidth, in: 160...360, step: 20).frame(width: 200)
             } label: { Label("Tile width", systemImage: "arrow.left.and.right") }
