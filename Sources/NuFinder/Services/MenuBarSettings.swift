@@ -220,6 +220,8 @@ struct ExplorerMenus: Commands {
         // MARK: Ventana
         CommandGroup(before: .windowList) {
             if windowExtras {
+                WindowsViewMenuItems(browser: browser()) // Fork: tamaño de iconos, Lista, Detalles, ocultos
+                Divider()
                 Button("Next Tab") { selectTab(offset: 1) }.keyboardShortcut(.tab, modifiers: .control)
                 Button("Previous Tab") { selectTab(offset: -1) }.keyboardShortcut(.tab, modifiers: [.control, .shift])
                 Button("Duplicate Tab") { browser().duplicateTab(browser().activeTabID) }

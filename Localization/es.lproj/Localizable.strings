@@ -1500,3 +1500,5 @@
 "Icon size" = "Tamaño de los iconos";
 "Icon size bar (bottom right)" = "Barra de tamaño de iconos (abajo a la derecha)";
 "A bar at the bottom right to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la derecha para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";
+"“View” button in the toolbar" = "Botón «Ver» en la barra de herramientas";
+"The same options (icon sizes, List, Details, hidden items) are always in the Window menu and when you right-click an empty space. Off: only there." = "Las mismas opciones (tamaño de iconos, Lista, Detalles, ocultos) están siempre en el menú Ventana y al hacer clic derecho en un espacio vacío. Apagado: solo ahí.";

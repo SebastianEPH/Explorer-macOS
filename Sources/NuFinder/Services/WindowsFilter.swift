@@ -245,13 +245,14 @@ enum WindowsSearch {
 struct WindowsCommandMenus: View {
     @ObservedObject var browser: BrowserModel
     @AppStorage("toolbar.windowsMenus") private var shows = false
+    @AppStorage("toolbar.windowsViewButton") private var showsViewButton = true
     @AppStorage(WindowsFilter.key) private var filtersOn = false
     @ObservedObject private var store = FolderViewStore.shared
     @AppStorage("previewPane.visible") private var previewVisible = true
 
     var body: some View {
         if shows && !HomePage.isHome(browser.currentURL) {
-            viewMenu
+            if showsViewButton { viewMenu } // Fork: lo mismo está en el menú Ventana y en el clic derecho
             sortMenu
             if filtersOn { filterMenu }
         }
@@ -551,33 +552,42 @@ struct FileGroupHeader: View {
     }
 }
 
-/// «Ver ▸» del clic derecho en el espacio vacío, como Windows 11: iconos muy grandes, grandes,
-/// medianos y pequeños, Lista y Detalles, y mostrar ocultos / archivos del sistema.
+/// Opciones de «Ver» de Windows con iconos: tamaños de iconos, Lista, Detalles, ocultos y archivos del sistema.
+/// Las usan el clic derecho del espacio vacío («Ver ▸») y el menú Ventana de la barra de menús.
+struct WindowsViewMenuItems: View {
+    @ObservedObject var browser: BrowserModel
+
+    static let sizes: [(LocalizedStringKey, Double, String)] = [
+        ("Extra large icons", 128, "square.grid.2x2.fill"), ("Large icons", 96, "square.grid.2x2"),
+        ("Medium icons", 64, "square.grid.3x3"), ("Small icons", 40, "square.grid.4x3.fill")]
+
+    var body: some View {
+        let size = WindowsFolderViews.effectiveIconSize(for: browser)
+        ForEach(Self.sizes, id: \.1) { title, value, symbol in
+            Button { browser.viewMode = .icons; WindowsFolderViews.setIconSize(value, for: browser); browser.objectWillChange.send() } label: {
+                item(browser.viewMode == .icons && abs(size - value) < 12, title, symbol)
+            }
+        }
+        Button { browser.viewMode = .compact } label: { item(browser.viewMode == .compact, "List", "list.dash") }
+        Button { browser.viewMode = .list } label: { item(browser.viewMode == .list, "Details", "list.bullet.rectangle") }
+        Divider()
+        Button { browser.toggleHiddenFiles() } label: { item(browser.showsHiddenFiles, "Hidden items", "eye") }
+        Button { SystemFiles.toggleShown() } label: { item(!SystemFiles.isOn(), "Protected system files", "gearshape") }
+    }
+
+    /// Icono de lo que hace; la opción activa lleva la marca.
+    private func item(_ on: Bool, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        Label(title, systemImage: on ? "checkmark" : symbol)
+    }
+}
+
+/// «Ver ▸» del clic derecho en el espacio vacío, como Windows 11.
 /// Sustituye a «Ver como» del autor solo con `windows.folderViews` encendido (apagado = original).
 struct WindowsViewSubmenu: View {
     @ObservedObject var browser: BrowserModel
-
-    static let sizes: [(LocalizedStringKey, Double)] =
-        [("Extra large icons", 128), ("Large icons", 96), ("Medium icons", 64), ("Small icons", 40)]
+    static var sizes: [(LocalizedStringKey, Double)] { WindowsViewMenuItems.sizes.map { ($0.0, $0.1) } }
 
     var body: some View {
-        Menu(String(localized: "View (context menu)", defaultValue: "View")) {
-            let size = WindowsFolderViews.effectiveIconSize(for: browser)
-            ForEach(Self.sizes, id: \.1) { title, value in
-                Button { browser.viewMode = .icons; WindowsFolderViews.setIconSize(value, for: browser) } label: {
-                    check(browser.viewMode == .icons && abs(size - value) < 12, title)
-                }
-            }
-            Button { browser.viewMode = .compact } label: { check(browser.viewMode == .compact, "List") }
-            Button { browser.viewMode = .list } label: { check(browser.viewMode == .list, "Details") }
-            Divider()
-            Button { browser.toggleHiddenFiles() } label: { check(browser.showsHiddenFiles, "Hidden items") }
-            Button { SystemFiles.toggleShown() } label: { check(!SystemFiles.isOn(), "Protected system files") }
-        }
-    }
-
-    @ViewBuilder
-    private func check(_ on: Bool, _ title: LocalizedStringKey) -> some View {
-        if on { Label(title, systemImage: "checkmark") } else { Text(title) }
+        Menu(String(localized: "View (context menu)", defaultValue: "View")) { WindowsViewMenuItems(browser: browser) }
     }
 }

@@ -182,6 +182,7 @@ struct WindowsExplorerSection: View {
 /// Fork: Ajustes → Archivos → «Como Windows 11»: ver, ordenar, filtrar, buscar, portapapeles, abrir y soltar.
 struct WindowsFunctionsSection: View {
     @AppStorage("toolbar.windowsMenus") private var menus = false
+    @AppStorage("toolbar.windowsViewButton") private var viewButton = true // Fork
     @AppStorage(WindowsFilter.key) private var filters = false
     @AppStorage(WindowsGroups.key) private var groups = false
     @AppStorage(WindowsSearch.key) private var searchSyntax = false
@@ -195,6 +196,11 @@ struct WindowsFunctionsSection: View {
                 Label("“View” and “Sort” buttons in the toolbar", systemImage: "square.grid.2x2")
                 Text("Like the command bar of Windows 11: “View” (extra large, large, medium and small icons, list, details, hidden items, preview pane, columns, folder options) and “Sort” (field, ascending, descending). Off: not shown.")
             }
+            Toggle(isOn: $viewButton) {
+                Label("“View” button in the toolbar", systemImage: "square.grid.2x2")
+                Text("The same options (icon sizes, List, Details, hidden items) are always in the Window menu and when you right-click an empty space. Off: only there.")
+            }
+            .disabled(!menus)
             Toggle(isOn: $filters) {
                 Label("Filter by type, date and size", systemImage: "line.3.horizontal.decrease.circle")
                 Text("A “Filter” button with the categories of Windows: pictures, videos, documents…; today, yesterday, last week…; tiny, small, large, huge… Several in one group add up; filters go away when you change folder. Off: no filters.")
