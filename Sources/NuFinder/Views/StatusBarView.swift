@@ -117,12 +117,16 @@ struct StatusBarView: View {
     @EnvironmentObject private var browser: BrowserModel
     @ObservedObject private var folderSizes = FolderSizeService.shared
     @AppStorage(StatusBarSettings.visibleKey) private var visible = true
+    @AppStorage(IconSizeSlider.key) private var showsSlider = false // Fork
 
     var body: some View {
         if visible {
             VStack(spacing: 0) {
                 Divider()
-                StatusBarContent(data: data, viewMode: $browser.viewMode)
+                HStack(spacing: 0) {
+                    if showsSlider { IconSizeSliderView(browser: browser).padding(.leading, 10) } // Fork: tamaño de iconos, abajo a la izquierda
+                    StatusBarContent(data: data, viewMode: $browser.viewMode)
+                }
             }
             .background(.bar)
         }
@@ -198,6 +202,7 @@ struct StatusBarSection: View {
                 }
                 Toggle(isOn: $showsFreeSpace) { Label("Free space on the disk", systemImage: "internaldrive") }
                 Toggle(isOn: $showsViewButtons) { Label("View buttons (List, Compact, Icons)", systemImage: "square.grid.2x2") }
+                IconSizeSliderToggle() // Fork
             }
             .lockedSetting(!visible)
             if !visible {

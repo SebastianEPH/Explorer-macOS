@@ -56,6 +56,7 @@ enum DefaultSettings {
             "view.friendlyFolderNames": true,
             "files.hideSystemFiles": true,
             "rename.box": true,
+            "statusBar.iconSlider": true,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,
             "startup.folder": HomePage.value,

@@ -1495,3 +1495,8 @@
 "Visible box when renaming" = "Recuadro visible al renombrar";
 "The name being edited gets a box with a colored border and, in Icons view, the whole name on several lines, like Windows. Off: plain text field as wide as the icon, as before." = "El nombre que editas lleva un recuadro con borde de color y, en la vista de iconos, el nombre entero en varias líneas, como en Windows. Apagado: campo sin borde tan ancho como el icono, como antes.";
 "View (context menu)" = "Ver";
+
+/* Fork: barra de tamaño de iconos (IconSizeSlider.swift) */
+"Icon size" = "Tamaño de los iconos";
+"Icon size bar (bottom left)" = "Barra de tamaño de iconos (abajo a la izquierda)";
+"A bar at the bottom left to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la izquierda para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";
