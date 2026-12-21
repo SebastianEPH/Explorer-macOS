@@ -59,6 +59,7 @@ enum DefaultSettings {
             "statusBar.iconSlider": true,
             "toolbar.windowsViewButton": false,
             "menu.organized": true,
+            "windows.titleIsFolder": true,
             "menu.extras.options": false,
             "tabs.newTabFolder": HomePage.value,
             "windows.newFolder": HomePage.value,

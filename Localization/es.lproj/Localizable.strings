@@ -1506,3 +1506,5 @@
 /* Fork: menús ordenados (OrganizedMenus.swift) */
 "Tidy File and View menus" = "Menús Archivo y Visualización ordenados";
 "File: New · Open · Selection · Trash · Close tab. View: View · Show · Go. Only what you use every day; settings you change once stay in Settings. Off: the menus as before." = "Archivo: Nuevo · Abrir · Selección · Papelera · Cerrar pestaña. Visualización: Vista · Mostrar · Ir. Solo lo de uso diario; lo que se configura una vez sigue en Ajustes. Apagado: los menús de antes.";
+"Windows named after their folder" = "Ventanas con el nombre de su carpeta";
+"The list of open windows at the end of the Window menu shows “Downloads”, “Trash”… instead of “Explorer, Explorer”. Off: every window is called “Explorer”, as before." = "La lista de ventanas abiertas al final del menú Ventana muestra «Descargas», «Papelera»… en vez de «Explorer, Explorer». Apagado: todas las ventanas se llaman «Explorer», como antes.";

@@ -228,6 +228,7 @@ struct WindowLayoutSection: View {
             if !compactTop {
                 DisabledReason("Only for tabs in the top bar. Turn on “Tabs in the top bar” above.")
             }
+            WindowFolderTitleToggle() // Fork
             Toggle(isOn: $showsTitle) {
                 Label("Window title “Explorer”", systemImage: "textformat")
                 Text("The buttons on the right stay.")

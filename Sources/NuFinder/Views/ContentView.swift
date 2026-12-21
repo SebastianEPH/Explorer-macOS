@@ -58,6 +58,7 @@ struct ContentView: View {
         .splitOpenReceiver(primary: browser, secondary: secondaryBrowser) // Fork: rueda → panel dividido
         .networkBrowserReceiver(primary: browser, secondary: secondaryBrowser) // Fork: «Red» dentro de Explorer
         .background(WindowTitleVisibility()) // Fork: título de la ventana según Ajustes
+        .background(WindowFolderTitleSync(url: activeBrowser.currentURL)) // Fork: la ventana se llama como su carpeta
         .background(WindowRepresentedURL(url: activeBrowser.currentURL)) // Fork: ruta en su propia ventana
         .onAppear {
             paneFocus.activate(browser)
