@@ -1498,5 +1498,5 @@
 
 /* Fork: barra de tamaño de iconos (IconSizeSlider.swift) */
 "Icon size" = "Tamaño de los iconos";
-"Icon size bar (bottom left)" = "Barra de tamaño de iconos (abajo a la izquierda)";
-"A bar at the bottom left to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la izquierda para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";
+"Icon size bar (bottom right)" = "Barra de tamaño de iconos (abajo a la derecha)";
+"A bar at the bottom right to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la derecha para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";

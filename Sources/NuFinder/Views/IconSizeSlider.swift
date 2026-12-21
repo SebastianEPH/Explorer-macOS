@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Fork: barra para elegir el tamaño de los iconos, abajo a la izquierda en la barra de estado
+/// Fork: barra para elegir el tamaño de los iconos, abajo a la derecha en la barra de estado
 /// (como el control de tamaño del Finder). Moverla pasa a la vista de iconos y guarda el tamaño
 /// para esta carpeta, igual que «Ver ▸ Iconos grandes…». `statusBar.iconSlider` apagado = original.
 enum IconSizeSlider {
@@ -37,8 +37,8 @@ struct IconSizeSliderToggle: View {
 
     var body: some View {
         Toggle(isOn: $on) {
-            Label("Icon size bar (bottom left)", systemImage: "slider.horizontal.3")
-            Text("A bar at the bottom left to make the icons bigger or smaller; it remembers the size for each folder.")
+            Label("Icon size bar (bottom right)", systemImage: "slider.horizontal.3")
+            Text("A bar at the bottom right to make the icons bigger or smaller; it remembers the size for each folder.")
         }
         HStack(spacing: 6) {
             Image(systemName: "photo").font(.system(size: 9))

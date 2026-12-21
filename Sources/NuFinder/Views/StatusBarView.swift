@@ -124,8 +124,8 @@ struct StatusBarView: View {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: 0) {
-                    if showsSlider { IconSizeSliderView(browser: browser).padding(.leading, 10) } // Fork: tamaño de iconos, abajo a la izquierda
                     StatusBarContent(data: data, viewMode: $browser.viewMode)
+                    if showsSlider { IconSizeSliderView(browser: browser).padding(.trailing, 10) } // Fork: tamaño de iconos, abajo a la derecha
                 }
             }
             .background(.bar)
