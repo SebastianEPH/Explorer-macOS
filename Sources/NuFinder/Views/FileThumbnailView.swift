@@ -9,9 +9,14 @@ struct FileThumbnailView: View {
     var body: some View {
         Group {
             if let thumbnail {
+                if VideoThumbnails.isVideo(item) { // Fork: vídeo entero, con ▶
+                    Image(nsImage: thumbnail).resizable().scaledToFit()
+                        .overlay { Image(systemName: "play.circle.fill").font(.system(size: max(10, size * 0.22))).foregroundStyle(.white.opacity(0.9)).shadow(radius: 2) }
+                } else {
                 Image(nsImage: thumbnail)
                     .resizable()
                     .scaledToFill()
+                }
             } else {
                 Image(nsImage: IconCache.icon(for: item, size: size)) // Fork: icono ya dibujado (fluidez)
                     .resizable()
@@ -23,7 +28,7 @@ struct FileThumbnailView: View {
         .clipShape(RoundedRectangle(cornerRadius: max(2, size * 0.09)))
         .task(id: item.url) {
             thumbnail = nil
-            guard item.isImage else { return }
+            guard VideoThumbnails.wantsThumbnail(item) else { return } // Fork: también vídeos
             thumbnail = await ThumbnailService.shared.thumbnail(
                 for: item.url,
                 size: CGSize(width: size, height: size),
