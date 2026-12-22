@@ -288,7 +288,7 @@ struct HomeDiskTile: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 12) {
-                HomeTileIcon(symbol: volume.symbol)
+                HomeTileIcon(symbol: DiskIcons.symbol(for: volume.url, default: volume.symbol)) // Fork: icono elegido
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: volume.name).lineLimit(1)
                         .padding(.trailing, volume.canEject ? 22 : 0)

@@ -63,7 +63,7 @@ struct SidebarView: View {
                     Section("Locations") {
                         ForEach(volumes) { volume in
                             SidebarVolumeRow( // Fork: toda la fila hace caso al clic (antes no entraba)
-                                name: volume.name, symbol: volume.iconName, usedFraction: volume.usedFraction,
+                                name: volume.name, symbol: volume.iconName, url: volume.url, usedFraction: volume.usedFraction,
                                 isCurrent: volume.url.standardizedFileURL == browser.currentURL.standardizedFileURL,
                                 ejectHelp: !volume.canDisconnect ? nil : volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)"),
                                 open: { browser.navigate(to: volume.url) }, eject: { requestEject(volume) })

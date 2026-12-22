@@ -9,17 +9,20 @@ import SwiftUI
 struct SidebarVolumeRow: View {
     let name: String
     let symbol: String
+    var url: URL? = nil // Fork: para el icono elegido (`DiskIcons`)
     let usedFraction: Double?
     let isCurrent: Bool
     let ejectHelp: String?
     let open: () -> Void
     let eject: () -> Void
+    @AppStorage(DiskIcons.startupAppleKey) private var startupApple = false
+    @AppStorage(DiskIcons.versionKey) private var iconsVersion = 0
 
     var body: some View {
         HStack(spacing: 4) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Label(name, systemImage: symbol)
+                    Label(name, systemImage: url.map { DiskIcons.symbol(for: $0, default: symbol) } ?? symbol)
                         .lineLimit(1)
                     if let usedFraction {
                         VolumeUsageBar(fraction: usedFraction)
