@@ -182,7 +182,7 @@ final class BrowserModel: ObservableObject {
         // contentsOfDirectory(at:) when handed the link URL. Browse the
         // canonical target so loading, watching, breadcrumbs, and Go Up all
         // operate on the real directory.
-        let url = HomePage.isHome(rawURL) ? (AirDropPage.isPage(rawURL) ? AirDropPage.url : HomePage.url) : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
+        let url = HomePage.isHome(rawURL) ? (AirDropPage.isPage(rawURL) ? AirDropPage.url : NetworkPage.isPage(rawURL) ? NetworkPage.url : HomePage.url) : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
         var isDirectory: ObjCBool = false
         guard HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
               isDirectory.boolValue else {

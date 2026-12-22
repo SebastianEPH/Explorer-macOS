@@ -17,6 +17,14 @@ enum NetworkBrowserSettings {
 
 /// Pide la hoja «Red» para la ventana de `source`. Sin guardar el aviso (`PassthroughSubject`) y
 /// con referencia débil, como `SplitOpenRequest`: una ventana nueva no recibe avisos viejos.
+/// Fork: «Red» es una página de la propia ventana (ruta reservada `/.explorer-network`, como AirDrop):
+/// no tapa nada, se puede cambiar de pestaña, volver atrás, etc.
+enum NetworkPage {
+    static let url = URL(filePath: "/.explorer-network", directoryHint: .isDirectory)
+    static let symbol = "network"
+    static func isPage(_ url: URL) -> Bool { url.isFileURL && url.path == "/.explorer-network" }
+}
+
 @MainActor
 final class NetworkBrowserRequest {
     static let shared = NetworkBrowserRequest()
@@ -188,6 +196,7 @@ enum SMBShareList {
 
 struct NetworkBrowserView: View {
     let browser: BrowserModel
+    var embedded = false
     let close: () -> Void
     @StateObject private var neighborhood = NetworkNeighborhood()
     @ObservedObject private var store = NetworkStore.shared
@@ -214,7 +223,8 @@ struct NetworkBrowserView: View {
             Divider()
             footer
         }
-        .frame(width: 720, height: 460)
+        .frame(width: embedded ? nil : 720, height: embedded ? nil : 460)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { neighborhood.start(); mounted = Self.mountedNetworkVolumes() }
         .onDisappear { neighborhood.end() }
     }
@@ -228,10 +238,12 @@ struct NetworkBrowserView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.cancelAction)
-                .accessibilityLabel(Text("Close"))
+            if !embedded {
+                Button(action: close) { Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityLabel(Text("Close"))
+            }
         }
         .padding(14)
     }
@@ -333,7 +345,7 @@ struct NetworkBrowserView: View {
             Button("Connect to Server…") { close(); browser.requestConnectToServer() }
             Button("Network Settings…") { close(); SettingsOpener.open(tab: "network", page: "smb") }
             Spacer()
-            Button("Close", action: close)
+            if !embedded { Button("Close", action: close) }
         }
         .padding(12)
     }

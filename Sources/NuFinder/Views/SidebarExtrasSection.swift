@@ -102,9 +102,9 @@ struct SidebarExtrasRows: View {
                 .help(Text("Send the selected files by AirDrop, or open the AirDrop window"))
         }
         if showsNetwork {
-            row(SidebarExtras.network.title, SidebarExtras.network.symbol, url: nil) {
-                // Dentro de Explorer (hoja «Red»); apagado = la ventana Red del Finder, como antes.
-                if NetworkBrowserSettings.isOn() { NetworkBrowserRequest.shared.open(from: browser) } else { SidebarExtras.openFinderWindow("Network") }
+            row(SidebarExtras.network.title, SidebarExtras.network.symbol, url: NetworkBrowserSettings.isOn() ? NetworkPage.url : nil) {
+                // Dentro de Explorer (página «Red» en la ventana); apagado = la ventana Red del Finder, como antes.
+                if NetworkBrowserSettings.isOn() { browser.navigate(to: NetworkPage.url) } else { SidebarExtras.openFinderWindow("Network") }
             }
         }
         if showsCloud {

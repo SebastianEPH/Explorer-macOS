@@ -87,26 +87,27 @@ extension SidebarClickSuites {
 
         // MARK: completas
 
-        // La ventana atiende su propio aviso: aparece la hoja con la búsqueda en marcha; el de otra ventana no le afecta.
-        @Test func requestOpensSheetOnlyInItsWindow() async throws {
+        // «Red» es una página de la ventana, no una hoja: no tapa nada, sale en la pestaña y se vuelve atrás.
+        @Test func networkIsAPageInsideTheWindow() async throws {
             try await withFakes(inExplorer: true) { fakes in
                 let (window, browser) = try await openWindow()
-                defer { window.attachedSheet.map { window.endSheet($0) }; window.close() }
-                NetworkBrowserRequest.shared.open(from: BrowserModel())
-                try await spin(0.6)
-                #expect(window.attachedSheet == nil, "un aviso de otra ventana no abre la hoja aquí")
-                NetworkBrowserRequest.shared.open(from: browser)
+                defer { window.close() }
+                let start = browser.currentURL
+                browser.navigate(to: NetworkPage.url)
                 try await spin(1)
-                let sheet = try #require(window.attachedSheet, "la hoja «Red» no apareció")
-                #expect(fakes.searches == 1, "al abrirse busca equipos en la red")
-                #expect(sheet.frame.width >= 700)
-                window.endSheet(sheet)
+                #expect(window.attachedSheet == nil, "Red no debe abrir una hoja")
+                #expect(NetworkPage.isPage(browser.currentURL))
+                #expect(browser.tabs.first { $0.id == browser.activeTabID }?.title == String(localized: "Network"))
+                #expect(fakes.searches >= 1, "al abrirse busca equipos en la red")
+                browser.goBack()
+                try await spin(0.5)
+                #expect(browser.currentURL.path == start.path)
             }
         }
 
         // MARK: flujo (cada clic en su propio proceso, ver `SidebarClicker`)
 
-        // Ajuste encendido → clic en «Red» de la barra lateral → hoja dentro de Explorer, sin abrir el Finder.
+        // Ajuste encendido → clic en «Red» de la barra lateral → página dentro de la ventana, sin abrir el Finder.
         @Test func clickingNetworkOpensItInsideExplorer() async {
             await #expect(processExitsWith: .success) {
                 try await Task { @MainActor in
@@ -116,7 +117,8 @@ extension SidebarClickSuites {
                     NetworkNeighborhood.discover = { update in update([NeighborComputer(name: "NAS-Prueba", endpoint: nil)]); return {} }
                     // 0 = AirDrop, 1 = Red (tras los discos)
                     let (window, _) = try await SidebarClicker.click(locationsOffset: SidebarClicker.volumes.count + 1)
-                    exit(window.attachedSheet != nil && finder.isEmpty ? 0 : 1)
+                    let browser = KeyWindowFocus.shared.browser(for: window)
+                    exit(window.attachedSheet == nil && browser.map { NetworkPage.isPage($0.currentURL) } == true && finder.isEmpty ? 0 : 1)
                 }.value
             }
         }
