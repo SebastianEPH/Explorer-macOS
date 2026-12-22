@@ -365,10 +365,28 @@ enum WindowsNewItem {
             : uniqueName(String(localized: "New Text Document"), ext: "txt", in: directory)
         if folder { browser.createFolder(named: url.lastPathComponent) } else { browser.createFile(named: url.lastPathComponent) }
         guard FileManager.default.fileExists(atPath: url.path) else { return true }
-        browser.selection = [url]
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { browser.renameTarget = url }
-        WindowsSelection.reveal(url, in: browser)
+        startRenaming(url, in: browser)
         return true
+    }
+
+    /// Deja el nombre de un elemento recién creado listo para escribir. La carpeta se vuelve a leer
+    /// en segundo plano: antes se pedía el renombrado a los 0,12 s fijos y el elemento aún no estaba
+    /// en la lista, así que no salía el campo. Ahora espera (hasta 3 s) a que aparezca.
+    static func startRenaming(_ url: URL, in browser: BrowserModel) {
+        let path = url.standardizedFileURL.path
+        browser.selection = [url]
+        WindowsSelection.reveal(url, in: browser)
+        Task { @MainActor in
+            for _ in 0..<60 {
+                if let item = browser.items.first(where: { $0.url.standardizedFileURL.path == path }) {
+                    browser.selection = [item.url]
+                    try? await Task.sleep(for: .milliseconds(80)) // que el menú que lo pidió termine de cerrarse
+                    browser.renameTarget = item.url
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 }
 

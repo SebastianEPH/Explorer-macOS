@@ -762,6 +762,7 @@ final class BrowserModel: ObservableObject {
             try template.contents.write(to: destination, options: .atomic)
             reload()
             selection = [destination]
+            if WindowsExplorer.isOn(WindowsExplorer.newItemsInlineKey) { WindowsNewItem.startRenaming(destination, in: self) } // Fork: nombre listo para escribir
             registerUndo { [weak self] in
                 try? FileManager.default.removeItem(at: destination)
                 self?.reload()
