@@ -5,7 +5,7 @@ import SwiftUI
 enum WindowService {
     private static let closedWindowsKey = "recentlyClosedWindowPaths"
 
-    static func open(at url: URL) {
+    static func open(at url: URL, topLeft: NSPoint? = nil) {
         let browser = BrowserModel(initialURL: url, restoresSession: false)
         let operations = FileOperationManager()
         let paneFocus = PaneFocusCoordinator()
@@ -26,6 +26,7 @@ enum WindowService {
         window.tabbingMode = .disallowed
         WindowLifetime.keep(window) // Fork: la ventana vive hasta cerrarse y se libera una sola vez
         window.center()
+        if let topLeft { window.setFrameTopLeftPoint(NSPoint(x: topLeft.x - 120, y: topLeft.y + 20)) } // Fork: pestaña separada, donde se soltó
         window.makeKeyAndOrderFront(nil)
     }
 

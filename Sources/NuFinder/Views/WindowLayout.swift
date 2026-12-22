@@ -122,12 +122,25 @@ private struct ToolbarSpaceReader: NSViewRepresentable {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let observer { NotificationCenter.default.removeObserver(observer) }
+            frameObservers.forEach(NotificationCenter.default.removeObserver); frameObservers = []
             guard let window else { return }
             observer = NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.report() }
             }
             DispatchQueue.main.async { self.report() }
+            // Fork: también cuando la barra lateral o la barra de arriba se mueven sin cambiar el tamaño de la ventana
+            // (si no, el ancho guardado quedaba viejo y las pestañas y los botones se iban a «»»).
+            postsFrameChangedNotifications = true
+            for name in [NSWindow.didBecomeKeyNotification, NSWindow.didEndLiveResizeNotification] {
+                frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.report() }
+                })
+            }
+            frameObservers.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: self, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.report() }
+            })
         }
+        private var frameObservers: [NSObjectProtocol] = []
 
         func report() {
             guard let window else { return }

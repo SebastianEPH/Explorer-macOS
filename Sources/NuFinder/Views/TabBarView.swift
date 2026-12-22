@@ -31,6 +31,7 @@ struct TabBarView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { browser.selectTab(tab.id) }
                     .onMiddleClick { MiddleClick.tabClicked(tab.id, in: browser) } // Fork: rueda = cerrar
+                    .tabDetach(tab.id, browser: browser) // Fork: arrastrar fuera = ventana nueva
                     .windowsDropTarget(tab.url, browser: browser) { browser.selectTab(tab.id) } // Fork: soltar en la pestaña; encima, se abre
                     .contextMenu {
                         Button(tab.isPinned ? String(localized: "Unpin Tab") : String(localized: "Pin Tab")) {

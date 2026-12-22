@@ -39,6 +39,7 @@ enum DefaultSettings {
             "archive.moreFormats": true,
             "files.detectContent": true,
             "middleClick.closesTab": true,
+            "tabs.detachByDrag": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,
             "toolbar.showsRefresh": true,

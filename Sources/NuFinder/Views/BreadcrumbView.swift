@@ -21,9 +21,9 @@ struct BreadcrumbView: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 3) {
+        // Fork: alineada a la derecha y sin ScrollView: el desplazamiento dejaba tapado el final del
+        // nombre de la carpeta actual. Lo que no cabe se corta por la izquierda (`TrailingPathLayout`).
+        TrailingPathLayout(spacing: 3) {
                 ForEach(Array(components.enumerated()), id: \.element) { index, url in
                     if index > 0 {
                         Image(systemName: "chevron.right")
@@ -47,22 +47,43 @@ struct BreadcrumbView: View {
                     }
                     .id(url)
                 }
-            }
         }
-        // La carpeta actual va a la vista (a la derecha), no la primera de la ruta.
-        .defaultScrollAnchor(.trailing, for: .initialOffset)
-        .defaultScrollAnchor(.trailing, for: .sizeChanges)
-        .defaultScrollAnchor(.leading, for: .alignment)
-        .onAppear { showCurrent(proxy) }
-        .onChange(of: browser.currentURL) { _, _ in showCurrent(proxy) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+/// Fork: coloca los elementos desde el borde derecho; los primeros que no caben quedan fuera (se recortan).
+/// La carpeta actual siempre se ve entera.
+struct TrailingPathLayout: Layout {
+    var spacing: CGFloat = 3
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let total = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, sizes.count - 1))
+        let height = sizes.map(\.height).max() ?? 0
+        return CGSize(width: proposal.width.map { min($0, total) } ?? total, height: height)
     }
 
-    private func showCurrent(_ proxy: ScrollViewProxy) {
-        guard let last = components.last else { return }
-        DispatchQueue.main.async { proxy.scrollTo(last, anchor: .trailing) }
-        // Los botones nuevos se colocan después: se repite cuando ya tienen su ancho.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { proxy.scrollTo(last, anchor: .trailing) }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.maxX
+        for subview in subviews.reversed() {
+            let size = subview.sizeThatFits(.unspecified)
+            x -= size.width
+            subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+            x -= spacing
+        }
+    }
+
+    /// Qué elementos se ven enteros (para pruebas): índices desde el final que caben en `width`.
+    static func visibleCount(widths: [CGFloat], spacing: CGFloat, in width: CGFloat) -> Int {
+        var used: CGFloat = 0
+        var count = 0
+        for w in widths.reversed() {
+            let next = used + w + (count > 0 ? spacing : 0)
+            if next > width { break }
+            used = next; count += 1
+        }
+        return count
     }
 }
