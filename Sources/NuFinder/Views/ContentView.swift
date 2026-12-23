@@ -147,6 +147,7 @@ struct ContentView: View {
     private func browserPane(for model: BrowserModel) -> some View {
         VStack(spacing: 0) {
             HiddenFilesSyncAnchor(browser: model) // Fork: archivos ocultos iguales en todas las ventanas
+                .missingFolderWatch(model) // Fork: pestañas cuya carpeta ya no existe
             LayoutTabBar() // Fork: pestañas según Ajustes → Ventana
             if !HomePage.isHome(model.currentURL) || (PageTopBar.showsOnPages() && model.currentURL.path == HomePage.url.path) { // Fork: AirDrop y «Este Mac» sin flechas, ruta ni búsqueda (`PageTopBar`)
             AddressBarRow()
@@ -155,7 +156,7 @@ struct ContentView: View {
             }
             TrashBarView() // Fork: barra de la Papelera con «Vaciar Papelera»
             HStack(spacing: 0) {
-                if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { if AirDropPage.isPage(model.currentURL) { AirDropPageView() } else if NetworkPage.isPage(model.currentURL) { NetworkBrowserView(browser: model, embedded: true) {} } else { HomePageView() } } else { FileListView() } // Fork: «Este Mac»
+                if MissingFolders.shows(model) { MissingFolderView() } else if HomePage.isHome(model.currentURL) && model.searchText.isEmpty { if AirDropPage.isPage(model.currentURL) { AirDropPageView() } else if NetworkPage.isPage(model.currentURL) { NetworkBrowserView(browser: model, embedded: true) {} } else { HomePageView() } } else { FileListView() } // Fork: «Este Mac»
                 if let previewItem = previewItem(in: model) {
                     Divider()
                     ImagePreviewPane(item: previewItem)

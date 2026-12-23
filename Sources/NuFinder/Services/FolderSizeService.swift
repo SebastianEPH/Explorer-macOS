@@ -45,6 +45,12 @@ final class FolderSizeService: ObservableObject {
         calculating = calculating.filter { !$0.standardizedFileURL.path.hasPrefix(prefix) }
     }
 
+    /// Fork: olvida los tamaños de un disco retirado.
+    func invalidateAll(under disk: URL) {
+        let kept = entries.filter { !DiskCaches.contains($0.key.path, in: disk) }
+        if kept.count != entries.count { entries = kept }
+    }
+
     func invalidate(_ url: URL) {
         entries[url] = nil
     }

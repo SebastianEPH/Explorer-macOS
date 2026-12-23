@@ -33,6 +33,7 @@ enum IconCache {
         if let hit = cache.object(forKey: key) { return hit }
         let image = rendered(item.icon, size: size, scale: scale)
         cache.setObject(image, forKey: key, cost: pixels * pixels * 4)
+        if key.hasPrefix("path:") { diskKeys.note(key, path: item.url.path) } // los de tipo («pdf») valen para todos los discos
         return image
     }
 
@@ -53,6 +54,10 @@ enum IconCache {
     }
 
     static func clear() { cache.removeAllObjects() }
+
+    private static let diskKeys = DiskKeyIndex()
+    /// Suelta lo guardado de un disco que se retira (`DiskCaches`).
+    static func clear(under disk: URL) { diskKeys.take(under: disk).forEach { cache.removeObject(forKey: $0) } }
 }
 
 /// Ajustes → Archivos → Iconos y selección: iconos ya dibujados.

@@ -6,6 +6,9 @@ final class ThumbnailService: @unchecked Sendable {
 
     private let cache = NSCache<NSString, NSImage>()
 
+    private let diskKeys = DiskKeyIndex() // Fork
+    func clear(under disk: URL) { diskKeys.take(under: disk).forEach { cache.removeObject(forKey: $0) } } // Fork: disco retirado (`DiskCaches`)
+
     private init() {
         cache.countLimit = MemoryBudget.thumbnailCount // Fork: más miniaturas en RAM (Ajustes → Pestañas)
         cache.totalCostLimit = MemoryBudget.thumbnailBytes
@@ -34,6 +37,7 @@ final class ThumbnailService: @unchecked Sendable {
         if let image {
             let cost = max(1, Int(size.width * size.height * scale * scale * 4))
             cache.setObject(image, forKey: key, cost: cost)
+            diskKeys.note(key, path: url.path) // Fork
         }
         return image
     }

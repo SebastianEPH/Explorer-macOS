@@ -164,6 +164,12 @@ final class FolderMemoryStore: ObservableObject {
         recount()
     }
 
+    /// Disco retirado (`DiskCaches`).
+    func discardAll(under disk: URL) {
+        entries = entries.filter { !DiskCaches.contains($0.key.url.path, in: disk) }
+        recount()
+    }
+
     private func recount() {
         usedBytes = entries.values.reduce(0) { $0 + $1.bytes }
         folderCount = entries.count

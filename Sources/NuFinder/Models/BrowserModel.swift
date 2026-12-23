@@ -98,6 +98,7 @@ final class BrowserModel: ObservableObject {
     }
     private let watcher = DirectoryWatcher()
     let tabMemory = TabMemory() // Fork
+    @Published var missingFolders: Set<String> = [] // Fork: pestañas cuya carpeta ya no existe (`MissingFolders`)
     private var undoActions: [() -> Void] = []
     private let persistsSession: Bool
     private let defaults: UserDefaults
@@ -184,7 +185,8 @@ final class BrowserModel: ObservableObject {
         // operate on the real directory.
         let url = HomePage.isHome(rawURL) ? (AirDropPage.isPage(rawURL) ? AirDropPage.url : NetworkPage.isPage(rawURL) ? NetworkPage.url : HomePage.url) : rawURL.resolvingSymlinksInPath().standardizedFileURL // Fork: «Este Mac»
         var isDirectory: ObjCBool = false
-        guard HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
+        let staysHere = !addingHistory && (MissingFolders.style(defaults) == .message || MissingFolders.style(defaults) == .close && rawURL == currentURL) // Fork: pestaña restaurada o atrás/adelante a una carpeta borrada: lo explica la pestaña
+        guard staysHere || HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
               isDirectory.boolValue else {
             errorMessage = String(localized: "The folder “\(url.path)” could not be opened.")
             return
@@ -409,10 +411,12 @@ final class BrowserModel: ObservableObject {
             switch result {
             case .success(let loadedItems):
                 self.items = self.sort(loadedItems)
+                if self.missingFolders.contains(directory.path) { self.missingFolders.remove(directory.path) } // Fork
                 self.tabMemory.shown(directory, hidden: includesHidden) // Fork
                 self.tabMemory.save(tab: self.activeTabID, url: directory, hidden: includesHidden, items: self.items, history: self.history) // Fork
             case .failure(let error):
-                self.tabMemory.discard(tab: self.activeTabID, url: directory); if self.tabMemory.isShowing(directory, hidden: includesHidden) { self.items = []; self.tabMemory.clearShown() } // Fork: no dejar archivos de una carpeta que ya no se puede leer
+                self.tabMemory.discard(tab: self.activeTabID, url: directory); self.items = []; self.tabMemory.clearShown() // Fork: no dejar archivos de esta carpeta ni de la otra pestaña
+                if MissingFolders.handle(error, in: self, defaults: self.defaults) { return } // Fork: lo explica la pestaña
                 self.errorMessage = error.localizedDescription
             }
         }

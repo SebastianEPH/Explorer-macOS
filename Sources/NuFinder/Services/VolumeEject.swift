@@ -119,5 +119,6 @@ struct FolderSizeParallelPicker: View {
             Label("Eject attempts: \(ejectRetries)", systemImage: "eject")
             Text("If a disk or mounted image (ISO, DMG) is busy, Explorer stops its own work on it and tries again. 1 = original.")
         }
+        DiskCachesToggle()
     }
 }

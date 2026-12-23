@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SMBServerController.shared.start() // Fork: estado del servidor SMB (solo publica cambios)
         SMBServerController.shared.start() // Fork: estado del servidor SMB de macOS
         DefaultFileViewer.start() // Fork: «Mostrar en Finder» de otras apps abre Explorer
+        DiskCaches.start() // Fork: al retirar un disco se sueltan sus iconos y miniaturas
         WindowsKeyboard.start() // Fork: teclas del Explorador de Windows
         DispatchQueue.main.async { MenuBarSettings.startCleaning() } // Fork: sin «Autorrelleno» en Edición
         // A SwiftPM executable reaches didFinishLaunching before SwiftUI has

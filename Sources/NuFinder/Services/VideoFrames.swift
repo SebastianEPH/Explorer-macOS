@@ -22,6 +22,10 @@ enum VideoFrames {
         return cache
     }()
 
+    private static let diskKeys = DiskKeyIndex()
+    /// Suelta lo guardado de un disco que se retira (`DiskCaches`).
+    static func clear(under disk: URL) { diskKeys.take(under: disk).forEach { cache.removeObject(forKey: $0) } }
+
     /// Momentos que se prueban (en fracción de la duración): el elegido y, si sale negro, más adelante.
     nonisolated static func attempts(percent: Int) -> [Double] {
         let first = Double(percent) / 100
@@ -79,6 +83,7 @@ enum VideoFrames {
         guard let result else { return nil }
         let image = NSImage(cgImage: result, size: NSSize(width: result.width, height: result.height))
         cache.setObject(image, forKey: key, cost: result.width * result.height * 4)
+        diskKeys.note(key, path: url.path)
         return image
     }
 }
