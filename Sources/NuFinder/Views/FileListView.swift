@@ -971,6 +971,7 @@ private struct RenameField: View {
                 appearedAt = Date() // Fork: RenameGuard
                 WindowsRename.selectStem(item) // Fork: nombre sin la extensión seleccionado
                 if !wraps { RenameScroll.makeScrollable() } // Fork: el texto largo se desplaza con el cursor
+                if !wraps { RenameWiden.widen(name: item.name, browser: browser) } // Fork: la columna Nombre crece para ver todo el nombre, como Windows
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { if !focused && name == item.name && browser.renameTarget == item.url { focused = true } } // Fork
             }
             .onSubmit { browser.rename(item.url, to: name) }

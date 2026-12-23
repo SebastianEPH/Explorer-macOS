@@ -42,6 +42,7 @@ enum DefaultSettings {
             "tabs.detachByDrag": true,
             "files.videoThumbnails": true,
             "files.kindColumn": "extension",
+            "rename.widen": true,
             "pages.hideFolderButtons": true,
             "files.videoFrameMode": "percent",
             "disks.startupApple": true,

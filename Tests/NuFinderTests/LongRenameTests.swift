@@ -51,6 +51,43 @@ struct LongRenameTests {
         #expect(editor.visibleRect.intersects(caret), "el final del nombre no se ve con el cursor al final")
         browser.renameTarget = nil
     }
+
+    /// Flujo: renombrar un nombre largo → la columna Nombre crece hasta verlo entero → al terminar vuelve a su ancho.
+    @Test func nameColumnWidensWhileRenamingAndRestores() async throws {
+        _ = NSApplication.shared
+        UserDefaults.standard.set(true, forKey: RenameWiden.key)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Widen-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: dir.appendingPathComponent("[SPSX]-Crash.Team.Racing.Nitro.Fueled-CUSA13795-largo.pkg"))
+        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
+        WindowService.open(at: dir)
+        try await spin(0.5)
+        let window = try #require(try await TestWindows.window(at: dir, excluding: before))
+        defer { window.close() }
+        window.setContentSize(NSSize(width: 1100, height: 600))
+        let browser = try #require(KeyWindowFocus.shared.browser(for: window))
+        for _ in 0..<30 where browser.items.isEmpty { try await spin(0.1) }
+        browser.viewMode = .list
+        try await spin(0.4)
+        NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
+        // la tabla de archivos (la de la barra lateral tiene una columna)
+        func filesTable() -> NSTableView? {
+            func all(_ v: NSView) -> [NSTableView] { ((v as? NSTableView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
+            return all(window.contentView!).first { $0.tableColumns.count > 1 }
+        }
+        let t = try #require(filesTable())
+        let name = try #require(t.tableColumns.first)
+        name.width = 240
+        try await spin(0.2)
+        let url = try #require(browser.items.first?.url)
+        browser.selection = [url]
+        browser.renameTarget = url
+        try await spin(0.6)
+        #expect(name.width > 300, "la columna no creció al renombrar (\(name.width))")
+        browser.renameTarget = nil
+        try await spin(0.4)
+        #expect(abs(name.width - 240) < 2, "la columna no volvió a su ancho (\(name.width))")
+    }
 }
 
 struct KindColumnTests {
