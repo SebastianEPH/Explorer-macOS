@@ -21,8 +21,8 @@ struct BreadcrumbView: View {
     }
 
     var body: some View {
-        // Fork: alineada a la derecha y sin ScrollView: el desplazamiento dejaba tapado el final del
-        // nombre de la carpeta actual. Lo que no cabe se corta por la izquierda (`TrailingPathLayout`).
+        // Fork: sin ScrollView (el desplazamiento dejaba tapado el final del nombre de la carpeta actual).
+        // Alineada a la izquierda; si no cabe, se ve el final y se corta por la izquierda (`TrailingPathLayout`).
         TrailingPathLayout(spacing: 3) {
                 ForEach(Array(components.enumerated()), id: \.element) { index, url in
                     if index > 0 {
@@ -49,7 +49,7 @@ struct BreadcrumbView: View {
                 }
         }
         .clipped()
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -66,7 +66,10 @@ struct TrailingPathLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.maxX
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let total = sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(0, sizes.count - 1))
+        // Si cabe, alineada a la izquierda; si no, desde la derecha (se oculta el principio de la ruta).
+        var x = Self.startsAtLeft(total: total, available: bounds.width) ? bounds.minX + total : bounds.maxX
         for subview in subviews.reversed() {
             let size = subview.sizeThatFits(.unspecified)
             x -= size.width
@@ -74,6 +77,8 @@ struct TrailingPathLayout: Layout {
             x -= spacing
         }
     }
+
+    nonisolated static func startsAtLeft(total: CGFloat, available: CGFloat) -> Bool { total <= available }
 
     /// Qué elementos se ven enteros (para pruebas): índices desde el final que caben en `width`.
     static func visibleCount(widths: [CGFloat], spacing: CGFloat, in width: CGFloat) -> Int {

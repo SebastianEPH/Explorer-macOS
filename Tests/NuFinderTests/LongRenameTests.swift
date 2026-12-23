@@ -130,3 +130,10 @@ struct KindColumnTests {
         #expect(KindColumn.width(mode: nil).min == 90 && KindColumn.width(mode: nil).ideal == 130 && KindColumn.width(mode: nil).max == nil, "original")
     }
 }
+
+struct PathAlignmentTests {
+    @Test func leftWhenItFitsRightWhenItDoesNot() {
+        #expect(TrailingPathLayout.startsAtLeft(total: 300, available: 800))
+        #expect(!TrailingPathLayout.startsAtLeft(total: 900, available: 800))
+    }
+}
