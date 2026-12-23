@@ -8,6 +8,7 @@ struct WindowsExplorerSection: View {
     @AppStorage(WindowsExplorer.typeAheadCycleKey) private var typeAhead = false
     @AppStorage(WindowsExplorer.zoomWheelKey) private var zoomWheel = false
     @AppStorage(WindowsExplorer.newItemsInlineKey) private var newInline = false
+    @AppStorage(WindowsExplorer.upFromDiskKey) private var upFromDisk = false
     @AppStorage(WindowsExplorer.renameStemKey) private var renameStem = false
     @AppStorage(WindowsExplorer.extensionWarningKey) private var extensionWarning = false
     @AppStorage(WindowsExplorer.copyNamesKey) private var copyNames = false
@@ -102,6 +103,18 @@ struct WindowsExplorerSection: View {
                     }
                 }
             }
+            Toggle(isOn: $upFromDisk) {
+                Label("Up from a disk goes to “This Mac”", systemImage: "arrow.up")
+                Text("At the top of a disk (an external disk, a USB stick or Macintosh HD), ↑ opens “This Mac” with your disks, like “This PC” in Windows. Off: it goes to the system folder “Volumes”, as before.")
+            }
+            HStack(spacing: 8) { // vista previa
+                Label { Text(verbatim: "NVMe 2TB") } icon: { Image(systemName: "externaldrive.fill") }
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                Image(systemName: "arrow.up").foregroundStyle(Color.accentColor)
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                if upFromDisk { Label("This Mac", systemImage: HomePage.symbol) } else { Label { Text(verbatim: "Volumes") } icon: { Image(systemName: "folder") } }
+            }
+            .font(.caption).frame(maxWidth: .infinity).accessibilityHidden(true)
         } header: { Text("Moving around") }
 
         Section {

@@ -88,6 +88,7 @@ enum DefaultSettings {
             "windows.typeAheadCycle": true,
             "windows.zoomWheel": true,
             "windows.newInline": true,
+            "windows.upFromDiskToHome": true,
             "windows.renameStem": true,
             "windows.extensionWarning": true,
             "windows.copyNames": true,

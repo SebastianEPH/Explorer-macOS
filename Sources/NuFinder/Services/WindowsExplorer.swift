@@ -7,6 +7,7 @@ import SwiftUI
 enum WindowsExplorer {
     static let keysKey = "windows.keys"                  // Intro abre, F2, F5, ⌥←/→/↑, Inicio/Fin…
     static let backspaceKey = "windows.backspace"        // "back" | "trash" | "off"
+    static let upFromDiskKey = "windows.upFromDiskToHome" // ↑ en la raíz de un disco → «Este Mac» (como «Este equipo»)
     static let newItemsInlineKey = "windows.newInline"   // «Nueva carpeta» creada ya, con el nombre editable
     static let renameStemKey = "windows.renameStem"      // al renombrar, seleccionar el nombre sin la extensión
     static let extensionWarningKey = "windows.extensionWarning"
@@ -387,6 +388,23 @@ enum WindowsNewItem {
                 try? await Task.sleep(for: .milliseconds(50))
             }
         }
+    }
+}
+
+/// ↑ («Subir») en la raíz de un disco externo («/Volumes/X») o del de arranque («/»): Windows va a
+/// «Este equipo»; el original subía a «/Volumes», una carpeta del sistema que no le sirve a nadie.
+enum WindowsUp {
+    /// ¿Es la raíz de un disco? «/» o «/Volumes/Nombre».
+    nonisolated static func isDiskRoot(_ path: String) -> Bool {
+        let parts = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
+        return parts == ["/"] || (parts.count == 3 && parts[1] == "Volumes")
+    }
+
+    /// Enganche en `BrowserModel.goUp`: true si ya llevó a «Este Mac».
+    @MainActor static func goUpFromDisk(_ browser: BrowserModel) -> Bool {
+        guard WindowsExplorer.isOn(WindowsExplorer.upFromDiskKey), isDiskRoot(browser.currentURL.path) else { return false }
+        browser.navigate(to: HomePage.url)
+        return true
     }
 }
 

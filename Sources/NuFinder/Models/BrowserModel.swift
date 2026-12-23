@@ -373,6 +373,7 @@ final class BrowserModel: ObservableObject {
 
     func goUp() {
         if HomePage.isHome(currentURL) { return } // Fork
+        if WindowsUp.goUpFromDisk(self) { return } // Fork: desde un disco, a «Este Mac»
         let parent = currentURL.deletingLastPathComponent()
         if parent.path != currentURL.path { navigate(to: parent) }
     }

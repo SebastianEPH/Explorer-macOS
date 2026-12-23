@@ -1536,3 +1536,5 @@
 "Windows uses about 10 %: far enough in to skip black screens and opening logos." = "Windows usa más o menos el 10 %: lo bastante adelante para saltarse la pantalla negra y los logos del principio.";
 "Without folder buttons at the top" = "Sin botones de carpeta arriba";
 "On “This Mac”, Network and AirDrop the Hidden files, Refresh and Terminal buttons do nothing, so they are not shown. Off: they are always shown, as before." = "En «Este Mac», Red y AirDrop los botones de Archivos ocultos, Actualizar y Terminal no hacen nada, así que no se muestran. Apagado: se ven siempre, como antes.";
+"Up from a disk goes to “This Mac”" = "Subir desde un disco lleva a «Este Mac»";
+"At the top of a disk (an external disk, a USB stick or Macintosh HD), ↑ opens “This Mac” with your disks, like “This PC” in Windows. Off: it goes to the system folder “Volumes”, as before." = "En la raíz de un disco (externo, USB o Macintosh HD), ↑ abre «Este Mac» con tus discos, como «Este equipo» en Windows. Apagado: va a la carpeta del sistema «Volumes», como antes.";

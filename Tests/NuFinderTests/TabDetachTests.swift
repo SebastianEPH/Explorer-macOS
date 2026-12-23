@@ -73,3 +73,28 @@ struct PageToolbarTests {
         #expect(DefaultSettings.mine[PageToolbar.key] as? Bool == true)
     }
 }
+
+@MainActor
+struct UpFromDiskTests {
+    @Test func diskRoots() {
+        #expect(WindowsUp.isDiskRoot("/Volumes/NVMe 2TB"))
+        #expect(WindowsUp.isDiskRoot("/"))
+        #expect(!WindowsUp.isDiskRoot("/Volumes/NVMe 2TB/Juegos"))
+        #expect(!WindowsUp.isDiskRoot("/Volumes"))
+        #expect(DefaultSettings.mine[WindowsExplorer.upFromDiskKey] as? Bool == true)
+    }
+
+    /// Flujo: en la raíz del disco de arranque «/» (siempre existe) → ↑ → «Este Mac»; ‹ vuelve al disco.
+    /// Apagado: «/» no tiene carpeta superior, se queda (original).
+    @Test func upFromDiskOpensThisMacAndBackReturns() throws {
+        UserDefaults.standard.set(true, forKey: WindowsExplorer.upFromDiskKey)
+        let browser = BrowserModel(initialURL: URL(filePath: "/"), restoresSession: false)
+        browser.goUp()
+        #expect(browser.currentURL.path == HomePage.url.path)
+        browser.goBack()
+        #expect(browser.currentURL.path == "/")
+        UserDefaults.standard.set(false, forKey: WindowsExplorer.upFromDiskKey)
+        browser.goUp()
+        #expect(browser.currentURL.path == "/")
+    }
+}
