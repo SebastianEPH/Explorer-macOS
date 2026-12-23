@@ -49,6 +49,7 @@ enum DefaultSettings {
             "pages.hideFolderButtons": true,
             "files.videoFrameMode": "percent",
             "disks.startupApple": true,
+            "disks.info": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,
             "toolbar.showsRefresh": true,

@@ -115,6 +115,7 @@ struct ContentView: View {
             OperationsPanelView() // Fork: panel rehecho
                 .environmentObject(operations)
         }
+        .diskInfoSheet(browser) // Fork: información del disco
         .sheet(item: $browser.itemForInfo) { item in
             FileInfoView(item: item)
                 .environmentObject(browser)

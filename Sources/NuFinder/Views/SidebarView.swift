@@ -67,6 +67,7 @@ struct SidebarView: View {
                                 isCurrent: volume.url.standardizedFileURL == browser.currentURL.standardizedFileURL,
                                 ejectHelp: !volume.canDisconnect ? nil : volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)"),
                                 open: { browser.navigate(to: volume.url) }, eject: { requestEject(volume) })
+                            .diskRowMenu(volume.url, browser: browser, ejectTitle: !volume.canDisconnect ? nil : volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)")) { requestEject(volume) } // Fork: clic derecho
                             .dropDestination(for: URL.self) { urls, _ in
                                 moveDroppedItems(urls, to: volume.url)
                             }

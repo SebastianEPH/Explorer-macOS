@@ -98,6 +98,7 @@ final class BrowserModel: ObservableObject {
     }
     private let watcher = DirectoryWatcher()
     let tabMemory = TabMemory() // Fork
+    @Published var diskForInfo: DiskInfoTarget? // Fork: «Información del disco…»
     @Published var missingFolders: Set<String> = [] // Fork: pestañas cuya carpeta ya no existe (`MissingFolders`)
     private var undoActions: [() -> Void] = []
     private let persistsSession: Bool

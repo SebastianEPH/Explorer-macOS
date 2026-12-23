@@ -319,6 +319,7 @@ struct AppearanceSection: View {
                 AirDropPageToggle() // Fork: «AirDrop» dentro de Explorer
                 NetworkBrowserToggle() // Fork: «Red» dentro de Explorer o en el Finder
             }
+            DiskInfoSection() // Fork: información de los discos
             DiskIconsSection() // Fork: iconos de los discos
         }
     }

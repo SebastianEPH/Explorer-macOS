@@ -72,6 +72,8 @@ struct HomeVolume: Identifiable, Equatable, Sendable {
     let isNetwork: Bool
     let totalBytes: Int64?
     let availableBytes: Int64?
+    var format: String? = nil // «NTFS», «APFS»… (`DiskInfo`)
+    var isReadOnly = false
 
     var id: URL { url }
     var canEject: Bool { isNetwork || isEjectable }
@@ -90,6 +92,7 @@ struct HomeVolume: Identifiable, Equatable, Sendable {
         return (urls ?? FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys),
                                                       options: [.skipHiddenVolumes]) ?? []).compactMap { url in
             guard MountedDisks.isMounted(url), let values = try? url.resourceValues(forKeys: keys) else { return nil }
+            let format = DiskInfo.format(at: url)
             return HomeVolume(url: url, name: values.volumeName ?? url.lastPathComponent,
                               isRemovable: values.volumeIsRemovable ?? false,
                               isEjectable: MountedDisks.canEject(path: url.path, isEjectable: values.volumeIsEjectable ?? false,
@@ -97,7 +100,8 @@ struct HomeVolume: Identifiable, Equatable, Sendable {
                                                                  isExternal: MountedDisks.isExternal(url)),
                               isNetwork: values.volumeIsLocal == false,
                               totalBytes: values.volumeTotalCapacity.map(Int64.init),
-                              availableBytes: VolumeSpace.available(at: url))
+                              availableBytes: VolumeSpace.available(at: url),
+                              format: format?.name, isReadOnly: format?.isReadOnly == true && url.path != "/")
         }
     }
 }
@@ -175,6 +179,7 @@ struct HomePageView: View {
                     .modifier(HomeTileActions(url: volume.url))
                     .contextMenu {
                         openItems(volume.url)
+                        DiskInfoButton(url: volume.url, browser: browser)
                         if volume.canEject {
                             Divider()
                             Button(volume.isNetwork ? String(localized: "Disconnect \(volume.name)") : String(localized: "Eject \(volume.name)")) {
@@ -285,6 +290,7 @@ struct HomeDiskTile: View {
     let volume: HomeVolume
     let open: () -> Void
     let eject: () -> Void
+    @AppStorage(DiskInfo.key) private var showsInfo = false
     @ObservedObject private var ejecting = EjectingDisks.shared
 
     private func format(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
@@ -302,6 +308,13 @@ struct HomeDiskTile: View {
                     if let free = volume.availableBytes, let total = volume.totalBytes {
                         Text("\(format(free)) free of \(format(total))")
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    if showsInfo, let name = volume.format { // Fork: formato a la vista
+                        HStack(spacing: 4) {
+                            Text(verbatim: name)
+                            if volume.isReadOnly { Text(verbatim: "·"); Label("Read only", systemImage: "lock.fill").foregroundStyle(.orange) }
+                        }
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }
@@ -384,9 +397,9 @@ struct HomePageSection: View {
     }
     private let sampleVolumes = [
         HomeVolume(url: URL(filePath: "/"), name: "Macintosh HD", isRemovable: false, isEjectable: false, isNetwork: false,
-                   totalBytes: 1_000_000_000_000, availableBytes: 420_000_000_000),
+                   totalBytes: 1_000_000_000_000, availableBytes: 420_000_000_000, format: "APFS"),
         HomeVolume(url: URL(filePath: "/Volumes/USB"), name: "USB", isRemovable: true, isEjectable: true, isNetwork: false,
-                   totalBytes: 64_000_000_000, availableBytes: 3_000_000_000)
+                   totalBytes: 64_000_000_000, availableBytes: 3_000_000_000, format: "NTFS", isReadOnly: true)
     ]
 
     @AppStorage(PageTopBar.key) private var hidesTopBar = false // Fork
