@@ -255,6 +255,7 @@ enum RevealScroll {
     struct Request {
         weak var browser: BrowserModel?
         let url: URL
+        var anchor: UnitPoint? = .center // nil = lo justo para que se vea
     }
     static let requests = PassthroughSubject<Request, Never>()
 }
@@ -267,7 +268,7 @@ private struct RevealScrollModifier: ViewModifier {
             content.onReceive(RevealScroll.requests) { request in
                 guard request.browser === browser else { return }
                 // Un instante después: la cuadrícula/lista tiene que haber recibido los archivos.
-                DispatchQueue.main.async { proxy.scrollTo(request.url, anchor: .center) }
+                DispatchQueue.main.async { proxy.scrollTo(request.url, anchor: request.anchor) }
             }
         }
     }

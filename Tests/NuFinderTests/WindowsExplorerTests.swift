@@ -73,6 +73,8 @@ struct WindowsExplorerTests {
         var frames: [URL: CGRect] = [:]
         for (i, it) in items.enumerated() { frames[it.url] = CGRect(x: (i % 3) * 100, y: (i / 3) * 100, width: 90, height: 90) }
         #expect(WindowsSelection.columns(frames: frames, items: items) == 3)
+        for i in 0..<3 { frames[items[i].url] = nil } // desplazado: la primera fila ya no está dibujada
+        #expect(WindowsSelection.columns(frames: frames, items: items) == 3)
         #expect(WindowsSelection.columns(frames: [:], items: items) == nil)
         #expect(WindowsSelection.zoomed(40, bigger: true) == 48)
         #expect(WindowsSelection.zoomed(32, bigger: false) == 32)
@@ -267,12 +269,13 @@ struct WindowsExplorerTests {
     @Test func myDefaultsTurnEverythingOnAndFactoryIsOriginal() {
         let keys = [WindowsExplorer.keysKey, WindowsExplorer.newItemsInlineKey, WindowsExplorer.copyNamesKey, WindowsExplorer.addressBarKey,
                     WindowsFolderViews.key, WindowsFilter.key, WindowsGroups.key, WindowsSearch.key, WindowsClipboard.key,
-                    WindowsOpen.key, WindowsDrop.key, WindowsHome.frequentKey, WindowsHome.recentKey, DragCopy.acrossDisksKey, "toolbar.windowsMenus"]
+                    WindowsOpen.key, WindowsDrop.key, DragCopy.acrossDisksKey, "toolbar.windowsMenus"]
         let d = suite()
         for key in keys {
             #expect(DefaultSettings.mine[key] as? Bool == true, "\(key) en mi configuración")
             #expect(!d.bool(forKey: key), "\(key) de fábrica apagado")
         }
+        #expect(DefaultSettings.mine[WindowsHome.frequentKey] as? Bool == false && DefaultSettings.mine[WindowsHome.recentKey] as? Bool == false, "el usuario las quitó de «Este Mac»")
         #expect(DefaultSettings.mine[WindowsExplorer.backspaceKey] as? String == "back")
         #expect(WindowsExplorer.backspace(d) == .off)
     }

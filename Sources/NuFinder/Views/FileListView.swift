@@ -285,6 +285,7 @@ struct FileListView: View {
         .coordinateSpace(name: "fileTilePane")
         .onPreferenceChange(TileFramePreferenceKey.self) { frames in
             tileFrames = frames
+            WindowsGrid.remember(frames, for: browser) // Fork: flechas sin depender del foco
             if isMarqueeSelecting { rememberContentFrames(frames) }
         }
         .simultaneousGesture(blankAreaTapGesture)

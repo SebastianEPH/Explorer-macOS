@@ -104,8 +104,9 @@ enum WindowsKeyboard {
         if event.keyCode == 48, browser.renameTarget != nil, WindowsExplorer.isOn(WindowsExplorer.keysKey) {
             return renameNext(browser, window: window, backwards: event.modifierFlags.contains(.shift))
         }
-        guard !isTyping(in: window), browser.renameTarget == nil, !browser.isEditingAddress,
-              let action = action(keyCode: event.keyCode, flags: event.modifierFlags) else { return false }
+        guard !isTyping(in: window), browser.renameTarget == nil, !browser.isEditingAddress else { return false }
+        if TypeToSelect.handle(event, in: browser) || WindowsGrid.handle(event, in: browser, window: window) { return true }
+        guard let action = action(keyCode: event.keyCode, flags: event.modifierFlags) else { return false }
         if action == .backspace {
             switch WindowsExplorer.backspace() {
             case .off: return false
@@ -284,7 +285,7 @@ enum WindowsSelection {
     nonisolated static func typeAhead(_ buffer: String, in items: [FileItem], selection: Set<URL>,
                                       enabled: Bool = UserDefaults.standard.bool(forKey: WindowsExplorer.typeAheadCycleKey)) -> FileItem? {
         guard enabled, let letter = buffer.first, buffer.allSatisfy({ $0 == letter }) else { return nil }
-        let matching = items.indices.filter { items[$0].name.lowercased().hasPrefix(String(letter)) }
+        let matching = items.indices.filter { TypeToSelect.matches(items[$0].name, String(letter)) }
         guard !matching.isEmpty else { return nil }
         let current = items.firstIndex { selection.contains($0.url) } ?? -1
         let next = matching.first { $0 > current } ?? matching[0]
@@ -293,9 +294,55 @@ enum WindowsSelection {
 
     /// Columnas reales de la cuadrícula, por la posición de las celdas en pantalla.
     nonisolated static func columns(frames: [URL: CGRect], items: [FileItem]) -> Int? {
-        guard let first = items.first, let top = frames[first.url]?.midY else { return nil }
-        let count = items.prefix(64).filter { frames[$0.url].map { abs($0.midY - top) < 4 } ?? false }.count
-        return count > 0 ? count : nil
+        // La fila más llena de las que se ven: al desplazarse, la primera fila puede no estar dibujada.
+        let rows = Dictionary(grouping: items.compactMap { frames[$0.url]?.midY }) { ($0 / 8).rounded() }
+        return rows.values.map(\.count).max()
+    }
+}
+
+/// Escribir para ir a un elemento, como Windows: una letra salta al primero que empieza por ella,
+/// repetirla pasa al siguiente (y vuelve al principio), y varias seguidas buscan el nombre («data b»).
+/// Va por el monitor de teclas: el `.onKeyPress` del autor solo llega si la vista tiene el foco, y las
+/// de iconos y compacta nunca lo tienen. Con `windows.typeAheadCycle` apagado, el del autor.
+@MainActor
+enum TypeToSelect {
+    private static var buffer = ""
+    private static var lastKey: TimeInterval = 0
+    private static weak var lastBrowser: BrowserModel?
+    static let pause: TimeInterval = 0.75
+
+    /// Sin distinguir mayúsculas ni tildes («a» encuentra «Álbum»).
+    nonisolated static func matches(_ name: String, _ prefix: String) -> Bool {
+        name.range(of: prefix, options: [.caseInsensitive, .diacriticInsensitive, .anchored]) != nil
+    }
+
+    /// Qué elemento toca con lo escrito.
+    nonisolated static func target(_ buffer: String, in items: [FileItem], selection: Set<URL>) -> FileItem? {
+        WindowsSelection.typeAhead(buffer, in: items, selection: selection, enabled: true)
+            ?? items.first { matches($0.name, buffer) }
+    }
+
+    static func handle(_ event: NSEvent, in browser: BrowserModel) -> Bool {
+        guard WindowsExplorer.isOn(WindowsExplorer.typeAheadCycleKey), !HomePage.isHome(browser.currentURL),
+              event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+              let text = event.characters, text.count == 1, let character = text.first else { return false }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastKey > pause || lastBrowser !== browser { buffer = "" }
+        let isText = character.isLetter || character.isNumber || character.isPunctuation || character.isSymbol
+        guard isText || character == " " && !buffer.isEmpty else { return false } // el espacio solo, vista rápida
+        buffer.append(character.lowercased())
+        lastKey = now
+        lastBrowser = browser
+        if let match = target(buffer, in: browser.displayedItems, selection: browser.selection) {
+            browser.select(match.url)
+            show(match.url, in: browser)
+        }
+        return true
+    }
+
+    /// Lo desplaza lo justo para que se vea.
+    static func show(_ url: URL, in browser: BrowserModel) {
+        RevealScroll.requests.send(.init(browser: browser, url: url, anchor: nil))
     }
 }
 
@@ -306,7 +353,35 @@ enum WindowsGrid {
     private final class State { var anchor: URL?; var focus: URL? }
     private static let states = NSMapTable<BrowserModel, State>.weakToStrongObjects()
 
-    static func move(_ direction: MoveCommandDirection, frames: [URL: CGRect], in browser: BrowserModel) -> Bool {
+    private final class Frames { var value: [URL: CGRect] = [:] }
+    private static let shownFrames = NSMapTable<BrowserModel, Frames>.weakToStrongObjects()
+
+    /// Posición de las celdas en pantalla (la cuadrícula avisa al dibujarse).
+    static func remember(_ frames: [URL: CGRect], for browser: BrowserModel) {
+        let box = shownFrames.object(forKey: browser) ?? { let b = Frames(); shownFrames.setObject(b, forKey: browser); return b }()
+        box.value = frames
+    }
+
+    /// Flechas sin depender del foco: la cuadrícula de SwiftUI no lo toma al pulsar un icono y
+    /// `onMoveCommand` nunca llegaba. En la lista las lleva la propia tabla.
+    static func handle(_ event: NSEvent, in browser: BrowserModel, window: NSWindow) -> Bool {
+        guard browser.viewMode != .list, !HomePage.isHome(browser.currentURL),
+              event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+              !(window.firstResponder is NSSlider) else { return false }
+        let direction: MoveCommandDirection
+        switch event.keyCode {
+        case 123: direction = .left
+        case 124: direction = .right
+        case 125: direction = .down
+        case 126: direction = .up
+        default: return false
+        }
+        return move(direction, frames: shownFrames.object(forKey: browser)?.value ?? [:], in: browser,
+                    extending: event.modifierFlags.contains(.shift))
+    }
+
+    static func move(_ direction: MoveCommandDirection, frames: [URL: CGRect], in browser: BrowserModel,
+                     extending: Bool = NSEvent.modifierFlags.contains(.shift)) -> Bool {
         guard WindowsExplorer.isOn(WindowsExplorer.gridKeysKey) else { return false }
         let items = browser.displayedItems
         guard !items.isEmpty else { return true }
@@ -327,7 +402,7 @@ enum WindowsGrid {
         }
         let next = current.map { min(max(0, $0 + delta), items.count - 1) } ?? 0
         let url = items[next].url
-        if NSEvent.modifierFlags.contains(.shift), let anchor = state.anchor,
+        if extending, let anchor = state.anchor,
            let a = items.firstIndex(where: { $0.url == anchor }) {
             browser.selection = Set(items[min(a, next)...max(a, next)].map(\.url))
         } else {
@@ -335,7 +410,7 @@ enum WindowsGrid {
             state.anchor = url
         }
         state.focus = url
-        WindowsSelection.reveal(url, in: browser)
+        TypeToSelect.show(url, in: browser)
         return true
     }
 }
