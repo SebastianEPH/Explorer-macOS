@@ -27,7 +27,7 @@ struct HiddenFilesToolbarButton: View {
     @ObservedObject var browser: BrowserModel
 
     var body: some View {
-        if shows {
+        if shows && !PageToolbar.hidesFolderButtons(at: browser.currentURL) { // Fork: no en las páginas
             Button {
                 HiddenFilesButton.press(from: browser)
             } label: {

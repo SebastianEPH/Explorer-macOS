@@ -1534,3 +1534,5 @@
 "Like Windows: the cover saved in the video if it has one; if not, the frame at a point of the video, skipping black frames. Like macOS: the frame macOS picks, usually from the start (as before)." = "Como Windows: la carátula guardada en el vídeo si la tiene; si no, el fotograma en un punto del vídeo, saltando los negros. Como macOS: el fotograma que elige macOS, normalmente del principio (como antes).";
 "Frame position: %lld %%" = "Posición del fotograma: %lld %%";
 "Windows uses about 10 %: far enough in to skip black screens and opening logos." = "Windows usa más o menos el 10 %: lo bastante adelante para saltarse la pantalla negra y los logos del principio.";
+"Without folder buttons at the top" = "Sin botones de carpeta arriba";
+"On “This Mac”, Network and AirDrop the Hidden files, Refresh and Terminal buttons do nothing, so they are not shown. Off: they are always shown, as before." = "En «Este Mac», Red y AirDrop los botones de Archivos ocultos, Actualizar y Terminal no hacen nada, así que no se muestran. Apagado: se ven siempre, como antes.";

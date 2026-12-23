@@ -49,3 +49,27 @@ struct TrailingPathTests {
         #expect(TrailingPathLayout.visibleCount(widths: [100, 10, 150], spacing: 3, in: 1000) == 3)
     }
 }
+
+struct ToolbarGapTests {
+    /// Los menús «Ver/Ordenar/Filtrar» ocultos no reservan sitio (dejaban un hueco a la derecha).
+    @Test func hiddenMenusDoNotReserveSpace() {
+        let fixed = [true, true, true, true, true, false]
+        #expect(CompactTabs.visibleButtons(fixed: fixed, windowsMenus: true, viewButton: false, filter: true, onPage: true) == 5)
+        #expect(CompactTabs.visibleButtons(fixed: fixed, windowsMenus: true, viewButton: false, filter: true, onPage: false) == 7)
+        #expect(CompactTabs.visibleButtons(fixed: fixed, windowsMenus: true, viewButton: true, filter: true, onPage: false) == 8)
+        #expect(CompactTabs.visibleButtons(fixed: fixed, windowsMenus: false, viewButton: true, filter: true, onPage: false) == 5)
+    }
+}
+
+struct PageToolbarTests {
+    @Test func folderButtonsHiddenOnlyOnPages() {
+        let d = UserDefaults(suiteName: "PT-\(UUID())")!
+        #expect(!PageToolbar.hidesFolderButtons(at: HomePage.url, defaults: d), "sin tocar = original")
+        d.set(true, forKey: PageToolbar.key)
+        #expect(PageToolbar.hidesFolderButtons(at: HomePage.url, defaults: d))
+        #expect(PageToolbar.hidesFolderButtons(at: NetworkPage.url, defaults: d))
+        #expect(PageToolbar.hidesFolderButtons(at: AirDropPage.url, defaults: d))
+        #expect(!PageToolbar.hidesFolderButtons(at: URL(filePath: "/Users"), defaults: d))
+        #expect(DefaultSettings.mine[PageToolbar.key] as? Bool == true)
+    }
+}

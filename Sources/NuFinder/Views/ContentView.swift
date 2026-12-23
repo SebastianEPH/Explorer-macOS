@@ -245,7 +245,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help(showsSplitPane ? String(localized: "Close Split Pane") : String(localized: "Open Split Pane"))
             }
-            if toolbarShowsTerminal {
+            if toolbarShowsTerminal && !PageToolbar.hidesFolderButtons(at: activeBrowser.currentURL) { // Fork: no en las páginas
                 Button {
                     TerminalService.open(at: activeBrowser.currentURL)
                 } label: {

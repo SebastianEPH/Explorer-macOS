@@ -49,15 +49,27 @@ struct CompactTabs: View {
     @AppStorage(RefreshButton.key) private var showsRefresh = false
     @AppStorage("toolbar.windowsMenus") private var showsWindowsMenus = false // Fork: Ver, Ordenar, Filtrar
     @AppStorage(WindowsFilter.key) private var showsFilterMenu = false
+    @AppStorage("toolbar.windowsViewButton") private var showsViewButton = true // Fork: «Ver» puede estar quitado
     @AppStorage(HiddenFilesButton.key) private var showsHidden = false
     @AppStorage("toolbar.showsOperations") private var showsOperations = true
     @AppStorage(LayoutSettings.roundedTabsKey) private var roundedTabs = false
+    @AppStorage(PageToolbar.key) private var hidesOnPages = false
 
     /// Espacio que ocupan los botones visibles de la derecha (unos 40 pt cada uno y un margen para que no se escondan en «»»).
     static func buttonsWidth(visible: Int) -> CGFloat { 22 + 40 * CGFloat(visible) }
 
     private var buttonsWidth: CGFloat {
-        Self.buttonsWidth(visible: [showsSplit, showsTerminal, showsNewWindow, showsRefresh, showsHidden, showsOperations, showsWindowsMenus, showsWindowsMenus, showsWindowsMenus && showsFilterMenu].filter { $0 }.count)
+        let folderOnly = !PageToolbar.hidesFolderButtons(at: browser.currentURL) // Fork: en las páginas no salen
+        return Self.buttonsWidth(visible: Self.visibleButtons(fixed: [showsSplit, showsTerminal && folderOnly, showsNewWindow, showsRefresh && folderOnly, showsHidden && folderOnly, showsOperations],
+                                                       windowsMenus: showsWindowsMenus, viewButton: showsViewButton,
+                                                       filter: showsFilterMenu, onPage: HomePage.isHome(browser.currentURL)))
+    }
+
+    /// Botones que se ven de verdad. «Ver/Ordenar/Filtrar» no salen en las páginas (Este Mac, Red, AirDrop)
+    /// y «Ver» puede estar quitado: contarlos dejaba un hueco vacío a la derecha.
+    nonisolated static func visibleButtons(fixed: [Bool], windowsMenus: Bool, viewButton: Bool, filter: Bool, onPage: Bool) -> Int {
+        let menus = windowsMenus && !onPage ? [viewButton, true, filter] : []
+        return (fixed + menus).filter { $0 }.count
     }
 
     var body: some View {
@@ -73,7 +85,7 @@ struct CompactTabs: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: width)
-        .id(buttonsWidth) // vuelve a medir al mostrar u ocultar botones
+        .id(buttonsWidth + (hidesOnPages ? 0.5 : 0)) // vuelve a medir al mostrar u ocultar botones
         .background(ToolbarSpaceReader { available in
             let target = max(120, available - buttonsWidth)
             if abs(target - width) > 2 { width = target }

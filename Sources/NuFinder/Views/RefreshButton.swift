@@ -20,10 +20,10 @@ enum RefreshButton {
 
 struct RefreshToolbarButton: View {
     @AppStorage(RefreshButton.key) private var shows = false
-    let browser: BrowserModel
+    @ObservedObject var browser: BrowserModel
 
     var body: some View {
-        if shows {
+        if shows && !PageToolbar.hidesFolderButtons(at: browser.currentURL) { // Fork: no en las páginas
             Button {
                 RefreshButton.press(from: browser)
             } label: {

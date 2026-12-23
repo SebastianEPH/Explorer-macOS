@@ -385,6 +385,7 @@ struct HomePageSection: View {
     ]
 
     @AppStorage(PageTopBar.key) private var hidesTopBar = false // Fork
+    @AppStorage(PageToolbar.key) private var hidesFolderButtons = false // Fork
 
     var body: some View {
         Section("This Mac") {
@@ -404,6 +405,20 @@ struct HomePageSection: View {
                 Label("Without path and search bar", systemImage: "rectangle.topthird.inset.filled")
                 Text("“This Mac” is not a folder: the arrows, the path and “Search by file name” do nothing there. Off: they are shown, as before.")
             }
+            Toggle(isOn: $hidesFolderButtons) { // Fork
+                Label("Without folder buttons at the top", systemImage: "eye.slash")
+                Text("On “This Mac”, Network and AirDrop the Hidden files, Refresh and Terminal buttons do nothing, so they are not shown. Off: they are always shown, as before.")
+            }
+            HStack(spacing: 6) { // vista previa
+                ForEach(["rectangle.split.2x1", "terminal", "eye", "arrow.clockwise", "macwindow.badge.plus"], id: \.self) { symbol in
+                    let folderOnly = ["terminal", "eye", "arrow.clockwise"].contains(symbol)
+                    Image(systemName: symbol).frame(width: 26, height: 22)
+                        .opacity(hidesFolderButtons && folderOnly ? 0.15 : 1)
+                        .overlay { if hidesFolderButtons && folderOnly { Image(systemName: "line.diagonal").foregroundStyle(.red) } }
+                }
+            }
+            .padding(6).background(Color.secondary.opacity(0.1), in: Capsule())
+            .frame(maxWidth: .infinity).accessibilityHidden(true)
             LabeledContent {
                 Slider(value: $tileWidth, in: 160...360, step: 20).frame(width: 200)
             } label: { Label("Tile width", systemImage: "arrow.left.and.right") }
