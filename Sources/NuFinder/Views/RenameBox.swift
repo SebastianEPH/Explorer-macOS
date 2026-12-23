@@ -25,6 +25,31 @@ private struct RenameBoxModifier: ViewModifier {
     }
 }
 
+/// Fork: el campo de renombrar de SwiftUI en la lista no se desplazaba (`isScrollable = false`): con un
+/// nombre largo, al ir a la derecha el cursor salía del campo y no se veía el final. Como en Windows,
+/// el texto se desplaza para que el cursor siempre se vea. Es un arreglo: sin ajuste.
+@MainActor
+enum RenameScroll {
+    static func makeScrollable() {
+        for delay in [0.02, 0.1, 0.3] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                for window in NSApp.windows {
+                    guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+                          let field = editor.delegate as? NSTextField, let cell = field.cell,
+                          !cell.isScrollable, field.maximumNumberOfLines <= 1 else { continue }
+                    cell.isScrollable = true
+                    cell.wraps = false
+                    cell.lineBreakMode = .byClipping
+                    editor.isHorizontallyResizable = true
+                    editor.textContainer?.widthTracksTextView = false
+                    editor.textContainer?.containerSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: editor.textContainer?.containerSize.height ?? 1000)
+                    editor.scrollRangeToVisible(editor.selectedRange())
+                }
+            }
+        }
+    }
+}
+
 extension View {
     func renameBox() -> some View { modifier(RenameBoxModifier()) }
 }

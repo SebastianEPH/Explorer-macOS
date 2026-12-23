@@ -150,7 +150,7 @@ struct FileListView: View {
 
             if browser.showsKindColumn {
                 TableColumn("Kind", sortUsing: ColumnSortComparator(field: .kind)) { item in
-                    Text(item.kind)
+                    Text(KindColumn.text(for: item)) // Fork: con la extensión delante
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -970,6 +970,7 @@ private struct RenameField: View {
                 focused = true
                 appearedAt = Date() // Fork: RenameGuard
                 WindowsRename.selectStem(item) // Fork: nombre sin la extensión seleccionado
+                if !wraps { RenameScroll.makeScrollable() } // Fork: el texto largo se desplaza con el cursor
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { if !focused && name == item.name && browser.renameTarget == item.url { focused = true } } // Fork
             }
             .onSubmit { browser.rename(item.url, to: name) }

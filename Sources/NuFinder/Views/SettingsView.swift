@@ -36,7 +36,7 @@ struct SettingsView: View {
             SettingsPagesView(tab: "files", pages: [
                 SettingsPage("icons", "Icons and Selection", "square.grid.2x2") { ItemHitAreaSection(); IconCacheSection(); VideoThumbnailsSection(); RenameSettingsSection(); TableSelectionSyncSection(); WindowsLikeFilesSection() },
                 SettingsPage("opening", "Opening and Deleting", "trash") { FileBehaviorSection(part: "opening") },
-                SettingsPage("panels", "Panels", "sidebar.right") { FileBehaviorSection(part: "panels") },
+                SettingsPage("panels", "Panels", "sidebar.right") { FileBehaviorSection(part: "panels"); KindColumnSection() },
                 SettingsPage("cloud", "Cloud Files", "icloud") { CloudStatusSection() },
                 SettingsPage("mouse", "Mouse", "computermouse") { MiddleClickSection(); TabDetachSection() }, // Fork
                 SettingsPage("windows", "Like Windows 11", "keyboard") { WindowsFolderViewsSection(); WindowsFunctionsSection(); WindowsExplorerSection() } // Fork
