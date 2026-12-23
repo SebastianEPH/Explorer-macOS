@@ -50,25 +50,30 @@ enum RenameScroll {
     }
 }
 
-/// Fork: al renombrar en la lista, como Windows, el campo se ensancha para ver el nombre entero:
-/// la columna Nombre crece lo que haga falta (sin pasar del ancho visible de la tabla) y al terminar
-/// vuelve a su ancho (se vigila `renameTarget`: el `onDisappear` de las celdas de la tabla no llega).
-/// `rename.widen` apagado = original.
+/// Fork: al renombrar en la lista, como Windows, el recuadro crece hasta ver el nombre entero y se pone
+/// **encima** de las columnas de al lado (Tipo, Tamaño… no se mueven). El campo toma el ancho del texto
+/// (`renameOverflow`) y su celda se dibuja por encima de las demás de la fila y sin recortar (`widen`).
+/// Al terminar (`renameTarget` = nil; el `onDisappear` de las celdas de `Table` no llega) se deja como estaba.
+/// `rename.widen` apagado = original (campo tan ancho como la columna).
 @MainActor
 enum RenameWiden {
     static let key = "rename.widen"
-    private static weak var column: NSTableColumn?
-    private static var originalWidth: CGFloat?
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+    private static var raised: [(view: NSView, clips: Bool, z: CGFloat)] = []
 
-    /// Ancho que necesita el nombre: texto + icono y márgenes, sin pasar de lo visible.
-    nonisolated static func targetWidth(textWidth: CGFloat, current: CGFloat, visible: CGFloat) -> CGFloat {
-        let wanted = textWidth + 70
-        return max(current, min(wanted, visible - 120))
+    /// Ancho del recuadro: el del texto más un margen, sin pasar de `limit`.
+    nonisolated static func fieldWidth(textWidth: CGFloat, minimum: CGFloat, limit: CGFloat) -> CGFloat {
+        max(minimum, min(textWidth + 24, limit))
+    }
+
+    static func fieldWidth(for name: String) -> CGFloat {
+        let textWidth = (name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+        let limit = max(200, (NSApp.keyWindow?.frame.width ?? 900) * 0.7)
+        return fieldWidth(textWidth: textWidth, minimum: 120, limit: limit)
     }
 
     static func widen(name: String, browser: BrowserModel) {
-        guard UserDefaults.standard.bool(forKey: key) else { return }
-        // Al terminar de renombrar (Intro, Esc, clic) la columna vuelve a su ancho.
+        guard isOn else { return }
         Task { @MainActor [weak browser] in
             try? await Task.sleep(for: .milliseconds(300))
             while let browser, browser.renameTarget != nil { try? await Task.sleep(for: .milliseconds(150)) }
@@ -79,33 +84,56 @@ enum RenameWiden {
                 for window in NSApp.windows {
                     guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
                           let field = editor.delegate as? NSTextField else { continue }
-                    var view: NSView? = field
-                    while let v = view, !(v is NSTableView) { view = v.superview }
-                    guard let table = view as? NSTableView, let first = table.tableColumns.first else { continue }
-                    let font = field.font ?? .systemFont(ofSize: NSFont.systemFontSize)
-                    let text = (editor.string.isEmpty ? name : editor.string) as NSString
-                    let textWidth = text.size(withAttributes: [.font: font]).width
-                    let visible = table.enclosingScrollView?.contentView.bounds.width ?? table.bounds.width
-                    let target = targetWidth(textWidth: textWidth, current: first.width, visible: visible)
-                    guard target > first.width + 1 else { continue }
-                    if column !== first { column = first; originalWidth = first.width }
-                    first.width = target
+                    raise(from: field)
                     editor.scrollRangeToVisible(editor.selectedRange())
                 }
             }
         }
     }
 
+    /// Desde el campo hasta la fila: sin recortar y la celda del nombre por encima de las otras columnas.
+    private static func raise(from field: NSView) {
+        guard raised.isEmpty else { return }
+        var view: NSView? = field
+        while let v = view, !(v is NSTableRowView) {
+            raised.append((v, v.clipsToBounds, v.layer?.zPosition ?? 0))
+            v.clipsToBounds = false
+            if v.superview is NSTableRowView { v.wantsLayer = true; v.layer?.zPosition = 10 }
+            view = v.superview
+        }
+        if let row = view {
+            raised.append((row, row.clipsToBounds, row.layer?.zPosition ?? 0))
+            row.clipsToBounds = false
+        }
+    }
+
     static func restore() {
-        guard let column, let originalWidth else { return }
-        column.width = originalWidth
-        Self.column = nil
-        Self.originalWidth = nil
+        for entry in raised {
+            entry.view.clipsToBounds = entry.clips
+            entry.view.layer?.zPosition = entry.z
+        }
+        raised = []
+    }
+}
+
+private struct RenameOverflow: ViewModifier {
+    let enabled: Bool
+    let name: String
+
+    func body(content: Content) -> some View {
+        if enabled && RenameWiden.isOn {
+            // Ancho propio (crece al escribir); se sale de la celda por la derecha, encima de las demás columnas.
+            content.frame(width: RenameWiden.fieldWidth(for: name), alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            content
+        }
     }
 }
 
 extension View {
     func renameBox() -> some View { modifier(RenameBoxModifier()) }
+    func renameOverflow(_ enabled: Bool, name: String) -> some View { modifier(RenameOverflow(enabled: enabled, name: name)) }
 }
 
 struct RenameBoxToggle: View {
@@ -114,16 +142,22 @@ struct RenameBoxToggle: View {
 
     var body: some View {
         Toggle(isOn: $widen) {
-            Label("Widen the Name column while renaming", systemImage: "arrow.left.and.right.text.vertical")
-            Text("In the list, the Name column grows to show the whole name while you rename, and goes back to its width when you finish, like Windows. Off: the field stays as wide as the column, as before.")
+            Label("Rename box grows over the other columns", systemImage: "arrow.left.and.right.text.vertical")
+            Text("In the list, the rename box grows to show the whole name and goes over Kind, Size and Date, which stay in place, like Windows. Off: the box is as wide as the Name column, as before.")
         }
-        HStack(spacing: 0) { // vista previa
-            Text(verbatim: widen ? "Crash.Team.Racing.Nitro.Fueled.pkg" : "Crash.Team.Racing.Ni")
-                .font(.caption).padding(.horizontal, 4).padding(.vertical, 2)
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: 1.5))
-                .frame(width: widen ? 220 : 130, alignment: .leading)
+        HStack(spacing: 0) { // vista previa: las columnas quedan en su sitio; el recuadro pasa por encima
+            Color.clear.frame(width: 130, height: 18)
             Divider().frame(height: 16)
-            Text(verbatim: "pkg").font(.caption).foregroundStyle(.secondary).padding(.leading, 6)
+            Text(verbatim: "pkg").font(.caption).foregroundStyle(.secondary).frame(width: 40)
+            Divider().frame(height: 16)
+            Text(verbatim: "13.5 GB").font(.caption).foregroundStyle(.secondary).frame(width: 60)
+        }
+        .overlay(alignment: .leading) {
+            Text(verbatim: widen ? "Crash.Team.Racing.Nitro.Fueled.pkg" : "Crash.Team.Racing.Ni")
+                .font(.caption).lineLimit(1).padding(.horizontal, 4).padding(.vertical, 2)
+                .frame(width: widen ? 210 : 126, alignment: .leading)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.accentColor, lineWidth: 1.5))
         }
         .accessibilityHidden(true)
         Toggle(isOn: $on) {

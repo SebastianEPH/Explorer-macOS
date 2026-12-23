@@ -156,7 +156,7 @@ struct FileListView: View {
                         .contentShape(Rectangle())
                         .contextMenu { contextMenu(for: item) }
                 }
-                .width(min: KindColumn.width().min, ideal: KindColumn.width().ideal) // Fork: estrecha si solo es la extensión
+                .width(min: KindColumn.width().min, ideal: KindColumn.width().ideal, max: KindColumn.width().max) // Fork: estrecha si solo es la extensión
             }
 
             if browser.showsSizeColumn {
@@ -962,6 +962,7 @@ private struct RenameField: View {
         Group { if wraps { TextField("Name", text: $name, axis: .vertical).lineLimit(1...6) } else { TextField("Name", text: $name) } } // Fork
             .textFieldStyle(.plain)
             .renameBox() // Fork: recuadro visible, como Windows
+            .renameOverflow(!wraps, name: name) // Fork: el recuadro crece por encima de Tipo/Tamaño, como Windows
             .autocorrectionDisabled() // Fork: sin autocorrección ni herramientas de escritura al renombrar
             .writingToolsBehavior(.disabled)
             .focused($focused)

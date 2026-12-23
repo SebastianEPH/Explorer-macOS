@@ -9,6 +9,8 @@ struct LongRenameTests {
     private func spin(_ s: Double) async throws { _ = NSApplication.shared; try await Task.sleep(for: .milliseconds(Int(s * 1000))) }
 
     @Test func longNameFieldFitsTheNameColumn() async throws {
+        UserDefaults.standard.set(false, forKey: RenameWiden.key) // apagado: el campo queda dentro de la columna
+        defer { UserDefaults.standard.removeObject(forKey: RenameWiden.key) }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LongRename-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let long = "[SPSX]-Crash.Team.Racing.Nitro.Fueled-CUSA13795-v1.21-muy-muy-largo-para-que-no-quepa-en-la-columna.pkg"
@@ -52,8 +54,9 @@ struct LongRenameTests {
         browser.renameTarget = nil
     }
 
-    /// Flujo: renombrar un nombre largo → la columna Nombre crece hasta verlo entero → al terminar vuelve a su ancho.
-    @Test func nameColumnWidensWhileRenamingAndRestores() async throws {
+    /// Flujo: renombrar un nombre largo → el recuadro crece por encima de Tipo/Tamaño (la columna Nombre
+    /// no cambia de ancho) → al terminar todo queda igual.
+    @Test func renameBoxGrowsOverOtherColumns() async throws {
         _ = NSApplication.shared
         UserDefaults.standard.set(true, forKey: RenameWiden.key)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Widen-\(UUID().uuidString)", isDirectory: true)
@@ -70,12 +73,8 @@ struct LongRenameTests {
         browser.viewMode = .list
         try await spin(0.4)
         NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
-        // la tabla de archivos (la de la barra lateral tiene una columna)
-        func filesTable() -> NSTableView? {
-            func all(_ v: NSView) -> [NSTableView] { ((v as? NSTableView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
-            return all(window.contentView!).first { $0.tableColumns.count > 1 }
-        }
-        let t = try #require(filesTable())
+        func all(_ v: NSView) -> [NSTableView] { ((v as? NSTableView).map { [$0] } ?? []) + v.subviews.flatMap(all) }
+        let t = try #require(all(window.contentView!).first { $0.tableColumns.count > 1 })
         let name = try #require(t.tableColumns.first)
         name.width = 240
         try await spin(0.2)
@@ -83,10 +82,14 @@ struct LongRenameTests {
         browser.selection = [url]
         browser.renameTarget = url
         try await spin(0.6)
-        #expect(name.width > 300, "la columna no creció al renombrar (\(name.width))")
+        let editor = try #require(window.firstResponder as? NSTextView)
+        let field = try #require(editor.delegate as? NSTextField)
+        let fieldRect = t.convert(field.bounds, from: field)
+        #expect(abs(name.width - 240) < 2, "la columna Nombre no debe cambiar (\(name.width))")
+        #expect(fieldRect.maxX > t.rect(ofColumn: 0).maxX + 50, "el recuadro no pasa por encima de la columna Tipo (\(fieldRect))")
         browser.renameTarget = nil
         try await spin(0.4)
-        #expect(abs(name.width - 240) < 2, "la columna no volvió a su ancho (\(name.width))")
+        #expect(abs(name.width - 240) < 2)
     }
 }
 
@@ -99,6 +102,6 @@ struct KindColumnTests {
         #expect(KindColumn.text(name: "LEEME", kind: "Documento", isDirectory: false, mode: "both") == "Documento")
         #expect(DefaultSettings.mine[KindColumn.key] as? String == "extension")
         #expect(KindColumn.width(mode: "extension").ideal < KindColumn.width(mode: nil).ideal)
-        #expect(KindColumn.width(mode: nil) == (90, 130), "original")
+        #expect(KindColumn.width(mode: nil).min == 90 && KindColumn.width(mode: nil).ideal == 130 && KindColumn.width(mode: nil).max == nil, "original")
     }
 }

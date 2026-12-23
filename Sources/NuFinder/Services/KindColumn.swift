@@ -16,11 +16,12 @@ enum KindColumn {
 
     /// Ancho de la columna: con solo la extensión («pkg», «Carpeta») basta poco y el resto es para el nombre.
     /// Con la descripción, el del original (90/130).
-    nonisolated static func width(mode: String?) -> (min: CGFloat, ideal: CGFloat) {
-        mode == "extension" ? (55, 65) : (90, 130)
+    /// Con solo la extensión el ancho tiene tope: si no, la tabla recordaba el ancho anterior y seguía ancha.
+    nonisolated static func width(mode: String?) -> (min: CGFloat, ideal: CGFloat, max: CGFloat?) {
+        mode == "extension" ? (36, 44, 70) : (90, 130, nil)
     }
 
-    static func width(defaults: UserDefaults = .standard) -> (min: CGFloat, ideal: CGFloat) {
+    static func width(defaults: UserDefaults = .standard) -> (min: CGFloat, ideal: CGFloat, max: CGFloat?) {
         width(mode: defaults.string(forKey: key))
     }
 
