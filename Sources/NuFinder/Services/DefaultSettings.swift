@@ -41,6 +41,7 @@ enum DefaultSettings {
             "middleClick.closesTab": true,
             "tabs.detachByDrag": true,
             "files.videoThumbnails": true,
+            "files.videoFrameMode": "percent",
             "disks.startupApple": true,
             "middleClick.folder": "newTab",
             "toolbar.showsNewWindow": true,

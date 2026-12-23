@@ -38,6 +38,7 @@ struct VideoThumbnailsSection: View {
                 Label("Show a frame of each video as its icon", systemImage: "film")
                 Text("Videos show a picture from the video with a small play mark, like photos. Off: videos show the generic file icon, as before.")
             }
+            if enabled { VideoFrameSettings() } // Fork: qué fotograma
         }
     }
 

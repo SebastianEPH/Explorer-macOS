@@ -1528,3 +1528,9 @@
 "Star" = "Estrella";
 "Backup" = "Copia de seguridad";
 "Disc" = "Disco óptico";
+"Like macOS (Quick Look)" = "Como macOS (Vista rápida)";
+"Like Windows (part of the way in)" = "Como Windows (un poco más adelante)";
+"Which frame" = "Qué fotograma";
+"Like Windows: the cover saved in the video if it has one; if not, the frame at a point of the video, skipping black frames. Like macOS: the frame macOS picks, usually from the start (as before)." = "Como Windows: la carátula guardada en el vídeo si la tiene; si no, el fotograma en un punto del vídeo, saltando los negros. Como macOS: el fotograma que elige macOS, normalmente del principio (como antes).";
+"Frame position: %lld %%" = "Posición del fotograma: %lld %%";
+"Windows uses about 10 %: far enough in to skip black screens and opening logos." = "Windows usa más o menos el 10 %: lo bastante adelante para saltarse la pantalla negra y los logos del principio.";

@@ -29,6 +29,7 @@ struct FileThumbnailView: View {
         .task(id: item.url) {
             thumbnail = nil
             guard VideoThumbnails.wantsThumbnail(item) else { return } // Fork: también vídeos
+            if let frame = await VideoFrames.thumbnail(for: item, size: size) { thumbnail = frame; return } // Fork: fotograma como Windows
             thumbnail = await ThumbnailService.shared.thumbnail(
                 for: item.url,
                 size: CGSize(width: size, height: size),
