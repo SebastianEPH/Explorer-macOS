@@ -61,5 +61,7 @@ struct KindColumnTests {
         #expect(KindColumn.text(name: "Mis.Fotos", kind: "Carpeta", isDirectory: true, mode: "both") == "Carpeta")
         #expect(KindColumn.text(name: "LEEME", kind: "Documento", isDirectory: false, mode: "both") == "Documento")
         #expect(DefaultSettings.mine[KindColumn.key] as? String == "extension")
+        #expect(KindColumn.width(mode: "extension").ideal < KindColumn.width(mode: nil).ideal)
+        #expect(KindColumn.width(mode: nil) == (90, 130), "original")
     }
 }

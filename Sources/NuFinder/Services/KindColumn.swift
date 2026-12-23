@@ -14,6 +14,16 @@ enum KindColumn {
         return mode == "extension" || kind.isEmpty ? dotted : "\(dotted) · \(kind)"
     }
 
+    /// Ancho de la columna: con solo la extensión («pkg», «Carpeta») basta poco y el resto es para el nombre.
+    /// Con la descripción, el del original (90/130).
+    nonisolated static func width(mode: String?) -> (min: CGFloat, ideal: CGFloat) {
+        mode == "extension" ? (55, 65) : (90, 130)
+    }
+
+    static func width(defaults: UserDefaults = .standard) -> (min: CGFloat, ideal: CGFloat) {
+        width(mode: defaults.string(forKey: key))
+    }
+
     static func text(for item: FileItem, defaults: UserDefaults = .standard) -> String {
         text(name: item.name, kind: item.kind, isDirectory: item.isDirectory, mode: defaults.string(forKey: key))
     }

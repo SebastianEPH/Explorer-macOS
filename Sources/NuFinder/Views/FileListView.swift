@@ -156,7 +156,7 @@ struct FileListView: View {
                         .contentShape(Rectangle())
                         .contextMenu { contextMenu(for: item) }
                 }
-                .width(min: 90, ideal: 130)
+                .width(min: KindColumn.width().min, ideal: KindColumn.width().ideal) // Fork: estrecha si solo es la extensión
             }
 
             if browser.showsSizeColumn {
