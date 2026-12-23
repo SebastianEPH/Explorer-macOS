@@ -41,7 +41,7 @@ enum DefaultSettings {
             "middleClick.closesTab": true,
             "tabs.detachByDrag": true,
             "files.videoThumbnails": true,
-            "files.kindColumn": "both",
+            "files.kindColumn": "extension",
             "pages.hideFolderButtons": true,
             "files.videoFrameMode": "percent",
             "disks.startupApple": true,

@@ -10,7 +10,7 @@ enum KindColumn {
     nonisolated static func text(name: String, kind: String, isDirectory: Bool, mode: String?) -> String {
         let ext = (name as NSString).pathExtension
         guard !isDirectory, !ext.isEmpty, let mode, mode != "description" else { return kind }
-        let dotted = "." + ext.lowercased()
+        let dotted = ext.lowercased() // sin el punto (lo pidió el usuario)
         return mode == "extension" || kind.isEmpty ? dotted : "\(dotted) · \(kind)"
     }
 
@@ -31,7 +31,7 @@ struct KindColumnSection: View {
                 Text("Only the description").tag("description")
             } label: {
                 Label("What “Kind” shows", systemImage: "textformat")
-                Text("Starting with the extension (.pkg, .zip, .mp4) tells you right away what each file is. “Only the description” is the original.")
+                Text("Starting with the extension (pkg, zip, mp4) tells you right away what each file is. “Only the description” is the original.")
             }
             VStack(alignment: .leading, spacing: 3) { // vista previa
                 ForEach([("juego.pkg", "Paquete de instalador plano"), ("fotos.zip", "Archivo ZIP"), ("Documentos", "Carpeta")], id: \.0) { name, kind in

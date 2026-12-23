@@ -55,11 +55,11 @@ struct LongRenameTests {
 
 struct KindColumnTests {
     @Test func extensionFirst() {
-        #expect(KindColumn.text(name: "juego.PKG", kind: "Paquete de instalador plano", isDirectory: false, mode: "both") == ".pkg · Paquete de instalador plano")
-        #expect(KindColumn.text(name: "juego.pkg", kind: "Paquete", isDirectory: false, mode: "extension") == ".pkg")
+        #expect(KindColumn.text(name: "juego.PKG", kind: "Paquete de instalador plano", isDirectory: false, mode: "both") == "pkg · Paquete de instalador plano")
+        #expect(KindColumn.text(name: "juego.pkg", kind: "Paquete", isDirectory: false, mode: "extension") == "pkg")
         #expect(KindColumn.text(name: "juego.pkg", kind: "Paquete", isDirectory: false, mode: nil) == "Paquete", "sin tocar = original")
         #expect(KindColumn.text(name: "Mis.Fotos", kind: "Carpeta", isDirectory: true, mode: "both") == "Carpeta")
         #expect(KindColumn.text(name: "LEEME", kind: "Documento", isDirectory: false, mode: "both") == "Documento")
-        #expect(DefaultSettings.mine[KindColumn.key] as? String == "both")
+        #expect(DefaultSettings.mine[KindColumn.key] as? String == "extension")
     }
 }
