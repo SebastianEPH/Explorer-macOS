@@ -28,7 +28,7 @@ struct SettingsView: View {
             .settingsTab("General", systemImage: "gearshape").tag("general")
             SettingsPagesView(tab: "startup", pages: [
                 SettingsPage("opens", "When Explorer Opens", "power") { StartupSection(part: "opens") },
-                SettingsPage("tabs", "Tabs", "rectangle.stack") { StartupSection(part: "tabs"); MissingFolderSection(); TabMemorySection() },
+                SettingsPage("tabs", "Tabs", "rectangle.stack") { StartupSection(part: "tabs"); MissingFolderSection(); TabMemorySection(); CacheCleanupSection() },
                 SettingsPage("home", "This Mac", "desktopcomputer") { HomePageSection(); WindowsHomeSection() }, // Fork
                 SettingsPage("view", "Default View", "eye") { StartupSection(part: "view") }
             ])

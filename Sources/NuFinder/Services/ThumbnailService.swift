@@ -6,6 +6,7 @@ final class ThumbnailService: @unchecked Sendable {
 
     private let cache = NSCache<NSString, NSImage>()
 
+    func clear() { cache.removeAllObjects() } // Fork: `CacheCleanup`
     private let diskKeys = DiskKeyIndex() // Fork
     func clear(under disk: URL) { diskKeys.take(under: disk).forEach { cache.removeObject(forKey: $0) } } // Fork: disco retirado (`DiskCaches`)
 

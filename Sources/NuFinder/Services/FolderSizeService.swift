@@ -51,6 +51,8 @@ final class FolderSizeService: ObservableObject {
         if kept.count != entries.count { entries = kept }
     }
 
+    func invalidateAll() { entries = [:] } // Fork: `CacheCleanup`
+
     func invalidate(_ url: URL) {
         entries[url] = nil
     }

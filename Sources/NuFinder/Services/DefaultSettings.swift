@@ -32,6 +32,7 @@ enum DefaultSettings {
             "files.folderSizeParallel": 0,
             "volumes.ejectRetries": 3,
             "volumes.clearCaches": true,
+            "cache.cleanupDays": 30,
             "trash.deleteInside": true,
             "transfer.windowsReplace": true,
             "files.cutDimming": true,

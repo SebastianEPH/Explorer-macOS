@@ -1564,3 +1564,13 @@
 "Alert: the folder could not be opened" = "Aviso: no se pudo abrir la carpeta";
 "Forget a disk’s icons when it is removed" = "Olvidar los iconos de un disco al retirarlo";
 "Frees the icons, thumbnails, folder sizes and folders kept in memory for that disk. Off: they stay until memory is needed." = "Libera los iconos, miniaturas, tamaños de carpeta y carpetas que se guardaban en memoria de ese disco. Apagado: se quedan hasta que haga falta memoria.";
+"Cache Cleanup" = "Limpieza de la caché";
+"Never (original)" = "Nunca (original)";
+"Every week" = "Cada semana";
+"Every month" = "Cada mes";
+"Every 3 months" = "Cada 3 meses";
+"Clear the cache" = "Borrar la caché";
+"Forgets the saved icons, thumbnails, folder sizes and folders. They are made again when needed. Your files, settings and passwords are never touched." = "Olvida los iconos, miniaturas, tamaños de carpeta y carpetas guardados. Se vuelven a crear cuando hacen falta. Tus archivos, ajustes y contraseñas no se tocan.";
+"Clear Now" = "Borrar ahora";
+"Next cleanup: %@" = "Próxima limpieza: %@";
+"No cleanup scheduled" = "Sin limpieza programada";

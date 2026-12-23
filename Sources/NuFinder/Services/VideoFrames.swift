@@ -22,6 +22,7 @@ enum VideoFrames {
         return cache
     }()
 
+    static func clear() { cache.removeAllObjects() }
     private static let diskKeys = DiskKeyIndex()
     /// Suelta lo guardado de un disco que se retira (`DiskCaches`).
     static func clear(under disk: URL) { diskKeys.take(under: disk).forEach { cache.removeObject(forKey: $0) } }
