@@ -176,12 +176,14 @@ struct SidebarView: View {
             includingResourceValuesForKeys: Array(keys),
             options: [.skipHiddenVolumes]
         ) ?? []).compactMap { url in
+            guard MountedDisks.isMounted(url) else { return nil } // Fork: recién quitado, salía como otro disco interno
             guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+            let isExternal = MountedDisks.isExternal(url) // Fork
             return MountedVolume(
                 url: url,
                 name: values.volumeName ?? url.lastPathComponent,
-                isRemovable: values.volumeIsRemovable ?? false,
-                isEjectable: values.volumeIsEjectable ?? false,
+                isRemovable: values.volumeIsRemovable ?? false || isExternal, // Fork: icono de disco externo
+                isEjectable: MountedDisks.canEject(path: url.path, isEjectable: values.volumeIsEjectable ?? false, isRemovable: values.volumeIsRemovable ?? false, isExternal: isExternal), // Fork
                 isNetwork: values.volumeIsLocal == false,
                 totalBytes: values.volumeTotalCapacity.map(Int64.init),
                 availableBytes: VolumeSpace.available(at: url) // Fork: exFAT daba 0 KB
@@ -215,7 +217,7 @@ struct SidebarView: View {
                 try await VolumeEject.eject(volume.url) // Fork: fuera del hilo principal y con reintentos
                 refreshVolumes()
             } catch {
-                browser.errorMessage = String(localized: "Couldn’t eject \(volume.name): \(error.localizedDescription)")
+                browser.errorMessage = String(localized: "Couldn’t eject \(volume.name): \(VolumeEject.reason(error))")
             }
         }
     }

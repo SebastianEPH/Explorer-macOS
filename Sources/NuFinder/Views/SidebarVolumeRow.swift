@@ -15,8 +15,11 @@ struct SidebarVolumeRow: View {
     let ejectHelp: String?
     let open: () -> Void
     let eject: () -> Void
+    @ObservedObject private var ejecting = EjectingDisks.shared
     @AppStorage(DiskIcons.startupAppleKey) private var startupApple = false
     @AppStorage(DiskIcons.versionKey) private var iconsVersion = 0
+
+    private var isEjecting: Bool { url.map(ejecting.contains) ?? false }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -34,12 +37,13 @@ struct SidebarVolumeRow: View {
                 // Sin `.help(...)`: en una fila de la lista, la etiqueta flotante se quedaba el clic
                 // de toda la fila y el disco no se abría (era el fallo de los discos externos).
                 Button(action: eject) {
-                    Image(systemName: "eject")
-                        .frame(width: 18, height: 18)
+                    Image(systemName: isEjecting ? "hourglass" : "eject.fill") // reloj de arena mientras se expulsa
+                        .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isEjecting ? .secondary : .primary)
+                .disabled(isEjecting)
                 .accessibilityLabel(Text(ejectHelp))
             }
         }

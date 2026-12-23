@@ -54,7 +54,7 @@ struct FolderPicker: View {
 
     private var favorites: [FavoriteLocation] { FavoritesSettings.visible(FavoritesSettings.allLocations()) }
     private var volumes: [URL] {
-        FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []).filter(MountedDisks.isMounted)
     }
     private var shown: [Entry] {
         let all = FolderPicker.entries(of: folder)

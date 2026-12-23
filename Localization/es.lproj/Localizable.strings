@@ -460,6 +460,7 @@
 "Couldn’t create the alias: %@" = "No se pudo crear el alias: %@";
 "Couldn’t create the archive: %@" = "No se pudo crear el comprimido: %@";
 "Couldn’t disconnect %@: %@" = "No se pudo desconectar %1$@: %2$@";
+"“%@” is using it. Close it and try again." = "«%@» lo está usando. Ciérralo y vuelve a intentarlo.";
 "Couldn’t eject %@: %@" = "No se pudo expulsar %1$@: %2$@";
 "Couldn’t extract the archive: %@" = "No se pudo extraer el comprimido: %@";
 "Couldn’t move the selected items to the Trash: %@" = "No se pudieron mover los elementos a la Papelera: %@";

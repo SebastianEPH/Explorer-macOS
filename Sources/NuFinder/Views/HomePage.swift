@@ -83,15 +83,18 @@ struct HomeVolume: Identifiable, Equatable, Sendable {
     /// Como Windows: en rojo cuando queda menos del 10 %.
     var isAlmostFull: Bool { (usedFraction ?? 0) > 0.9 }
 
-    static func mounted() -> [HomeVolume] {
+    /// `urls`: solo en pruebas; por defecto, lo que da macOS.
+    static func mounted(urls: [URL]? = nil) -> [HomeVolume] {
         let keys: Set<URLResourceKey> = [.volumeNameKey, .volumeIsRemovableKey, .volumeIsEjectableKey,
                                          .volumeIsLocalKey, .volumeTotalCapacityKey]
-        return (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys),
+        return (urls ?? FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: Array(keys),
                                                       options: [.skipHiddenVolumes]) ?? []).compactMap { url in
-            guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+            guard MountedDisks.isMounted(url), let values = try? url.resourceValues(forKeys: keys) else { return nil }
             return HomeVolume(url: url, name: values.volumeName ?? url.lastPathComponent,
                               isRemovable: values.volumeIsRemovable ?? false,
-                              isEjectable: values.volumeIsEjectable ?? false,
+                              isEjectable: MountedDisks.canEject(path: url.path, isEjectable: values.volumeIsEjectable ?? false,
+                                                                 isRemovable: values.volumeIsRemovable ?? false,
+                                                                 isExternal: MountedDisks.isExternal(url)),
                               isNetwork: values.volumeIsLocal == false,
                               totalBytes: values.volumeTotalCapacity.map(Int64.init),
                               availableBytes: VolumeSpace.available(at: url))
@@ -138,7 +141,7 @@ final class HomeVolumes: ObservableObject {
             } catch {
                 browser.errorMessage = volume.isNetwork
                     ? String(localized: "Couldn’t disconnect \(volume.name): \(error.localizedDescription)")
-                    : String(localized: "Couldn’t eject \(volume.name): \(error.localizedDescription)")
+                    : String(localized: "Couldn’t eject \(volume.name): \(VolumeEject.reason(error))")
             }
             refresh()
         }
@@ -282,6 +285,7 @@ struct HomeDiskTile: View {
     let volume: HomeVolume
     let open: () -> Void
     let eject: () -> Void
+    @ObservedObject private var ejecting = EjectingDisks.shared
 
     private func format(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 
@@ -306,9 +310,10 @@ struct HomeDiskTile: View {
         .overlay(alignment: .topTrailing) {
             if volume.canEject {
                 Button(action: eject) {
-                    Image(systemName: "eject.fill").font(.caption).frame(width: 22, height: 22).contentShape(Rectangle())
+                    Image(systemName: ejecting.contains(volume.url) ? "hourglass" : "eject.fill").font(.caption).frame(width: 22, height: 22).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(ejecting.contains(volume.url))
                 .foregroundStyle(.secondary)
                 .padding(6)
                 .help(volume.isNetwork ? Text("Disconnect \(volume.name)") : Text("Eject \(volume.name)"))
