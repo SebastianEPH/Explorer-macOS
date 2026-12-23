@@ -168,6 +168,66 @@ private struct RenameOverflow: ViewModifier {
     }
 }
 
+/// Fork: un clic fuera del recuadro de renombrar termina el renombrado: guarda si el nombre cambió y, si no,
+/// lo cierra. Antes, al pulsar en otra fila o en vacío de la lista, la tabla no le quitaba el foco al campo
+/// (a propósito, para no cortar la escritura) y el renombrado seguía abierto. Es un arreglo: sin ajuste.
+@MainActor
+enum RenameOutsideClick {
+    private static var monitor: Any?
+    private static weak var browser: BrowserModel?
+    private static var url: URL?
+
+    static func watch(_ url: URL, browser: BrowserModel) {
+        stop()
+        self.url = url
+        self.browser = browser
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { event in
+            handle(event)
+            return event
+        }
+    }
+
+    static func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+    }
+
+    /// El campo que se está editando (en cualquier ventana).
+    private static func editingField() -> (NSTextField, NSTextView)? {
+        for window in NSApp.windows {
+            if let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
+               let field = editor.delegate as? NSTextField { return (field, editor) }
+        }
+        return nil
+    }
+
+    static func handle(_ event: NSEvent) {
+        guard monitor != nil else { return } // ya se atendió (lo llaman su monitor y el de `TableMarquee`)
+        guard let browser, let url, browser.renameTarget == url else { stop(); return }
+        let editing = editingField()
+        if let (field, _) = editing, event.window === field.window,
+           RenameWiden.clickHitsBox(event.locationInWindow, box: field.convert(field.bounds, to: nil)) { return }
+        let text = editing?.1.string
+        stop()
+        DispatchQueue.main.async { finish(text: text, url: url, browser: browser) }
+    }
+
+    nonisolated static func shouldRename(text: String?, original: String) -> Bool {
+        guard let text else { return false }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty && trimmed != original
+    }
+
+    private static func finish(text: String?, url: URL, browser: BrowserModel) {
+        guard browser.renameTarget == url else { return }
+        if shouldRename(text: text, original: url.lastPathComponent), let text {
+            browser.rename(url, to: text)
+        } else {
+            browser.renameTarget = nil
+        }
+    }
+}
+
 extension View {
     func renameBox() -> some View { modifier(RenameBoxModifier()) }
     func renameOverflow(_ enabled: Bool, name: String) -> some View { modifier(RenameOverflow(enabled: enabled, name: name)) }

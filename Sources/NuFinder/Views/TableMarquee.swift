@@ -66,6 +66,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
                 guard let self else { return event }
                 if event.type == .leftMouseDown, RenameWiden.handle(event) == nil { return nil } // clic en el recuadro de renombrar: va al texto
+                if event.type == .leftMouseDown { RenameOutsideClick.handle(event) } // clic fuera: termina el renombrado
                 return self.handle(event)
             }
         }

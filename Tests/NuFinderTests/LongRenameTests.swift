@@ -137,3 +137,56 @@ struct PathAlignmentTests {
         #expect(!TrailingPathLayout.startsAtLeft(total: 900, available: 800))
     }
 }
+
+/// Clic fuera del recuadro de renombrar: termina (guarda si cambió, cierra si no).
+extension LongRenameTests {
+    @Test func outsideClickRules() {
+        #expect(RenameOutsideClick.shouldRename(text: "nuevo.txt", original: "viejo.txt"))
+        #expect(!RenameOutsideClick.shouldRename(text: "viejo.txt", original: "viejo.txt"))
+        #expect(!RenameOutsideClick.shouldRename(text: "  ", original: "viejo.txt"))
+        #expect(!RenameOutsideClick.shouldRename(text: nil, original: "viejo.txt"))
+    }
+
+    func renameThenClickOutside(type text: String?) async throws -> (URL, BrowserModel) {
+        _ = NSApplication.shared
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("OutsideClick-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: dir.appendingPathComponent("viejo.txt"))
+        try Data("x".utf8).write(to: dir.appendingPathComponent("otro.txt"))
+        let before = Set(NSApp.windows.map(ObjectIdentifier.init))
+        WindowService.open(at: dir)
+        try await spin(0.5)
+        let window = try #require(try await TestWindows.window(at: dir, excluding: before))
+        let browser = try #require(KeyWindowFocus.shared.browser(for: window))
+        for _ in 0..<30 where browser.items.isEmpty { try await spin(0.1) }
+        browser.viewMode = .list
+        try await spin(0.4)
+        NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
+        let url = try #require(browser.items.first { $0.name == "viejo.txt" }?.url)
+        browser.selection = [url]
+        browser.renameTarget = url
+        var editor: NSTextView?
+        for _ in 0..<20 { if let e = window.firstResponder as? NSTextView, e.isFieldEditor { editor = e; break }; try await spin(0.1) }
+        let e = try #require(editor, "no apareció el campo")
+        if let text { e.selectAll(nil); e.insertText(text, replacementRange: e.selectedRange()) }
+        // Clic abajo en la lista, lejos del recuadro
+        let far = NSPoint(x: window.frame.width / 2, y: 30)
+        let click = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: far, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+        RenameOutsideClick.handle(click)
+        try await spin(0.6)
+        window.close()
+        return (dir, browser)
+    }
+
+    @Test func clickOutsideSavesTheNewName() async throws {
+        let (dir, browser) = try await renameThenClickOutside(type: "nuevo.txt")
+        #expect(browser.renameTarget == nil, "sigue renombrando")
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("nuevo.txt").path), "no se guardó el nombre")
+    }
+
+    @Test func clickOutsideWithoutChangesJustCloses() async throws {
+        let (dir, browser) = try await renameThenClickOutside(type: nil)
+        #expect(browser.renameTarget == nil)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("viejo.txt").path))
+    }
+}
