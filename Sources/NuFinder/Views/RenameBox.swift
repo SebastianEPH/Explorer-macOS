@@ -60,6 +60,41 @@ enum RenameWiden {
     static let key = "rename.widen"
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
     private static var raised: [(view: NSView, clips: Bool, z: CGFloat)] = []
+    private static var clickMonitor: Any?
+    private static weak var editingField: NSTextField?
+
+    /// ¿Un clic en `point` (coordenadas de la ventana) va al recuadro? Incluye su borde (`margin`).
+    nonisolated static func clickHitsBox(_ point: NSPoint, box: NSRect, margin: CGFloat = 6) -> Bool {
+        box.insetBy(dx: -margin, dy: -margin).contains(point)
+    }
+
+    /// Mientras se renombra, los clics dentro del recuadro (también la parte que queda encima de Tipo y
+    /// Tamaño, que la tabla se quedaba, y el borde) van al texto: cursor, arrastrar, doble clic.
+    private static func startClickRedirect(field: NSTextField) {
+        editingField = field
+        guard clickMonitor == nil else { return }
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { handle($0) }
+    }
+
+    /// Pasa el clic al campo; se sustituye en pruebas (el campo se queda esperando a que se suelte el botón).
+    nonisolated(unsafe) static var forward: @MainActor (NSTextView, NSEvent) -> Void = { $0.mouseDown(with: $1) }
+
+    /// nil = el clic era del recuadro y ya lo recibió el texto.
+    static func handle(_ event: NSEvent) -> NSEvent? {
+        guard clickMonitor != nil, let field = editingField, let window = field.window, event.window === window,
+              let editor = field.currentEditor() as? NSTextView else { return event }
+        let box = field.convert(field.bounds, to: nil)
+        guard clickHitsBox(event.locationInWindow, box: box) else { return event }
+        if let hit = window.contentView?.hitTest(event.locationInWindow), hit === editor || hit.isDescendant(of: editor) { return event }
+        forward(editor, event) // el propio campo sigue el arrastre y el doble clic
+        return nil
+    }
+
+    private static func stopClickRedirect() {
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
+        editingField = nil
+    }
 
     /// Ancho del recuadro: el del texto más un margen, sin pasar de `limit`.
     nonisolated static func fieldWidth(textWidth: CGFloat, minimum: CGFloat, limit: CGFloat) -> CGFloat {
@@ -85,6 +120,7 @@ enum RenameWiden {
                     guard let editor = window.firstResponder as? NSTextView, editor.isFieldEditor,
                           let field = editor.delegate as? NSTextField else { continue }
                     raise(from: field)
+                    startClickRedirect(field: field)
                     editor.scrollRangeToVisible(editor.selectedRange())
                 }
             }
@@ -108,6 +144,7 @@ enum RenameWiden {
     }
 
     static func restore() {
+        stopClickRedirect()
         for entry in raised {
             entry.view.clipsToBounds = entry.clips
             entry.view.layer?.zPosition = entry.z

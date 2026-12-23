@@ -87,9 +87,34 @@ struct LongRenameTests {
         let fieldRect = t.convert(field.bounds, from: field)
         #expect(abs(name.width - 240) < 2, "la columna Nombre no debe cambiar (\(name.width))")
         #expect(fieldRect.maxX > t.rect(ofColumn: 0).maxX + 50, "el recuadro no pasa por encima de la columna Tipo (\(fieldRect))")
+        // Clic en la parte del recuadro que queda encima de «Tipo»: el cursor va ahí y se sigue renombrando.
+        let point = NSPoint(x: t.rect(ofColumn: 0).maxX + 30, y: fieldRect.midY)
+        let inWindow = t.convert(point, to: nil)
+        editor.setSelectedRange(NSRange(location: 0, length: 0))
+        let down = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: inWindow, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+        let original = RenameWiden.forward
+        defer { RenameWiden.forward = original }
+        RenameWiden.forward = { editor, event in // como haría el campo: cursor donde se pulsó
+            let local = editor.convert(event.locationInWindow, from: nil)
+            editor.setSelectedRange(NSRange(location: editor.characterIndexForInsertion(at: local), length: 0))
+        }
+        #expect(RenameWiden.handle(down) == nil, "el clic sobre la parte del recuadro encima de Tipo no llegó al texto")
+        try await spin(0.3)
+        #expect(browser.renameTarget == url, "el clic terminó el renombrado")
+        #expect(editor.selectedRange().location > 10, "el cursor no fue a donde se hizo clic (\(editor.selectedRange()))")
+        // Un clic lejos del recuadro sigue su camino (termina el renombrado como siempre).
+        let far = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: t.convert(NSPoint(x: 5, y: fieldRect.maxY + 200), to: nil), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 3, clickCount: 1, pressure: 1))
+        #expect(RenameWiden.handle(far) != nil)
         browser.renameTarget = nil
         try await spin(0.4)
         #expect(abs(name.width - 240) < 2)
+    }
+
+    @Test func clickNearTheBoxCounts() {
+        let box = NSRect(x: 100, y: 100, width: 300, height: 20)
+        #expect(RenameWiden.clickHitsBox(NSPoint(x: 398, y: 118), box: box))
+        #expect(RenameWiden.clickHitsBox(NSPoint(x: 403, y: 123), box: box), "el borde también cuenta")
+        #expect(!RenameWiden.clickHitsBox(NSPoint(x: 420, y: 110), box: box))
     }
 }
 
