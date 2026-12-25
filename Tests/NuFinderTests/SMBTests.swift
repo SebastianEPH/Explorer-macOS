@@ -130,7 +130,7 @@ struct SMBTests {
         #expect(settings.contains("settingsTab(LocalizedStringKey(NetworkMenu.title)"))
         let es = try #require(Bundle(path: "Localization/es.lproj"))
         #expect(es.localizedString(forKey: NetworkMenu.title, value: nil, table: nil) == "Red")
-        let source = try String(contentsOfFile: "Sources/NuFinder/Views/NetworkWindows.swift", encoding: .utf8)
+        let source = try String(contentsOfFile: "Sources/NuFinder/Fork/Red/NetworkMenu.swift", encoding: .utf8)
         let menu = source.components(separatedBy: "struct NetworkMenu")[1].components(separatedBy: "struct NetworkSettingsSection")[0]
         // FTP y SMB a la vista, cada uno con sus conexiones, su servidor y sus ajustes.
         for text in ["Menu(\"FTP\")", "Menu(\"SMB (Windows, NAS, Mac)\")", "Add FTP Connection…", "Add SMB Connection…",

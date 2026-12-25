@@ -57,7 +57,6 @@ struct ContentView: View {
         .toolbar { toolbar }
         .modifier(PaneDialogs(primary: browser, browser: secondaryBrowser, operations: operations)) // Fork: avisos y hojas del panel derecho
         .splitOpenReceiver(primary: browser, secondary: secondaryBrowser) // Fork: rueda → panel dividido
-        .networkBrowserReceiver(primary: browser, secondary: secondaryBrowser) // Fork: «Red» dentro de Explorer
         .background(WindowTitleVisibility()) // Fork: título de la ventana según Ajustes
         .background(WindowFolderTitleSync(url: activeBrowser.currentURL)) // Fork: la ventana se llama como su carpeta
         .background(WindowRepresentedURL(url: activeBrowser.currentURL)) // Fork: ruta en su propia ventana

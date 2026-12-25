@@ -64,7 +64,7 @@ struct BatchRenameView: View {
                     Text(item.name).lineLimit(1)
                     Image(systemName: "arrow.right")
                         .foregroundStyle(.secondary)
-                    Text(name.isEmpty ? "Invalid name" : name)
+                    Text(name.isEmpty ? String(localized: "Invalid name") : name)
                         .lineLimit(1)
                         .foregroundStyle(name.isEmpty ? .red : .primary)
                 }

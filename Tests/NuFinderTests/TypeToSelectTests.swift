@@ -55,6 +55,24 @@ struct TypeToSelectTests {
         #expect(TypeToSelect.matches("Álbum", "a") && TypeToSelect.matches("Data Base", "data b") && !TypeToSelect.matches("Mapa", "a"))
     }
 
+    // Un nombre de dos líneas no descoloca los demás iconos de su fila, y las flechas siguen contando bien las columnas.
+    @Test func longNamesKeepTheRowAligned() async {
+        await #expect(processExitsWith: .success) {
+            try await Task { @MainActor in
+                let (_, browser, _) = try await WinChild.window(
+                    [WindowsExplorer.gridKeysKey: true], files: ["Amanecer en la costa del norte de agosto/", "Bosque/", "Campo/"])
+                browser.viewMode = .icons
+                try await WinChild.loaded(browser)
+                try await Task.sleep(for: .milliseconds(500))
+                let frames = browser.items.compactMap { WindowsGrid.shown(in: browser)[$0.url] }
+                let tops = Set(frames.map { ($0.minY).rounded() }), heights = Set(frames.map { $0.height.rounded() })
+                fputs("alineación: \(frames)\n", stderr)
+                guard frames.count == 3, heights.count > 1 else { exit(2) }
+                exit(tops.count == 1 && WindowsSelection.columns(frames: WindowsGrid.shown(in: browser), items: browser.items) == 3 ? 0 : 1)
+            }.value
+        }
+    }
+
     @Test func icons() async {
         await #expect(processExitsWith: .success) { try await Task { @MainActor in exit(try await TypeToSelectTests.run(.icons)) }.value }
     }

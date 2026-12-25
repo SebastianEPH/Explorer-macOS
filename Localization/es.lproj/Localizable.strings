@@ -1586,3 +1586,8 @@
 "Saved in ~/.explorer/red.json; passwords are kept encrypted next to it." = "Se guarda en ~/.explorer/red.json; las contraseñas, cifradas, al lado.";
 "Each user can have their own password (optional), permissions and folder. Passwords are kept encrypted in ~/.explorer." = "Cada usuario puede tener su propia contraseña (opcional), permisos y carpeta. Las contraseñas se guardan cifradas en ~/.explorer.";
 "Saved servers and the shared folder, as readable text you can copy or back up. Passwords are kept encrypted in another file next to it, never in this one." = "Servidores guardados y carpeta compartida, en texto legible que puedes copiar o respaldar. Las contraseñas van cifradas en otro archivo al lado, nunca en este.";
+"Type a password: until then this user can’t enter." = "Escribe una contraseña: hasta entonces este usuario no puede entrar.";
+"Needs a password" = "Falta la contraseña";
+"Only in search results" = "Solo en resultados de búsqueda";
+"Explorer menu: Permissions" = "Menú Explorer: Permisos";
+"Invalid name" = "Nombre no válido";

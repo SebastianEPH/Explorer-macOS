@@ -2,8 +2,8 @@ import Combine
 import Foundation
 
 /// Fork: toda la configuración de «Red» en un archivo legible: `~/.explorer/red.json`
-/// (servidores guardados y la carpeta que compartes). Las contraseñas NO van aquí: van al
-/// Llavero de macOS (`FTPSecrets`). Se puede abrir, copiar o respaldar a mano.
+/// (servidores guardados y la carpeta que compartes). Las contraseñas NO van aquí: van
+/// cifradas en otro archivo (`FTPSecrets`). Se puede abrir, copiar o respaldar a mano.
 struct SavedServer: Codable, Hashable, Identifiable, Sendable {
     enum Kind: String, Codable, CaseIterable, Sendable { case ftp, smb }
     /// Identificador fijo (no cambia al editar): la contraseña del Llavero va con él.
@@ -90,7 +90,9 @@ struct NetworkConfig: Codable, Equatable, Sendable {
         var readOnly = true
         var localOnly = false
         /// Usuarios que pueden entrar (cada uno con su contraseña opcional, permisos y carpeta).
-        var users: [FTPUser] = [FTPUser(key: "server", name: NSUserName())]
+        /// De fábrica, nadie: antes venía uno sin contraseña y con escritura, y encender el servidor abría toda
+        /// tu carpeta personal a cualquiera de la red.
+        var users: [FTPUser] = []
 
         init() {}
         init(from decoder: Decoder) throws {

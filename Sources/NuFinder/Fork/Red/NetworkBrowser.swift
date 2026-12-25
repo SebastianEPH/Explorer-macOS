@@ -1,10 +1,9 @@
 import AppKit
-import Combine
 import Network
 import SwiftUI
 
 /// Fork: «Red» de la barra lateral dentro de Explorer (antes abría la ventana Red del Finder).
-/// Hoja en la propia ventana con:
+/// Página de la propia ventana con:
 ///  · Conectado ahora: discos de red ya montados (clic = abrirlos aquí).
 ///  · Equipos en tu red: los que anuncian carpetas compartidas por SMB (Bonjour `_smb._tcp`,
 ///    lo mismo que mira el Finder). Clic → usuario/contraseña o invitado → sus carpetas → abrir.
@@ -15,46 +14,12 @@ enum NetworkBrowserSettings {
     static func isOn(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: inExplorerKey) }
 }
 
-/// Pide la hoja «Red» para la ventana de `source`. Sin guardar el aviso (`PassthroughSubject`) y
-/// con referencia débil, como `SplitOpenRequest`: una ventana nueva no recibe avisos viejos.
 /// Fork: «Red» es una página de la propia ventana (ruta reservada `/.explorer-network`, como AirDrop):
 /// no tapa nada, se puede cambiar de pestaña, volver atrás, etc.
 enum NetworkPage {
     static let url = URL(filePath: "/.explorer-network", directoryHint: .isDirectory)
     static let symbol = "network"
     static func isPage(_ url: URL) -> Bool { url.isFileURL && url.path == "/.explorer-network" }
-}
-
-@MainActor
-final class NetworkBrowserRequest {
-    static let shared = NetworkBrowserRequest()
-    struct Request { weak var source: BrowserModel? }
-    let requests = PassthroughSubject<Request, Never>()
-    func open(from source: BrowserModel) { requests.send(Request(source: source)) }
-}
-
-extension View {
-    /// Fork: atiende «Red» de la barra lateral en esta ventana (una línea en `ContentView`).
-    func networkBrowserReceiver(primary: BrowserModel, secondary: BrowserModel) -> some View {
-        modifier(NetworkBrowserReceiver(primary: primary, secondary: secondary))
-    }
-}
-
-private struct NetworkBrowserReceiver: ViewModifier {
-    let primary: BrowserModel
-    let secondary: BrowserModel
-    @State private var shows = false
-
-    func body(content: Content) -> some View {
-        content
-            .onReceive(NetworkBrowserRequest.shared.requests) { request in
-                guard let source = request.source, source === primary || source === secondary else { return }
-                shows = true
-            }
-            .sheet(isPresented: $shows) {
-                NetworkBrowserView(browser: primary) { shows = false }
-            }
-    }
 }
 
 // MARK: Equipos de la red

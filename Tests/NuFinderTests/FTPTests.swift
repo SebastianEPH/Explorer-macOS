@@ -82,6 +82,19 @@ struct FTPTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 
+    // Encender el servidor sin configurar nada no deja entrar a nadie; el usuario antiguo sin contraseña, tampoco.
+    @Test func nobodyEntersUntilTheUserDecides() throws {
+        FTPSecrets.memory = [:]; defer { FTPSecrets.memory = nil }
+        #expect(FTPSettings.config(NetworkConfig.Share()).accounts.isEmpty && !NetworkConfig.Share().anonymous)
+        let old = try JSONDecoder().decode(NetworkConfig.Share.self, from: Data(#"{"user":"ana","readOnly":false}"#.utf8))
+        #expect(old.users.map(\.name) == ["ana"] && FTPSettings.config(old).accounts.isEmpty)
+        FTPSecrets.memory = ["server": "clave"]
+        #expect(FTPSettings.config(old).accounts.map(\.password) == ["clave"])
+        var mine = NetworkConfig.Share()
+        mine.users = [FTPUser(name: "invitado")] // añadido a propósito sin contraseña: entra
+        #expect(FTPSettings.config(mine).accounts.map(\.name) == ["invitado"])
+    }
+
     // Descargar dos veces no pisa lo que ya había, y no quedan restos.
     @Test func downloadsNeverOverwriteLocalFiles() async throws {
         let root = try folder("root"), local = try folder("local")

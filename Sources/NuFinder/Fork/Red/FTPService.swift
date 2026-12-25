@@ -5,6 +5,12 @@ import SwiftUI
 /// Fork: utilidades del FTP. La configuración vive en `~/.explorer/red.json` (`NetworkStore`).
 enum FTPSettings {
     static let serverPasswordAccount = "server"
+
+    /// El usuario de versiones anteriores tenía contraseña y se perdió al dejar el Llavero: hasta que se escriba
+    /// otra no entra (si no, entraría cualquiera). Los que añade la persona sí pueden ir sin contraseña.
+    static func needsPassword(_ user: FTPUser) -> Bool {
+        user.key == serverPasswordAccount && (FTPSecrets.password(for: user.key) ?? "").isEmpty
+    }
     static let defaultPort = 2121
 
     static func config(_ share: NetworkConfig.Share, password: String? = nil) -> FTPServer.Config {
@@ -12,7 +18,7 @@ enum FTPSettings {
         var config = FTPServer.Config(
             port: UInt16(clamping: max(0, share.port)), root: root,
             anonymous: share.anonymous, readOnly: share.readOnly, localOnly: share.localOnly)
-        config.accounts = share.users.filter { !$0.name.isEmpty }.map { user in
+        config.accounts = share.users.filter { !$0.name.isEmpty && !needsPassword($0) }.map { user in
             // Si el Llavero no deja leerla, NO es «sin contraseña»: se pone una imposible (nadie entra
             // hasta dar el permiso en Sistema → Permisos → Llavero).
             FTPSecrets.needsPermission = false

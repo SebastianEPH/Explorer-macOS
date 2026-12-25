@@ -18,6 +18,9 @@ cleanup() {
 trap cleanup EXIT
 trap "exit 1" INT TERM
 
+failed=0; total=0
+if [ $# = 0 ]; then python3 Scripts/check_translations.py || failed=1; fi
+
 echo "==> Compilando"
 if ! swift build --build-tests >"$LOGS/build" 2>&1; then
   sed 's/\x1b\[[0-9;]*m//g' "$LOGS/build" | grep -E "error:" | sort -u; exit 1
@@ -75,7 +78,6 @@ done
 wait
 SUITES=$(printf '%s\n' "${JOBS[@]%%=*}")
 
-failed=0; total=0
 for name in $SUITES; do
   log="$LOGS/$name.log"
   count=$(grep -oE "Test run with [0-9]+" "$log" | grep -oE "[0-9]+$" | tail -1)

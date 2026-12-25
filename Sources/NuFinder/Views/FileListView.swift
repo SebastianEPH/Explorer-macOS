@@ -270,7 +270,8 @@ struct FileListView: View {
             LazyVGrid(
                 columns: [GridItem(
                     .adaptive(minimum: browser.viewMode == .icons ? iconSize + 49 : 220),
-                    spacing: gridSpacing
+                    spacing: gridSpacing,
+                    alignment: .top // Fork: con un nombre de dos líneas, los demás iconos de la fila quedaban más abajo
                 )],
                 spacing: gridSpacing
             ) {
