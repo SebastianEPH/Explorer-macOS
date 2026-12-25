@@ -12,7 +12,7 @@ struct AirDropPageTests {
     }
 
     @Test func offByDefaultOnInMine() {
-        let d = UserDefaults(suiteName: "airdrop-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("airdrop"))!
         #expect(!AirDropPage.isOn(d))
         #expect(DefaultSettings.mine["sidebar.airDropInExplorer"] as? Bool == true)
     }

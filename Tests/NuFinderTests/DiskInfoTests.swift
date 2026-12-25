@@ -9,7 +9,7 @@ struct DiskInfoTests {
         #expect(DiskInfo.formatName("msdos", description: "MS-DOS (FAT32)") == "FAT32")
         #expect(DiskInfo.formatName("raro", description: nil) == "RARO")
         #expect(DefaultSettings.mine[DiskInfo.key] as? Bool == true)
-        #expect(!UserDefaults(suiteName: "DI-\(UUID())")!.bool(forKey: DiskInfo.key), "sin tocar = original")
+        #expect(!UserDefaults(suiteName: TestDefaults.name("DI"))!.bool(forKey: DiskInfo.key), "sin tocar = original")
     }
 
     // El disco de arranque: APFS, con capacidad, y no sale como «solo lectura» aunque el sistema vaya sellado.
@@ -27,7 +27,8 @@ extension SidebarClickSuites {
     @Suite(.serialized) @MainActor
     struct DiskInfoVolumeTests {
         // Completa: un disco exFAT conectado en solo lectura → formato y acceso correctos.
-        @Test func readOnlyExFATDisk() throws {
+        @Test func readOnlyExFATDisk() async throws {
+            let turn = try await TestDisk.turn(); defer { turn.release() }
             let name = "EXPLINFO", disk = URL(fileURLWithPath: "/Volumes/\(name)")
             let image = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).dmg")
             func run(_ path: String, _ arguments: [String]) {
@@ -40,8 +41,8 @@ extension SidebarClickSuites {
                 if MountedDisks.isMounted(disk) { run("/usr/sbin/diskutil", ["eject", disk.path]) }
                 try? FileManager.default.removeItem(at: image)
             }
-            run("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "ExFAT", "-volname", name, image.path])
-            run("/usr/bin/hdiutil", ["attach", "-quiet", "-readonly", image.path])
+            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "ExFAT", "-volname", name, image.path])
+            TestDisk.tool("/usr/bin/hdiutil", ["attach", "-quiet", "-readonly", image.path])
             let info = try #require(DiskInfo.load(disk))
             #expect(info.format == "exFAT" && info.isReadOnly && info.name == name)
         }

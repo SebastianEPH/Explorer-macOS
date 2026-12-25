@@ -6,7 +6,7 @@ import Testing
 struct CacheCleanupTests {
     // Flujo: el primer día empieza la cuenta; al mes borra una vez; y no repite hasta el mes siguiente.
     @Test func cleansOnceAMonth() {
-        let d = UserDefaults(suiteName: "Clean-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("Clean"))!
         var cleaned = 0
         let start = Date(timeIntervalSince1970: 1_800_000_000), day = 86_400.0
         func check(_ days: Double) -> Bool { CacheCleanup.check(d, now: start + days * day) { cleaned += 1 } }

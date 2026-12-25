@@ -76,7 +76,7 @@ struct WindowEdgeAndEjectTests {
 
     // Unitaria: los botones de vista de arriba se quitaron de raíz y sus claves se borran.
     @Test func topViewButtonsRemoved() {
-        let d = UserDefaults(suiteName: "VMB.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("VMB"))!
         d.set(true, forKey: "toolbar.viewButtons")
         d.set(false, forKey: "toolbar.viewButtons.showsCompact")
         RemovedFeatures.cleanDefaults(d)

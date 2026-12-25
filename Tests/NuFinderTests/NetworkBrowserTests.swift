@@ -57,7 +57,7 @@ extension SidebarClickSuites {
 
         // Sin tocar = la ventana del Finder (como antes); en mi configuración, dentro de Explorer.
         @Test func defaults() {
-            let d = UserDefaults(suiteName: "NB.\(UUID().uuidString)")!
+            let d = UserDefaults(suiteName: TestDefaults.name("NB"))!
             #expect(!NetworkBrowserSettings.isOn(d))
             #expect(DefaultSettings.mine[NetworkBrowserSettings.inExplorerKey] as? Bool == true)
         }

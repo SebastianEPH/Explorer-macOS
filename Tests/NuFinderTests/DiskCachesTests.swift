@@ -13,19 +13,20 @@ extension SidebarClickSuites { // en serie: monta un disco, y otras pruebas cuen
             #expect(index.take(under: disk).isEmpty)
             #expect(index.take(under: URL(fileURLWithPath: "/Volumes/USB 2")) == ["b"])
             #expect(DefaultSettings.mine[DiskCaches.key] as? Bool == true)
-            #expect(!UserDefaults(suiteName: "DC-\(UUID())")!.bool(forKey: DiskCaches.key), "sin tocar = original")
+            #expect(!UserDefaults(suiteName: TestDefaults.name("DC"))!.bool(forKey: DiskCaches.key), "sin tocar = original")
         }
 
         // Flujo: disco con una foto → icono, miniatura y carpeta en memoria → se retira → el aviso de macOS
         // trae el disco → no queda nada suyo, y lo del disco interno sigue.
         @Test func removingADiskFreesItsIcons() async throws {
+            let turn = try await TestDisk.turn(); defer { turn.release() }
             let name = "ExplorerCache", disk = URL(fileURLWithPath: "/Volumes/\(name)")
             let image = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).dmg")
             defer {
                 if MountedDisks.isMounted(disk) { run("/usr/sbin/diskutil", ["eject", disk.path]) }
                 try? FileManager.default.removeItem(at: image)
             }
-            run("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
+            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
             try #require(MountedDisks.isMounted(disk))
             let folder = disk.appendingPathComponent("carpeta", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

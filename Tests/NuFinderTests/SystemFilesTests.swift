@@ -4,13 +4,13 @@ import Testing
 
 struct SystemFilesTests {
     @Test func hidesMacOSFilesButNotYours() {
-        let p = SystemFiles.patterns(UserDefaults(suiteName: "sf-\(UUID())")!)
+        let p = SystemFiles.patterns(UserDefaults(suiteName: TestDefaults.name("sf"))!)
         for name in [".DS_Store", ".localized", "._foto.jpg"] { #expect(SystemFiles.matches(name, patterns: p), "\(name)") }
         for name in [".gitignore", ".env", "DS_Store.txt", "foto.jpg"] { #expect(!SystemFiles.matches(name, patterns: p), "\(name)") }
     }
 
     @Test func offShowsThemAsBefore() {
-        let d = UserDefaults(suiteName: "sf-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("sf"))!
         d.set(false, forKey: SystemFiles.key)
         #expect(!SystemFiles.isOn(d))
         #expect(DefaultSettings.mine[SystemFiles.key] as? Bool == true)

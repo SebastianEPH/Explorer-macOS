@@ -4,7 +4,7 @@ import Testing
 
 struct FolderDisplayNameTests {
     private func defaults(_ on: Bool) -> UserDefaults {
-        let d = UserDefaults(suiteName: "fdn-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("fdn"))!
         d.set(on, forKey: FolderDisplayName.key)
         return d
     }

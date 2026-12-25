@@ -58,11 +58,12 @@ extension SidebarClickSuites {
         // Flujo: se conecta un disco externo (imagen de disco) → sale en la barra lateral → clic → entra en él;
         // y el icono de expulsar de esa misma fila sigue expulsándolo.
         @Test func connectingAnExternalDiskAndClickingItEntersIt() async throws {
+            let turn = try await TestDisk.turn(); defer { turn.release() }
             let name = "ExplorerPrueba"
             let image = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).dmg")
-            let attach = Self.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
+            let attach = TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
             defer {
-                if FileManager.default.fileExists(atPath: "/Volumes/\(name)") { _ = Self.tool("/usr/sbin/diskutil", ["eject", "/Volumes/\(name)"]) }
+                if FileManager.default.fileExists(atPath: "/Volumes/\(name)") { _ = TestDisk.tool("/usr/sbin/diskutil", ["eject", "/Volumes/\(name)"]) }
                 try? FileManager.default.removeItem(at: image)
             }
             try #require(attach == 0 && FileManager.default.fileExists(atPath: "/Volumes/\(name)"), "no se pudo montar la imagen de disco")
@@ -84,17 +85,6 @@ extension SidebarClickSuites {
                     exit(FileManager.default.fileExists(atPath: "/Volumes/ExplorerPrueba") ? 1 : 0)
                 }.value
             }
-        }
-
-        private static func tool(_ path: String, _ arguments: [String]) -> Int32 {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: path)
-            process.arguments = arguments
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            guard (try? process.run()) != nil else { return -1 }
-            process.waitUntilExit()
-            return process.terminationStatus
         }
     }
 }

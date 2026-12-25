@@ -23,7 +23,7 @@ struct DefaultFileViewerTests {
         return url.resolvingSymlinksInPath().standardizedFileURL
     }
 
-    private func suite() -> UserDefaults { UserDefaults(suiteName: "FV.\(UUID().uuidString)")! }
+    private func suite() -> UserDefaults { UserDefaults(suiteName: TestDefaults.name("FV"))! }
 
     /// Ajustes en memoria y la ventana de destino de las pruebas; todo se restaura al acabar.
     private func with(store: DefaultFileViewer.Store, front: BrowserModel? = nil,

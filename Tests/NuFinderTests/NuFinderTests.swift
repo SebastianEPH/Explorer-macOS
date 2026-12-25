@@ -12,7 +12,7 @@ private final class ByteCounter: @unchecked Sendable {
 
 struct NuFinderTests {
     @Test @MainActor func favoriteOrderIncludesBuiltInsAndPersistsAfterRelaunch() throws {
-        let suite = "FreeloaderTests.\(UUID().uuidString)"
+        let suite = TestDefaults.name("FreeloaderTests")
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -42,7 +42,7 @@ struct NuFinderTests {
     }
 
     @Test @MainActor func favoriteOrderMigratesExistingFavoritesAndHandlesMoveBoundaries() throws {
-        let suite = "FreeloaderTests.\(UUID().uuidString)"
+        let suite = TestDefaults.name("FreeloaderTests")
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

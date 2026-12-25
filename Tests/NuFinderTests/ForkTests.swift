@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 struct ForkTests {
     @MainActor
     private func loadedBrowser(at root: URL) async throws -> BrowserModel {
-        let suite = "ForkTests.\(UUID().uuidString)"
+        let suite = TestDefaults.name("ForkTests")
         let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: UserDefaults(suiteName: suite)!)
         for _ in 0..<200 where browser.isLoading { try await Task.sleep(for: .milliseconds(20)) }
         #expect(!browser.isLoading)
@@ -219,7 +219,7 @@ struct ForkTests {
     }
 
     @Test func textPredictionIsTurnedOff() {
-        let defaults = UserDefaults(suiteName: "ForkTests.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: TestDefaults.name("ForkTests"))!
         TextPredictionSettings.apply(defaults)
         #expect(defaults.object(forKey: TextPredictionSettings.key) as? Bool == false)
     }
@@ -262,7 +262,7 @@ struct ForkTests {
     }
 
     @Test func menuBarHidesEmojiByDefault() {
-        let defaults = UserDefaults(suiteName: "ForkTests.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: TestDefaults.name("ForkTests"))!
         MenuBarSettings.applySystemItems(defaults)
         #expect(defaults.bool(forKey: "NSDisabledCharacterPaletteMenuItem"))
         defaults.set(false, forKey: MenuBarSettings.hidesEmojiKey)
@@ -276,7 +276,7 @@ struct ForkTests {
     }
 
     @Test func behaviorSettingsDefaultToOriginal() {
-        let defaults = UserDefaults(suiteName: "ForkTests.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: TestDefaults.name("ForkTests"))!
         #expect(BehaviorSettings.restoresTabs(defaults))
         #expect(BehaviorSettings.startURL(defaults) == nil)
         defaults.set("downloads", forKey: BehaviorSettings.startFolderKey)
@@ -285,7 +285,7 @@ struct ForkTests {
     }
 
     @Test @MainActor func splitPaneIsPerWindow() throws {
-        let suite = "ForkTests.split.\(UUID().uuidString)"
+        let suite = TestDefaults.name("ForkTests.split")
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let panes = WindowSplitPanes(defaults: defaults)
@@ -301,7 +301,7 @@ struct ForkTests {
     }
 
     @Test func removedWorkspacesDataIsCleaned() throws {
-        let suite = "ForkTests.ws.\(UUID().uuidString)"
+        let suite = TestDefaults.name("ForkTests.ws")
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("x", forKey: "launchWorkspaceID")
@@ -316,7 +316,7 @@ struct ForkTests {
     // MARK: valores por defecto propios
 
     @Test func myDefaultsApplyOnlyWhenNothingSaved() throws {
-        let d = try #require(UserDefaults(suiteName: "ForkTests.defaults.\(UUID().uuidString)"))
+        let d = try #require(UserDefaults(suiteName: TestDefaults.name("ForkTests.defaults")))
         let reg = UserDefaults.registrationDomain
         let savedReg = UserDefaults.standard.volatileDomain(forName: reg)
         defer { UserDefaults.standard.setVolatileDomain(savedReg, forName: reg) }
@@ -332,7 +332,7 @@ struct ForkTests {
     /// Flujo: cambio un ajuste → se escribe el archivo → al «reiniciar» (dominio vacío,
     /// como si macOS no hubiera cargado mis ajustes) arranca con lo último que dejé.
     @Test func lastChangesBecomeDefaultsAfterRestart() throws {
-        let suite = "ForkTests.snap.\(UUID().uuidString)"
+        let suite = TestDefaults.name("ForkTests.snap")
         let d = try #require(UserDefaults(suiteName: suite))
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).plist")
         let reg = UserDefaults.registrationDomain
@@ -351,7 +351,7 @@ struct ForkTests {
 
     /// «Finder abre Explorer» se quitó de raíz: su ajuste guardado se borra al arrancar.
     @Test func finderRedirectSettingIsRemoved() throws {
-        let d = try #require(UserDefaults(suiteName: "ForkTests.finder.\(UUID().uuidString)"))
+        let d = try #require(UserDefaults(suiteName: TestDefaults.name("ForkTests.finder")))
         d.set(true, forKey: "finderRedirect.enabled")
         RemovedFeatures.cleanDefaults(d)
         #expect(d.object(forKey: "finderRedirect.enabled") == nil)
@@ -377,7 +377,7 @@ struct ForkTests {
     }
 
     @Test func cloudMenuOptionsOnlyForMatchingState() throws {
-        let d = try #require(UserDefaults(suiteName: "ForkTests.cloud.\(UUID().uuidString)"))
+        let d = try #require(UserDefaults(suiteName: TestDefaults.name("ForkTests.cloud")))
         let saved = CloudStatus.provider
         defer { CloudStatus.provider = saved }
         let url = URL(fileURLWithPath: "/tmp/x.docx")
@@ -405,7 +405,7 @@ struct ForkTests {
 
     /// «Abrir carpetas en una pestaña nueva» se quitó: se borra lo guardado y no viene por defecto.
     @Test func foldersInNewTabSettingIsRemoved() throws {
-        let d = try #require(UserDefaults(suiteName: "ForkTests.newtab.\(UUID().uuidString)"))
+        let d = try #require(UserDefaults(suiteName: TestDefaults.name("ForkTests.newtab")))
         d.set(true, forKey: "open.foldersInNewTab")
         RemovedFeatures.cleanDefaults(d)
         #expect(d.object(forKey: "open.foldersInNewTab") == nil)

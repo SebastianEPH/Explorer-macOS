@@ -15,7 +15,7 @@ struct MissingFolderTests {
     }
 
     private func settings(_ style: String) -> UserDefaults {
-        let d = UserDefaults(suiteName: "Missing.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("Missing"))!
         d.set(style, forKey: MissingFolders.key)
         return d
     }
@@ -87,7 +87,7 @@ struct MissingFolderTests {
     }
 
     @Test func helpers() throws {
-        #expect(MissingFolders.style(UserDefaults(suiteName: "Missing.\(UUID().uuidString)")!) == .original)
+        #expect(MissingFolders.style(UserDefaults(suiteName: TestDefaults.name("Missing"))!) == .original)
         #expect(DefaultSettings.mine[MissingFolders.key] as? String == "message")
         #expect(MissingFolders.missingDisk(URL(fileURLWithPath: "/Volumes/USB/fotos"), isMounted: { _ in false }) == "USB")
         #expect(MissingFolders.missingDisk(URL(fileURLWithPath: "/Volumes/USB/fotos"), isMounted: { _ in true }) == nil)

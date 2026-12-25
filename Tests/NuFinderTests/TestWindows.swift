@@ -74,3 +74,11 @@ enum SidebarClicker {
         return (window, browser)
     }
 }
+
+/// Ajustes de usar y tirar para una prueba, guardados en la carpeta temporal. Con un nombre normal
+/// (`UserDefaults(suiteName: "X.\(UUID())")`) cada prueba dejaba un archivo en ~/Library/Preferences.
+enum TestDefaults {
+    static func name(_ prefix: String) -> String {
+        NSTemporaryDirectory() + "explorer-ajustes/\(prefix)-\(UUID().uuidString)"
+    }
+}

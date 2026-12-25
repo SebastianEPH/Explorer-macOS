@@ -21,7 +21,7 @@ struct TrashDeleteTests {
         #expect(TrashDelete.isInsideTrash(root.appendingPathComponent("carpeta/b.txt"), roots: [root]))
         #expect(!TrashDelete.isInsideTrash(root, roots: [root]), "la Papelera misma no")
         #expect(!TrashDelete.isInsideTrash(URL(fileURLWithPath: "/tmp/otra.txt"), roots: [root]))
-        #expect(!UserDefaults(suiteName: "TD.\(UUID().uuidString)")!.bool(forKey: TrashDelete.key))
+        #expect(!UserDefaults(suiteName: TestDefaults.name("TD"))!.bool(forKey: TrashDelete.key))
         #expect(DefaultSettings.mine[TrashDelete.key] as? Bool == true)
     }
 
@@ -41,7 +41,7 @@ struct TrashDeleteTests {
         TrashDelete.trashRoots = { [root] }
         var asked = 0
         UserDefaults.standard.set(true, forKey: TrashDelete.key)
-        let defaults = UserDefaults(suiteName: "TD.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: TestDefaults.name("TD"))!
         let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: defaults)
 
         // Cancelar: no se borra nada.
@@ -67,7 +67,7 @@ struct TrashDeleteTests {
         let oldRoots = TrashDelete.trashRoots
         defer { TrashDelete.trashRoots = oldRoots }
         TrashDelete.trashRoots = { [root.appendingPathComponent("NoEs")] }
-        let defaults = UserDefaults(suiteName: "TD.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: TestDefaults.name("TD"))!
         let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: defaults)
         #expect(!TrashDelete.handle([root.appendingPathComponent("x.txt")], model: browser))
     }
@@ -79,7 +79,7 @@ struct TrashDeleteTests {
         #expect(TrashBar.isTrashFolder(root, roots: [root]))
         #expect(!TrashBar.isTrashFolder(root.appendingPathComponent("sub"), roots: [root]))
         #expect(!TrashBar.isTrashFolder(URL(fileURLWithPath: "/tmp"), roots: [root]))
-        #expect(!UserDefaults(suiteName: "TB.\(UUID().uuidString)")!.bool(forKey: TrashBar.key))
+        #expect(!UserDefaults(suiteName: TestDefaults.name("TB"))!.bool(forKey: TrashBar.key))
         #expect(DefaultSettings.mine[TrashBar.key] as? Bool == true)
     }
 

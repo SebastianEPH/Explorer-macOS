@@ -20,7 +20,7 @@ struct FolderSizeSortTests {
     private let fake: [String: Int64] = ["chica": 100, "mediana": 5_000, "grande": 900_000]
 
     private func browser(at root: URL, on: Bool = true) async throws -> BrowserModel {
-        let d = UserDefaults(suiteName: "SizeSort.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("SizeSort"))!
         d.set(on, forKey: FolderSizeSort.key)
         FolderSizeSort.defaults = d
         let b = BrowserModel(initialURL: root, restoresSession: false, defaults: d)
@@ -31,7 +31,7 @@ struct FolderSizeSortTests {
     private func folders(_ b: BrowserModel) -> [String] { b.items.filter(\.isDirectory).map(\.name) }
 
     @Test func defaults() {
-        #expect(UserDefaults(suiteName: "SizeSort.\(UUID().uuidString)")!.object(forKey: FolderSizeSort.key) == nil)
+        #expect(UserDefaults(suiteName: TestDefaults.name("SizeSort"))!.object(forKey: FolderSizeSort.key) == nil)
         #expect(DefaultSettings.mine[FolderSizeSort.key] as? Bool == true)
     }
 

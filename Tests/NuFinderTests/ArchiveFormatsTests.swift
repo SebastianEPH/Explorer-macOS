@@ -70,7 +70,7 @@ struct ArchiveFormatsTests {
         #expect(ArchiveFormats.isUnsafeEntry("../fuera.txt"))
         #expect(ArchiveFormats.isUnsafeEntry("a/../../fuera.txt"))
         #expect(ArchiveFormats.isUnsafeEntry("a\\..\\fuera.txt"))
-        #expect(!UserDefaults(suiteName: "AF.\(UUID().uuidString)")!.bool(forKey: ArchiveFormats.key))
+        #expect(!UserDefaults(suiteName: TestDefaults.name("AF"))!.bool(forKey: ArchiveFormats.key))
         #expect(DefaultSettings.mine[ArchiveFormats.key] as? Bool == true)
         await Self.withSetting(false) {
             #expect(!ArchiveService.isArchive(URL(fileURLWithPath: "/x/a.rar")), "apagado = original")
@@ -145,7 +145,7 @@ struct ArchiveFormatsTests {
         try Self.writeZip([("/", ""), ("Proyector/", ""), ("Proyector/a.txt", "a")],
                           to: dir.appendingPathComponent("CONTROL DE PROYECTORES.zip"))
         let browser = BrowserModel(initialURL: dir, restoresSession: false,
-                                   defaults: UserDefaults(suiteName: "AF.\(UUID().uuidString)")!)
+                                   defaults: UserDefaults(suiteName: TestDefaults.name("AF"))!)
         for _ in 0..<40 where browser.items.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         let zip = try #require(browser.items.first { $0.name.hasSuffix(".zip") }).url
         browser.selection = [zip]

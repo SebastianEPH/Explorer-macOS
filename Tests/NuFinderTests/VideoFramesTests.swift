@@ -8,7 +8,7 @@ struct VideoFramesTests {
         #expect(VideoFrames.attempts(percent: 10) == [0.1, 0.25, 0.4])
         #expect(VideoFrames.attempts(percent: 90).allSatisfy { $0 <= 0.95 })
         #expect(DefaultSettings.mine[VideoFrames.modeKey] as? String == "percent")
-        #expect(UserDefaults(suiteName: "VF-\(UUID())")!.string(forKey: VideoFrames.modeKey) == nil, "sin tocar = como macOS")
+        #expect(UserDefaults(suiteName: TestDefaults.name("VF"))!.string(forKey: VideoFrames.modeKey) == nil, "sin tocar = como macOS")
     }
 
     /// Vídeo de 20 s negro los primeros 4 s (como una intro): al 10 % (2 s) sale negro → se salta y

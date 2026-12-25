@@ -179,7 +179,7 @@ final class SMBServerController: ObservableObject {
     func start() {
         guard observer == nil else { return }
         observer = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { Task { await SMBServerController.shared.refresh() } }
+            Task { @MainActor in await SMBServerController.shared.refresh() } // con assumeIsolated el Swift de GitHub no compila
         }
         Task { await refresh() }
     }

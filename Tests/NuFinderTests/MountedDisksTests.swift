@@ -36,6 +36,7 @@ extension SidebarClickSuites {
         // Flujo: disco conectado con un archivo en uso → dice quién lo usa; al soltarlo se expulsa
         // y desaparece de la lista.
         @Test func ejectSaysWhoIsUsingTheDiskAndThenWorks() async throws {
+            let turn = try await TestDisk.turn(); defer { turn.release() }
             let name = "ExplorerFantasma"
             let volume = URL(fileURLWithPath: "/Volumes/\(name)")
             let image = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).dmg")
@@ -43,7 +44,7 @@ extension SidebarClickSuites {
                 if MountedDisks.isMounted(volume) { _ = try? run("/usr/sbin/diskutil", ["eject", volume.path]).waitUntilExit() }
                 try? FileManager.default.removeItem(at: image)
             }
-            try run("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"]).waitUntilExit()
+            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
             let shown = try #require(HomeVolume.mounted().first { $0.url.path == volume.path })
             #expect(shown.name == name && shown.canEject)
 

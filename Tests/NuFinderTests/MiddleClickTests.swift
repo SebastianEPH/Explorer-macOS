@@ -54,7 +54,7 @@ struct MiddleClickTests {
 
     // Por defecto apagado (= original); en mi configuración, encendido y «pestaña nueva».
     @Test func defaults() {
-        let d = UserDefaults(suiteName: "MC.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("MC"))!
         #expect(!d.bool(forKey: MiddleClick.closesTabKey))
         #expect(MiddleClickFolderAction(rawValue: d.string(forKey: MiddleClick.folderKey) ?? "") == nil)
         #expect(DefaultSettings.mine[MiddleClick.closesTabKey] as? Bool == true)
@@ -100,7 +100,7 @@ struct MiddleClickTests {
     @Test func middleClickClosesTab() async throws {
         try await withSettings(closesTab: true, folder: nil) {
             let a = try folder("A"), b = try folder("B")
-            let browser = BrowserModel(initialURL: a, restoresSession: false, defaults: UserDefaults(suiteName: "MC.\(UUID().uuidString)")!)
+            let browser = BrowserModel(initialURL: a, restoresSession: false, defaults: UserDefaults(suiteName: TestDefaults.name("MC"))!)
             browser.newTab(at: b)
             #expect(browser.tabs.count == 2)
             let window = try await tabBarWindow(browser)
@@ -123,7 +123,7 @@ struct MiddleClickTests {
     // Flujo: apagado → la rueda sobre una pestaña no hace nada (original). Fijada → tampoco se cierra.
     @Test func middleClickOffOrPinnedKeepsTab() async throws {
         let a = try folder("A"), b = try folder("B")
-        let browser = BrowserModel(initialURL: a, restoresSession: false, defaults: UserDefaults(suiteName: "MC.\(UUID().uuidString)")!)
+        let browser = BrowserModel(initialURL: a, restoresSession: false, defaults: UserDefaults(suiteName: TestDefaults.name("MC"))!)
         browser.newTab(at: b)
         let second = try #require(browser.tabs.last?.id)
         try await withSettings(closesTab: false, folder: nil) {
@@ -180,7 +180,7 @@ struct MiddleClickTests {
     // «Nada» → no pasa nada (original).
     @Test func middleClickFolderNewTabOrNothing() async throws {
         let root = try folder("Pestaña", subfolders: ["Sub"])
-        let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: UserDefaults(suiteName: "MC.\(UUID().uuidString)")!)
+        let browser = BrowserModel(initialURL: root, restoresSession: false, defaults: UserDefaults(suiteName: TestDefaults.name("MC"))!)
         let sub = FileItem.load(root.appendingPathComponent("Sub", isDirectory: true))
         let item = try #require(sub)
         try await withSettings(closesTab: nil, folder: MiddleClickFolderAction.none) {
@@ -202,7 +202,7 @@ struct MiddleClickTests {
     // de otra ventana, nada.
     @Test func splitRequestGoesToOtherPane() async throws {
         let a = try folder("SA"), b = try folder("SB"), target = try folder("ST")
-        let d = { UserDefaults(suiteName: "MC.\(UUID().uuidString)")! }
+        let d = { UserDefaults(suiteName: TestDefaults.name("MC"))! }
         let primary = BrowserModel(initialURL: a, restoresSession: false, defaults: d())
         let secondary = BrowserModel(initialURL: b, restoresSession: false, defaults: d())
         let other = BrowserModel(initialURL: b, restoresSession: false, defaults: d())
@@ -244,7 +244,7 @@ struct MiddleClickTests {
     // y si el modelo de origen ya no existe no se aplica a nadie.
     @Test func splitRequestIsNotReplayed() async throws {
         let a = try folder("RA"), target = try folder("RT")
-        let d = { UserDefaults(suiteName: "MC.\(UUID().uuidString)")! }
+        let d = { UserDefaults(suiteName: TestDefaults.name("MC"))! }
         let panes = WindowSplitPanes(defaults: d())
         var source: BrowserModel? = BrowserModel(initialURL: a, restoresSession: false, defaults: d())
         SplitOpenRequest.shared.open(target, from: source!)
@@ -264,7 +264,7 @@ struct MiddleClickTests {
 
     // Unitaria: apagado por defecto (original); encendido en mi configuración. Cuenta para el ancho de la barra.
     @Test func newWindowButtonDefaults() {
-        let d = UserDefaults(suiteName: "MC.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("MC"))!
         #expect(!d.bool(forKey: NewWindowButton.key))
         #expect(DefaultSettings.mine[NewWindowButton.key] as? Bool == true)
     }
@@ -273,7 +273,7 @@ struct MiddleClickTests {
     @Test func newWindowButtonFollowsSetting() async throws {
         let old = UserDefaults.standard.object(forKey: NewWindowButton.key)
         defer { UserDefaults.standard.set(old, forKey: NewWindowButton.key) }
-        let browser = BrowserModel(initialURL: try folder("NW"), restoresSession: false, defaults: UserDefaults(suiteName: "MC.\(UUID().uuidString)")!)
+        let browser = BrowserModel(initialURL: try folder("NW"), restoresSession: false, defaults: UserDefaults(suiteName: TestDefaults.name("MC"))!)
         UserDefaults.standard.set(false, forKey: NewWindowButton.key)
         let off = NSHostingView(rootView: NewWindowToolbarButton(browser: browser))
         UserDefaults.standard.set(true, forKey: NewWindowButton.key)

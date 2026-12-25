@@ -31,6 +31,6 @@ struct LiveDeleteTests {
         let o = CenteredAlerts.origin(for: NSSize(width: 200, height: 100), in: NSRect(x: 0, y: 0, width: 1000, height: 800))
         #expect(o == NSPoint(x: 400, y: 350))
         #expect(DefaultSettings.mine[CenteredAlerts.key] as? Bool == true)
-        #expect(!CenteredAlerts.isOn(UserDefaults(suiteName: "ca-\(UUID())")!), "apagado = original")
+        #expect(!CenteredAlerts.isOn(UserDefaults(suiteName: TestDefaults.name("ca"))!), "apagado = original")
     }
 }

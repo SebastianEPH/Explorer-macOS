@@ -33,8 +33,9 @@ jobs:
       - name: Versión de Xcode
         run: xcodebuild -version && swift --version
 
-      - name: Pruebas (Swift Package Manager)
-        run: swift test
+      # Cada suite en su proceso: todas juntas en «swift test» se quitan el foco y se cambian los ajustes.
+      - name: Pruebas
+        run: Scripts/test.sh
 
       # El proyecto de Xcode se genera desde Sources/, así incluye los archivos
       # nuevos del fork sin tocar el .xcodeproj del autor original.

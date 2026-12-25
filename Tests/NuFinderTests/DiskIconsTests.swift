@@ -3,7 +3,7 @@ import Testing
 @testable import NuFinder
 
 struct DiskIconsTests {
-    private func defaults() -> UserDefaults { UserDefaults(suiteName: "DiskIcons-\(UUID())")! }
+    private func defaults() -> UserDefaults { UserDefaults(suiteName: TestDefaults.name("DiskIcons"))! }
 
     @Test func originalUntilChanged() {
         let d = defaults()

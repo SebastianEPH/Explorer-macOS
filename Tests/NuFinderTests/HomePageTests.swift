@@ -6,7 +6,7 @@ import Testing
 /// Página «Este Mac»: favoritos y discos, en pestañas y ventanas nuevas.
 @Suite(.serialized) @MainActor
 struct HomePageTests {
-    private func suite() -> UserDefaults { UserDefaults(suiteName: "Home.\(UUID().uuidString)")! }
+    private func suite() -> UserDefaults { UserDefaults(suiteName: TestDefaults.name("Home"))! }
 
     private func folder(files: [String] = []) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Home-\(UUID().uuidString)", isDirectory: true)
@@ -135,7 +135,7 @@ struct HomePageCleanupTests {
         #expect(DefaultSettings.mine[PageTopBar.key] as? Bool == true)
         #expect(DefaultSettings.mine["home.showsFrequent"] as? Bool == false)
         #expect(DefaultSettings.mine["home.showsRecent"] as? Bool == false)
-        let d = UserDefaults(suiteName: "ptb-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("ptb"))!
         #expect(PageTopBar.showsOnPages(d), "apagado = la barra se ve (original)")
     }
 }

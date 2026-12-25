@@ -7,7 +7,7 @@ import Testing
 @Suite(.serialized) @MainActor
 struct FolderViewConsistencyTests {
     private func defaults(on: Bool) -> UserDefaults {
-        let d = UserDefaults(suiteName: "FolderView.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("FolderView"))!
         d.set(on, forKey: FolderViewConsistency.key)
         return d
     }
@@ -27,7 +27,7 @@ struct FolderViewConsistencyTests {
     }
 
     @Test func offByDefault() {
-        let d = UserDefaults(suiteName: "FolderView.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("FolderView"))!
         #expect(!FolderViewConsistency.isOn(d), "apagado = comportamiento original")
         #expect(DefaultSettings.mine[FolderViewConsistency.key] as? Bool == true, "en mi Mac viene encendido")
     }

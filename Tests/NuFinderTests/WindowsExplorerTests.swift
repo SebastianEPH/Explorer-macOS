@@ -9,7 +9,7 @@ import Testing
 /// paralelo y un ajuste global cambiaría lo que ven las demás).
 @MainActor
 struct WindowsExplorerTests {
-    private func suite() -> UserDefaults { UserDefaults(suiteName: "Win.\(UUID().uuidString)")! }
+    private func suite() -> UserDefaults { UserDefaults(suiteName: TestDefaults.name("Win"))! }
     private func item(_ name: String, dir: Bool = false, size: Int64 = 10, modified: Date? = Date()) -> FileItem {
         FileItem(url: URL(fileURLWithPath: "/tmp/w/\(name)"), name: name, isDirectory: dir, isSymbolicLink: false,
                  size: size, modified: modified, created: nil, kind: dir ? "Folder" : "File")
@@ -358,13 +358,13 @@ struct WindowsExplorerWindowTests {
             try await Task { @MainActor in
                 let (_, browser, root) = try await WinChild.window([WindowsExplorer.newItemsInlineKey: true], files: [])
                 browser.showsNewFolderPrompt = true
-                try await Task.sleep(for: .milliseconds(400))
                 let name = String(localized: "New folder")
+                for _ in 0..<60 where browser.renameTarget?.lastPathComponent != name { try await Task.sleep(for: .milliseconds(50)) }
                 guard !browser.showsNewFolderPrompt, FileManager.default.fileExists(atPath: root.appendingPathComponent(name).path),
                       browser.renameTarget?.lastPathComponent == name else { exit(1) }
                 browser.renameTarget = nil
                 browser.showsNewFolderPrompt = true
-                try await Task.sleep(for: .milliseconds(300))
+                for _ in 0..<60 where !FileManager.default.fileExists(atPath: root.appendingPathComponent("\(name) (2)").path) { try await Task.sleep(for: .milliseconds(50)) }
                 exit(FileManager.default.fileExists(atPath: root.appendingPathComponent("\(name) (2)").path) ? 0 : 1)
             }.value
         }
@@ -544,7 +544,7 @@ struct AppFoldersAsIconsTests {
     }
 
     @Test func oldSavedListViewIsForgottenOnce() {
-        let d = UserDefaults(suiteName: "apps-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("apps"))!
         d.set(Data([1]), forKey: "folderViewPreference./Applications")
         WindowsFolderViews.migrateAppFolders(d)
         #expect(d.object(forKey: "folderViewPreference./Applications") == nil)

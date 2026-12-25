@@ -55,7 +55,7 @@ struct FileContentTypeTests {
         #expect(id([0xCA, 0xFE, 0xBA, 0xBE, 0, 0, 0, 0x41]) != .program, "clase de Java")
         #expect(id([1, 0, 2, 0, 0xFF]) == .unknown)
         #expect(FileContentType.kindName(.jpeg).first?.isUppercase == true)
-        #expect(!UserDefaults(suiteName: "FC.\(UUID().uuidString)")!.bool(forKey: FileContentType.key))
+        #expect(!UserDefaults(suiteName: TestDefaults.name("FC"))!.bool(forKey: FileContentType.key))
         #expect(DefaultSettings.mine[FileContentType.key] as? Bool == true)
     }
 

@@ -2,16 +2,31 @@
 # Compila, prueba, firma e instala Explorer en este Mac (sin GitHub).
 # Uso: sh Scripts/install_local.sh            (sin pruebas, rápido)
 #      sh Scripts/install_local.sh --tests    (con todas las pruebas antes)
+#      sh Scripts/install_local.sh --sin-certificado   (sin «Explorer Firma»: macOS olvida los permisos)
 set -e
 cd "$(dirname "$0")/.."
 
-if [ "$1" = "--tests" ]; then
+TESTS=0; SIGN="Explorer Firma"
+for option in "$@"; do
+  case "$option" in
+    --tests) TESTS=1 ;;
+    --sin-certificado) SIGN="-" ;;
+    *) echo "No conozco la opción «${option}»"; exit 1 ;;
+  esac
+done
+
+# Antes de compilar: sin el certificado, codesign fallaba al final y se quedaba instalada la versión vieja.
+if [ "$SIGN" != "-" ] && ! security find-identity -p codesigning | grep -q "\"$SIGN\""; then
+  echo "No se instala nada: el certificado «${SIGN}» no está en el llavero de este Mac."
+  echo "  · Para recuperarlo, abre tu copia (.p12) con Acceso a Llaveros y repite."
+  echo "  · Para instalar sin él: sh Scripts/install_local.sh --sin-certificado"
+  echo "    (macOS lo tomará por otra app: habrá que volver a dar los permisos en Ajustes → Sistema → Permisos)"
+  exit 3
+fi
+
+if [ "$TESTS" = 1 ]; then
   echo "==> Pruebas"
-  log=$(mktemp)
-  if swift test >"$log" 2>&1; then status=0; else status=1; fi
-  grep -E "error:|✘|Test run with" "$log"
-  rm -f "$log"
-  [ "$status" = 0 ] || { echo "Las pruebas fallaron"; exit 1; }
+  Scripts/test.sh || { echo "Las pruebas fallaron"; exit 1; }
 fi
 
 echo "==> Compilando"
@@ -29,8 +44,8 @@ VERSION=$(sh Scripts/version.sh) # feat: sube Y, fix:/remove: suben Z
 /usr/libexec/PlistBuddy -c "Set :FLBuildNumber 9999" "$PLIST" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Add :FLBuildNumber string 9999" "$PLIST"
 
-echo "==> Firmando con «Explorer Firma» (conserva los permisos de macOS)"
-codesign --force --deep --sign "Explorer Firma" "$APP"
+if [ "$SIGN" = "-" ]; then echo "==> Firmando sin certificado (macOS olvidará los permisos)"; else echo "==> Firmando con «${SIGN}» (conserva los permisos de macOS)"; fi
+codesign --force --deep --sign "$SIGN" "$APP"
 codesign --verify --deep --strict "$APP"
 
 echo "==> Instalando Explorer $VERSION"

@@ -13,7 +13,7 @@ struct TabDetachTests {
     }
 
     @Test func offByDefault() {
-        #expect(UserDefaults(suiteName: "TabDetachDefaults-\(UUID())")!.bool(forKey: TabDetach.enabledKey) == false)
+        #expect(UserDefaults(suiteName: TestDefaults.name("TabDetachDefaults"))!.bool(forKey: TabDetach.enabledKey) == false)
         #expect(DefaultSettings.mine[TabDetach.enabledKey] as? Bool == true)
     }
 
@@ -63,7 +63,7 @@ struct ToolbarGapTests {
 
 struct PageToolbarTests {
     @Test func folderButtonsHiddenOnlyOnPages() {
-        let d = UserDefaults(suiteName: "PT-\(UUID())")!
+        let d = UserDefaults(suiteName: TestDefaults.name("PT"))!
         #expect(!PageToolbar.hidesFolderButtons(at: HomePage.url, defaults: d), "sin tocar = original")
         d.set(true, forKey: PageToolbar.key)
         #expect(PageToolbar.hidesFolderButtons(at: HomePage.url, defaults: d))
