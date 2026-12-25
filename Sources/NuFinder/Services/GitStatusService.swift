@@ -28,9 +28,7 @@ final class GitStatusService: ObservableObject {
     func refresh(for folder: URL) {
         refreshTask?.cancel()
         refreshTask = Task {
-            let result = await Task.detached(priority: .utility) {
-                Self.loadStatuses(in: folder)
-            }.value
+            let result = await BackgroundWork.run(qos: .utility) { Self.loadStatuses(in: folder) } // Fork: sin ocupar hilos de Swift
             guard !Task.isCancelled else { return }
             repositoryRoot = result.root
             states = result.states
@@ -82,12 +80,12 @@ final class GitStatusService: ObservableObject {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         process.arguments = arguments
         process.standardOutput = output
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
+        let errors = Pipe()
+        process.standardError = errors
+        let data = try ProcessOutput.run(process, output: output, errors: errors).output // Fork: en repositorios grandes se quedaba colgado
         guard process.terminationStatus == 0 else {
             throw CocoaError(.fileReadUnknown)
         }
-        return String(data: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return String(data: data, encoding: .utf8) ?? ""
     }
 }

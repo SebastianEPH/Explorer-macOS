@@ -12,6 +12,7 @@ struct FileTransferResult: Sendable {
     let source: URL
     let destination: URL
     let wasMove: Bool
+    var replaced = false // Fork: en el destino ya había algo con ese nombre (SafeUndo no lo deshace)
 }
 
 struct FileOperation: Identifiable, Sendable, Codable {
@@ -153,6 +154,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     policy: policy
                 )
                 guard let target = resolution else { continue }
+                let replaced = FileManager.default.fileExists(atPath: target.path) // Fork: SafeUndo
                 let bytes = await Task.detached { QuickTransfer.totalBytes(of: [source], destination: destination, move: move) { control.wasCancelled } }.value // Fork
                 let shouldMove = move
                 let manager = self
@@ -176,15 +178,15 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     }.value
                     OperationJournal.shared.complete(journalID)
                 } catch {
-                    if FileManager.default.fileExists(atPath: source.path), !QuickTransfer.keepsTarget(error) { // Fork: cancelar no revierte; una fusión no borra el destino
-                        try? FileManager.default.removeItem(at: target)
-                    }
+                    // Fork: aquí no se borra el destino: `ChunkedFileCopier` ya quita lo suyo, y lo que haya con ese nombre
+                    // puede ser de otra operación o estar ya fuera del origen.
                     OperationJournal.shared.complete(journalID)
                     throw error
                 }
-                results.append(FileTransferResult(source: source, destination: target, wasMove: move))
+                results.append(FileTransferResult(source: source, destination: target, wasMove: move, replaced: replaced))
                 update(id) { operation in
-                    operation.completedBytes = min(operation.totalBytes, max(operation.completedBytes, bytes))
+                    let done = max(operation.completedBytes, bytes)
+                    operation.completedBytes = operation.totalBytes > 0 ? min(operation.totalBytes, done) : done // Fork: el total puede no estar contado aún
                 }
             }
             update(id) {
@@ -313,7 +315,6 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
     }
 
     nonisolated static func validate(source: URL, destination: URL, move: Bool) throws {
-        guard move else { return }
         let sourcePath = source.standardizedFileURL.path
         let destinationPath = destination.standardizedFileURL.path
         var isDirectory: ObjCBool = false
@@ -321,7 +322,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
               isDirectory.boolValue else { return }
         if destinationPath == sourcePath || destinationPath.hasPrefix(sourcePath + "/") {
             throw CocoaError(.fileWriteInvalidFileName, userInfo: [
-                NSLocalizedDescriptionKey: String(localized: "A folder can’t be moved into itself or one of its subfolders.")
+                NSLocalizedDescriptionKey: move ? String(localized: "A folder can’t be moved into itself or one of its subfolders.") : String(localized: "A folder can’t be copied into itself or one of its subfolders.") // Fork: copiar tampoco
             ])
         }
     }
@@ -348,7 +349,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
             if let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true {
                 total += Int64(values.fileSize ?? 0)
             } else if let enumerator = FileManager.default.enumerator(
-                at: url, includingPropertiesForKeys: keys, options: [.skipsPackageDescendants]
+                at: url, includingPropertiesForKeys: keys, options: [] // Fork: también lo de dentro de .app y fototecas
             ) {
                 for case let child as URL in enumerator {
                     if let values = try? child.resourceValues(forKeys: Set(keys)), values.isRegularFile == true {

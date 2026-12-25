@@ -50,9 +50,9 @@ final class FolderSizeQueue: @unchecked Sendable {
 
     /// Fork: cancela todo lo que esté dentro de `root` (p. ej. antes de expulsar un disco).
     func cancelAll(under root: URL) {
-        let prefix = root.standardizedFileURL.path
+        let root = root.standardizedFileURL
         lock.withLock {
-            for (url, operation) in operations where url.standardizedFileURL.path.hasPrefix(prefix) {
+            for (url, operation) in operations where DiskCaches.contains(url.standardizedFileURL.path, in: root) { // «USB» no es «USB2»
                 operation.cancel()
                 operations[url] = nil
             }
@@ -67,7 +67,7 @@ final class FolderSizeQueue: @unchecked Sendable {
     static func totalBytes(of url: URL, isCancelled: () -> Bool) -> Int64? {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
         guard let enumerator = FileManager.default.enumerator(
-            at: url, includingPropertiesForKeys: Array(keys), options: [.skipsPackageDescendants]
+            at: url, includingPropertiesForKeys: Array(keys), options: [] // también lo de dentro de .app y fototecas
         ) else { return 0 }
         var total: Int64 = 0
         var count = 0

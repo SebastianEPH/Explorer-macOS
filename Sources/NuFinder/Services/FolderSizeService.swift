@@ -40,9 +40,9 @@ final class FolderSizeService: ObservableObject {
 
     /// Fork: deja de calcular todo lo que hay dentro de `root` (antes de expulsar un disco).
     func cancelAll(under root: URL) {
-        let prefix = root.standardizedFileURL.path
+        let root = root.standardizedFileURL
         FolderSizeQueue.shared.cancelAll(under: root)
-        calculating = calculating.filter { !$0.standardizedFileURL.path.hasPrefix(prefix) }
+        calculating = calculating.filter { !DiskCaches.contains($0.standardizedFileURL.path, in: root) }
     }
 
     /// Fork: olvida los tamaños de un disco retirado.

@@ -18,7 +18,7 @@ final class OperationJournal: @unchecked Sendable {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("NuFinder", isDirectory: true)
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        fileURL = support.appendingPathComponent("operation-journal.json")
+        fileURL = InterruptedTransfers.journalFile(support.appendingPathComponent("operation-journal.json")) // Fork: las pruebas no usan el real
         if let data = try? Data(contentsOf: fileURL),
            let decoded = try? JSONDecoder().decode([JournalEntry].self, from: data) {
             entries = decoded
@@ -49,18 +49,7 @@ final class OperationJournal: @unchecked Sendable {
     }
 
     private func recoverInterruptedOperations() {
-        for entry in entries {
-            let sourceExists = FileManager.default.fileExists(atPath: entry.sourcePath)
-            let targetExists = FileManager.default.fileExists(atPath: entry.targetPath)
-            if sourceExists && targetExists && !QuickTransfer.windowsReplace { // Fork: el destino puede ser una carpeta fusionada: no se borra
-                // The source of a copy, or a failed move fallback, survived.
-                // Remove the ambiguous target so restart never leaves a silent
-                // partial duplicate.
-                try? FileManager.default.removeItem(atPath: entry.targetPath)
-            }
-            // targetExists && !sourceExists means a move completed before the
-            // process exited; preserve it. All other states require no cleanup.
-        }
+        InterruptedTransfers.recover(entries) // Fork: el destino nunca se borra
         entries.removeAll()
         persist()
     }

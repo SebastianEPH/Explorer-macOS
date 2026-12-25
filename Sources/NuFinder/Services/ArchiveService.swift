@@ -15,7 +15,7 @@ enum ArchiveService {
         }
         try run(
             "/usr/bin/zip",
-            arguments: ["-r", "-q", destination.path] + sources.map(\.lastPathComponent),
+            arguments: ["-r", "-q", destination.path] + sources.map { "./" + $0.lastPathComponent }, // Fork: «-notas.txt» no es una opción
             currentDirectory: parent
         )
     }
@@ -67,10 +67,7 @@ enum ArchiveService {
         process.currentDirectoryURL = currentDirectory
         process.standardOutput = output
         process.standardError = errors
-        try process.run()
-        process.waitUntilExit()
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+        let (data, errorData) = try ProcessOutput.run(process, output: output, errors: errors) // Fork: con miles de archivos se quedaba colgado
         guard process.terminationStatus == 0 else {
             let message = String(data: errorData, encoding: .utf8) ?? String(localized: "Archive operation failed.")
             throw NSError(

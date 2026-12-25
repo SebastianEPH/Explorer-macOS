@@ -93,7 +93,7 @@ struct FileFilter: Equatable {
     }
 
     static func dateRange(of date: Date, now: Date = Date(), calendar: Calendar = .current) -> DateRange {
-        if calendar.isDate(date, inSameDayAs: now) { return .today }
+        if date > now || calendar.isDate(date, inSameDayAs: now) { return .today } // una fecha futura (reloj mal puesto) no es «hace mucho»
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return .yesterday }
         if calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear) { return .thisWeek }
         if let lastWeek = calendar.date(byAdding: .weekOfYear, value: -1, to: now), calendar.isDate(date, equalTo: lastWeek, toGranularity: .weekOfYear) { return .lastWeek }
@@ -233,10 +233,15 @@ enum WindowsSearch {
         let units: [(String, Double)] = [("gb", 1_073_741_824), ("mb", 1_048_576), ("kb", 1024), ("b", 1)]
         for (unit, factor) in units where text.hasSuffix(unit) {
             guard let number = Double(text.dropLast(unit.count).replacingOccurrences(of: ",", with: ".")) else { return nil }
-            return (op, Int64(number * factor))
+            return bytes(number * factor).map { (op, $0) }
         }
         guard let number = Double(text) else { return nil }
-        return (op, Int64(number))
+        return bytes(number).map { (op, $0) }
+    }
+
+    /// `Int64(_:)` cierra la app con infinito, «nan» o números que no caben («tamaño:>99999999999gb»).
+    private static func bytes(_ value: Double) -> Int64? {
+        value.isNaN ? nil : value >= 9e18 ? .max : value <= 0 ? 0 : Int64(value)
     }
 }
 

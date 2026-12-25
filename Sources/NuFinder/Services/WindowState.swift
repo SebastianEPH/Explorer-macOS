@@ -9,24 +9,26 @@ final class WindowSplitPanes: ObservableObject {
     static let shared = WindowSplitPanes()
     static let lastUsedKey = "showsSplitPane" // la ventana nueva empieza como la última que se usó
 
-    @Published private var states: [ObjectIdentifier: Bool] = [:]
+    /// Por ventana y sin retenerla. Con `ObjectIdentifier` como clave, una ventana nueva podía reutilizar el
+    /// de otra ya cerrada y abrirse con su panel dividido.
+    private let states = NSMapTable<BrowserModel, NSNumber>.weakToStrongObjects()
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    /// Valor con el que empezó cada ventana (fuera de @Published para poder fijarlo al dibujar).
-    private var initial: [ObjectIdentifier: Bool] = [:]
+    /// Valor con el que empezó cada ventana (sin avisar, para poder fijarlo al dibujar).
+    private let initial = NSMapTable<BrowserModel, NSNumber>.weakToStrongObjects()
 
     func isOn(_ window: BrowserModel) -> Bool {
-        let id = ObjectIdentifier(window)
-        if let value = states[id] ?? initial[id] { return value }
+        if let value = states.object(forKey: window) ?? initial.object(forKey: window) { return value.boolValue }
         let value = defaults.bool(forKey: Self.lastUsedKey) // se fija una vez: luego no cambia con las otras ventanas
-        initial[id] = value
+        initial.setObject(NSNumber(value: value), forKey: window)
         return value
     }
 
     func set(_ value: Bool, for window: BrowserModel) {
-        states[ObjectIdentifier(window)] = value
+        objectWillChange.send()
+        states.setObject(NSNumber(value: value), forKey: window)
         defaults.set(value, forKey: Self.lastUsedKey)
     }
 

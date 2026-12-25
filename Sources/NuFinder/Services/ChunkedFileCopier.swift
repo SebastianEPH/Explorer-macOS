@@ -56,13 +56,15 @@ enum ChunkedFileCopier {
             try copyNode(source, to: partial, control: control, progress: progress, moving: move)
             try control.checkpoint()
             try FileManager.default.moveItem(at: partial, to: target)
-            if move && FileManager.default.fileExists(atPath: source.path) { try QuickTransfer.removeEvenIfLocked(source) } // Fork: bloqueados
+            if move { try QuickTransfer.removeOriginal(source) } // Fork: bloqueados; si no se puede quitar, la copia se queda
         } catch {
             // Fork: QuickTransfer, al cancelar se queda lo ya copiado/movido (sin revertir).
             if QuickTransfer.isCancel(error), FileManager.default.fileExists(atPath: partial.path),
                (try? FileManager.default.moveItem(at: partial, to: target)) != nil {
                 throw error
             }
+            // Fork: al mover, lo que ya llegó ya no está en el origen: nunca se borra.
+            if move, FileManager.default.fileExists(atPath: partial.path) { InterruptedTransfers.rescue(partial, as: target); throw error }
             try? FileManager.default.removeItem(at: partial)
             throw error
         }
@@ -83,6 +85,7 @@ enum ChunkedFileCopier {
         if values.isSymbolicLink == true {
             let destination = try FileManager.default.destinationOfSymbolicLink(atPath: source.path)
             try FileManager.default.createSymbolicLink(atPath: target.path, withDestinationPath: destination)
+            if moving { try? FileManager.default.removeItem(at: source) } // Fork: también los enlaces rotos
             return
         }
 
@@ -108,19 +111,22 @@ enum ChunkedFileCopier {
         }
 
         if values.isRegularFile == true {
+            let input = try FileHandle(forReadingFrom: source) // Fork: antes de crear el destino (si no se puede leer, no queda uno vacío)
             FileManager.default.createFile(atPath: target.path, contents: nil)
-            let input = try FileHandle(forReadingFrom: source)
+            var finished = false // Fork: un archivo a medias nunca se queda (cancelar, disco lleno, error de lectura)
+            defer { if !finished { try? FileManager.default.removeItem(at: target) } }
             let output = try FileHandle(forWritingTo: target)
             defer {
                 try? input.close()
                 try? output.close()
             }
             while let data = try input.read(upToCount: chunkSize), !data.isEmpty {
-                do { try control.checkpoint() } catch { try? FileManager.default.removeItem(at: target); throw error } // Fork: el archivo a medias no se queda
+                try control.checkpoint()
                 try output.write(contentsOf: data)
                 progress(Int64(data.count))
             }
             try output.synchronize()
+            finished = true // Fork
             copyMetadata(from: source, to: target)
             if moving { try? QuickTransfer.removeEvenIfLocked(source) } // Fork: QuickTransfer
             return

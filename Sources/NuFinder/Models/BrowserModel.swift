@@ -190,9 +190,11 @@ final class BrowserModel: ObservableObject {
         guard staysHere || HomePage.isHome(url) || FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && // Fork
               isDirectory.boolValue else {
             errorMessage = String(localized: "The folder “\(url.path)” could not be opened.")
+            if !addingHistory, let tab = tabs.first(where: { $0.id == activeTabID }) { historyIndex = tab.historyIndex } // Fork: atrás/adelante a una carpeta borrada: se sigue donde se estaba
             return
         }
         if url != currentURL { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
+        leaveSearch() // Fork: al abrir una carpeta se ve la carpeta, no los resultados de antes
         let leaving = currentURL // Fork: WindowsSelection
         currentURL = url
         restoreViewPreferences(for: url)
@@ -300,7 +302,7 @@ final class BrowserModel: ObservableObject {
     }
 
     func newTab(at url: URL? = nil) {
-        let destination = (url ?? BehaviorSettings.newTabURL ?? currentURL).standardizedFileURL // Fork
+        let destination = (url ?? BehaviorSettings.newTabURL ?? currentURL).resolvingSymlinksInPath().standardizedFileURL // Fork: un enlace abre su carpeta real, como en `navigate`
         let tab = BrowserTab(id: UUID(), url: destination, history: [destination], historyIndex: 0)
         tabs.append(tab)
         persistTabs()
@@ -362,6 +364,7 @@ final class BrowserModel: ObservableObject {
         guard let tab = tabs.first(where: { $0.id == id }) else { return }
         syncActiveTab()
         if id != activeTabID { rememberViewBeforeLeaving() } // Fork: la carpeta que se deja conserva la vista que tenía
+        if id != activeTabID { leaveSearch() } // Fork: la búsqueda era de la otra pestaña
         activeTabID = id
         currentURL = tab.url
         if FolderViewConsistency.isOn(defaults) { restoreViewPreferences(for: tab.url) } // Fork
@@ -465,7 +468,7 @@ final class BrowserModel: ObservableObject {
                 spotlightURLs = nil
             }
             guard !Task.isCancelled else { return }
-            let results = await Task.detached(priority: .userInitiated) {
+            let work = Task.detached(priority: .userInitiated) { // Fork: al escribir otra letra se para (antes cada recorrido seguía hasta el final)
                 let candidates: [FileItem]
                 let usedSpotlightResults = spotlightURLs?.isEmpty == false
                 if let spotlightURLs, !spotlightURLs.isEmpty {
@@ -483,6 +486,7 @@ final class BrowserModel: ObservableObject {
                     var found: [FileItem] = []
                     while let url = enumerator?.nextObject() as? URL {
                         if Task.isCancelled { break }
+                        guard query.isEmpty || Self.matches(url.lastPathComponent, query: query, mode: mode) else { continue } // Fork: solo se leen los datos de los que coinciden
                         if let item = FileItem.load(url) { found.append(item) }
                     }
                     candidates = found
@@ -503,7 +507,8 @@ final class BrowserModel: ObservableObject {
                     if !parsed.filter.matches(item) { return false } // Fork
                     return true
                 }
-            }.value
+            }
+            let results = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() } // Fork
             guard !Task.isCancelled, let self, self.currentURL == origin else { return }
             self.searchResults = self.sort(results)
             self.isSearching = false
@@ -522,6 +527,13 @@ final class BrowserModel: ObservableObject {
         case .regex:
             return name.range(of: query, options: [.regularExpression, .caseInsensitive]) != nil
         }
+    }
+
+    /// Fork: deja la búsqueda (texto, resultados y el recorrido en marcha).
+    func leaveSearch() {
+        guard !searchText.isEmpty || isSearching || !searchResults.isEmpty else { return }
+        searchText = ""
+        updateSearch()
     }
 
     func saveCurrentSearch() {
@@ -642,7 +654,7 @@ final class BrowserModel: ObservableObject {
             }
             let sourceSet = Set(sources.map(\.url))
             for target in targets where !sourceSet.contains(target) {
-                if FileManager.default.fileExists(atPath: target.path) {
+                if FileManager.default.fileExists(atPath: target.path) && !sources.contains(where: { CaseRename.isSameItem($0.url, target) }) { // Fork: solo cambian mayúsculas
                     throw CocoaError(.fileWriteFileExists)
                 }
             }
@@ -674,9 +686,7 @@ final class BrowserModel: ObservableObject {
             reload()
             selection = Set(targets)
             registerUndo { [weak self] in
-                for index in sources.indices.reversed() {
-                    try? FileManager.default.moveItem(at: targets[index], to: sources[index].url)
-                }
+                SafeUndo.rename(sources.indices.map { (from: targets[$0], to: sources[$0].url) }) // Fork: también los intercambios (a↔b)
                 self?.reload()
             }
         } catch {
@@ -707,7 +717,7 @@ final class BrowserModel: ObservableObject {
             .replacingOccurrences(of: "{name}", with: stem)
             .replacingOccurrences(of: "{index}", with: String(index))
             .replacingOccurrences(of: "{ext}", with: ext)
-        if !ext.isEmpty && (name as NSString).pathExtension.isEmpty {
+        if !ext.isEmpty && !BatchRenamePattern.hasExtension(request.pattern) { // Fork: «Informe v1.2.pdf» perdía la extensión
             name += ".\(ext)"
         }
         guard !name.isEmpty, !name.contains("/") else { return nil }
@@ -728,8 +738,7 @@ final class BrowserModel: ObservableObject {
             reload()
             selection = Set(links)
             registerUndo { [weak self] in
-                links.forEach { try? FileManager.default.removeItem(at: $0) }
-                self?.reload()
+                self?.undoCreation(links) // Fork: SafeUndo
             }
         } catch {
             links.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -752,8 +761,7 @@ final class BrowserModel: ObservableObject {
             reload()
             selection = Set(aliases)
             registerUndo { [weak self] in
-                aliases.forEach { try? FileManager.default.removeItem(at: $0) }
-                self?.reload()
+                self?.undoCreation(aliases) // Fork: SafeUndo
             }
         } catch {
             aliases.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -770,8 +778,7 @@ final class BrowserModel: ObservableObject {
             selection = [destination]
             if WindowsExplorer.isOn(WindowsExplorer.newItemsInlineKey) { WindowsNewItem.startRenaming(destination, in: self) } // Fork: nombre listo para escribir
             registerUndo { [weak self] in
-                try? FileManager.default.removeItem(at: destination)
-                self?.reload()
+                self?.undoCreation([destination]) // Fork: SafeUndo
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -792,21 +799,24 @@ final class BrowserModel: ObservableObject {
         }
     }
 
-    func showHiddenFilesTemporarily() {
+    @discardableResult
+    func showHiddenFilesTemporarily(for time: Duration = .seconds(30)) -> Bool {
+        if showsHiddenFiles { return false } // Fork: ya se ven porque la persona los activó: no ocultarlos después
         showsHiddenFiles = true
         reload()
         Task {
-            try? await Task.sleep(for: .seconds(30))
+            try? await Task.sleep(for: time)
             guard !Task.isCancelled else { return }
             showsHiddenFiles = false
             reload()
         }
+        return true
     }
 
     func createArchiveFromSelection() {
         let sources = displayedItems.filter { selection.contains($0.url) }.map(\.url)
         guard !sources.isEmpty else { return }
-        let baseName = sources.count == 1 ? sources[0].deletingPathExtension().lastPathComponent : "Archive"
+        let baseName = sources.count == 1 ? (FileItem.isNavigableDirectory(sources[0]) && !["app"].contains(sources[0].pathExtension) ? sources[0] : sources[0].deletingPathExtension()).lastPathComponent : "Archive" // Fork: la carpeta «v1.2» no es «v1.zip»
         let desired = currentURL.appendingPathComponent("\(baseName).zip")
         let destination = FileOperationManager.uniqueDestination(for: desired, in: currentURL)
         detailTitle = String(localized: "Creating Archive…")
@@ -820,8 +830,7 @@ final class BrowserModel: ObservableObject {
                 reload()
                 selection = [destination]
                 registerUndo { [weak self] in
-                    try? FileManager.default.removeItem(at: destination)
-                    self?.reload()
+                    self?.undoCreation([destination]) // Fork: SafeUndo
                 }
             } catch {
                 detailTitle = nil
@@ -851,8 +860,7 @@ final class BrowserModel: ObservableObject {
                 reload()
                 selection = Set(destinations)
                 registerUndo { [weak self] in
-                    destinations.forEach { try? FileManager.default.removeItem(at: $0) }
-                    self?.reload()
+                    self?.undoCreation(destinations) // Fork: SafeUndo
                 }
             } catch {
                 destinations.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -946,8 +954,7 @@ final class BrowserModel: ObservableObject {
             reload()
             selection = Set(created)
             registerUndo { [weak self] in
-                created.forEach { try? FileManager.default.removeItem(at: $0) }
-                self?.reload()
+                self?.undoCreation(created) // Fork: SafeUndo
             }
         } catch {
             created.forEach { try? FileManager.default.removeItem(at: $0) }
@@ -966,8 +973,7 @@ final class BrowserModel: ObservableObject {
         reload()
         selection = [url]
         registerUndo { [weak self] in
-            try? FileManager.default.removeItem(at: url)
-            self?.reload()
+            self?.undoCreation([url]) // Fork: SafeUndo
         }
     }
 
@@ -978,8 +984,7 @@ final class BrowserModel: ObservableObject {
             reload()
             selection = [url]
             registerUndo { [weak self] in
-                try? FileManager.default.removeItem(at: url)
-                self?.reload()
+                self?.undoCreation([url]) // Fork: SafeUndo
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -995,17 +1000,17 @@ final class BrowserModel: ObservableObject {
         let target = url.deletingLastPathComponent().appendingPathComponent(trimmed)
         guard target != url else { renameTarget = nil; return }
         guard WindowsRename.confirmRename(url, to: trimmed) else { return } // Fork: aviso al cambiar la extensión
-        guard !FileManager.default.fileExists(atPath: target.path) else {
+        guard !FileManager.default.fileExists(atPath: target.path) || CaseRename.isSameItem(url, target) else { // Fork: solo cambian mayúsculas
             errorMessage = String(localized: "An item named “\(trimmed)” already exists.")
             return
         }
         do {
-            try FileManager.default.moveItem(at: url, to: target)
+            try CaseRename.move(url, to: target) // Fork
             renameTarget = nil
             reload()
             selection = [target]
             registerUndo { [weak self] in
-                try? FileManager.default.moveItem(at: target, to: url)
+                try? CaseRename.move(target, to: url) // Fork
                 self?.reload()
                 self?.selection = [url]
             }
@@ -1026,8 +1031,7 @@ final class BrowserModel: ObservableObject {
         reload()
         selection = Set(results.map(\.destination))
         registerUndo { [weak self] in
-            results.forEach { try? FileManager.default.removeItem(at: $0.destination) }
-            self?.reload()
+            self?.undoCreation(results.map(\.destination)) // Fork: SafeUndo
         }
     }
 
@@ -1186,18 +1190,7 @@ final class BrowserModel: ObservableObject {
         reload()
         guard !results.isEmpty else { return [] }
         registerUndo { [weak self] in
-            for result in results.reversed() {
-                if result.wasMove {
-                    try? FileOperationManager.transfer(
-                        source: result.destination,
-                        target: result.source,
-                        move: true
-                    )
-                } else {
-                    try? FileManager.default.removeItem(at: result.destination)
-                }
-            }
-            self?.reload()
+            self?.undoTransfer(results) // Fork: SafeUndo
         }
         return results
     }

@@ -26,7 +26,7 @@ enum QuickTransfer {
             if let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true {
                 total += Int64(values.fileSize ?? 0)
             } else if let enumerator = FileManager.default.enumerator(
-                at: url, includingPropertiesForKeys: Array(keys), options: [.skipsPackageDescendants]
+                at: url, includingPropertiesForKeys: Array(keys), options: [] // también lo de dentro de .app y fototecas
             ) {
                 var seen = 0
                 for case let child as URL in enumerator {
@@ -59,8 +59,20 @@ enum QuickTransfer {
         var errorDescription: String? { underlying.localizedDescription }
     }
 
-    /// Cancelar o fallar dentro de una fusión: lo hecho se queda.
-    nonisolated static func keepsTarget(_ error: Error) -> Bool { isCancel(error) || error is MergeError }
+    /// Todo llegó al destino, pero el original no se deja borrar (p. ej. un disco NTFS, que macOS solo lee).
+    struct OriginalNotDeleted: LocalizedError {
+        let name: String
+        let underlying: Error
+        var errorDescription: String? {
+            String(localized: "“\(name)” was copied, but the original couldn’t be deleted: \(underlying.localizedDescription)")
+        }
+    }
+
+    /// Tras copiar entera la carpeta al otro disco, quita lo que quede del original.
+    nonisolated static func removeOriginal(_ source: URL) throws {
+        guard FileManager.default.fileExists(atPath: source.path) else { return }
+        do { try removeEvenIfLocked(source) } catch { throw OriginalNotDeleted(name: source.lastPathComponent, underlying: error) }
+    }
 
     /// Mueve o copia `source` a `target`. Si `target` ya existe (se eligió «Reemplazar»):
     /// carpeta sobre carpeta = se juntan (lo del destino que no viene en el origen se queda) y cada
@@ -75,7 +87,7 @@ enum QuickTransfer {
         do {
             try merge(source, into: target, move: move, control: control, progress: progress)
         } catch {
-            throw isCancel(error) ? error : MergeError(underlying: error)
+            throw isCancel(error) || error is OriginalNotDeleted ? error : MergeError(underlying: error)
         }
     }
 
@@ -103,19 +115,26 @@ enum QuickTransfer {
             }
             return
         }
-        // Mismo nombre: se trae al lado con un nombre temporal y se cambia por el viejo de golpe.
-        let temporary = target.deletingLastPathComponent()
-            .appendingPathComponent(".explorer-replace-\(UUID().uuidString)-\(target.lastPathComponent)")
+        // Mismo nombre: se trae al lado con un nombre temporal y se cambia por el viejo de golpe. Entre discos se
+        // copia entero antes de tocar el original: si se cancela o falla (también dentro de una .app), sigue ahí.
+        let parent = target.deletingLastPathComponent()
+        let renames = isRename(source, into: parent, move: move)
+        let temporary = parent.appendingPathComponent(".explorer-replace-\(UUID().uuidString)") // sin el nombre: con uno largo no cabía
         do {
-            try ChunkedFileCopier.transfer(source: source, target: temporary, move: move, control: control, progress: progress)
+            try ChunkedFileCopier.transfer(source: source, target: temporary, move: renames, control: control, progress: progress)
         } catch {
             try? FileManager.default.removeItem(at: temporary)
             throw error
         }
         let wasLocked = isLocked(temporary) || isLocked(target)
         setLocked(temporary, false); setLocked(target, false)
-        _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary)
+        do { _ = try FileManager.default.replaceItemAt(target, withItemAt: temporary) } catch {
+            if renames { try? FileManager.default.moveItem(at: temporary, to: source) } // vuelve a su sitio
+            else { try? FileManager.default.removeItem(at: temporary) }
+            throw error
+        }
         if wasLocked { setLocked(target, true) }
+        if move && !renames { try removeOriginal(source) }
     }
 
     // MARK: Archivos bloqueados
