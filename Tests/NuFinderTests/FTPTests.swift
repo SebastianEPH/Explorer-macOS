@@ -82,6 +82,42 @@ struct FTPTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 
+    // Descargar dos veces no pisa lo que ya había, y no quedan restos.
+    @Test func downloadsNeverOverwriteLocalFiles() async throws {
+        let root = try folder("root"), local = try folder("local")
+        try Data("del servidor".utf8).write(to: root.appendingPathComponent("a.txt"))
+        try Data().write(to: root.appendingPathComponent("vacio.txt"))
+        try Data("mío".utf8).write(to: local.appendingPathComponent("a.txt"))
+        let (server, client) = try await server(root: root)
+        defer { server.stop() }
+        try await client.download("/a.txt", named: "a.txt", into: local)
+        try await client.download("/vacio.txt", named: "vacio.txt", into: local)
+        #expect(try String(contentsOf: local.appendingPathComponent("a.txt"), encoding: .utf8) == "mío")
+        let names = try FileManager.default.contentsOfDirectory(atPath: local.path)
+        #expect(names.count == 3 && !names.contains { $0.hasPrefix(".") }, "\(names)")
+        await #expect(throws: (any Error).self) { try await client.download("/no-existe", named: "x", into: local) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: local.path).count == 3)
+    }
+
+    // Un servidor malicioso manda «../../algo»: la descarga nunca sale de la carpeta.
+    @Test func downloadNamesStayInTheFolder() throws {
+        let local = try folder("nombres")
+        #expect(FTPClient.localFile(for: "../../.zshrc", in: local)?.path == local.appendingPathComponent(".zshrc").path)
+        #expect(FTPClient.localFile(for: "..\\..\\x.exe", in: local)?.path == local.appendingPathComponent("x.exe").path)
+        #expect(FTPClient.localFile(for: "..", in: local) == nil && FTPClient.localFile(for: "a/", in: local)?.lastPathComponent == "a")
+    }
+
+    // Subir a un servidor con el disco lleno tiene que dar error (antes decía «Transfer complete»).
+    @Test @MainActor func uploadingToAFullDiskFails() async throws {
+        let big = try folder("grande").appendingPathComponent("grande.bin")
+        try Data(count: 12_000_000).write(to: big)
+        try await TestDisk.withSmallDisk { disk in
+            let (server, client) = try await server(root: disk)
+            defer { server.stop() }
+            await #expect(throws: (any Error).self) { try await client.upload(big, toDirectory: "/") }
+        }
+    }
+
     @Test func readOnlyAndWrongPasswordAreRefused() async throws {
         let root = try folder("ro")
         let (server, client) = try await server(root: root, readOnly: true)
@@ -106,7 +142,7 @@ struct FTPTests {
 
     @MainActor private func tempStore(_ legacy: UserDefaults? = nil) -> (NetworkStore, URL) {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("red-\(UUID().uuidString)/red.json")
-        return (NetworkStore(file: file, legacy: legacy ?? UserDefaults(suiteName: "R.\(UUID().uuidString)")!), file)
+        return (NetworkStore(file: file, legacy: legacy ?? UserDefaults(suiteName: TestDefaults.name("R"))!), file)
     }
 
     // Nada compartido por defecto (= original); carpeta = inicio, solo lectura, 2121. Las pruebas nunca usan el archivo real.
@@ -138,7 +174,7 @@ struct FTPTests {
 
     // Lo de versiones anteriores (UserDefaults) pasa al archivo una vez y se borra de allí.
     @Test @MainActor func migratesOldSettings() throws {
-        let d = UserDefaults(suiteName: "R.\(UUID().uuidString)")!
+        let d = UserDefaults(suiteName: TestDefaults.name("R"))!
         d.set(true, forKey: "ftp.server.enabled"); d.set("/tmp", forKey: "ftp.server.root")
         d.set(try JSONEncoder().encode([FTPServerAddress(host: "viejo.com", port: 21, user: "u")]), forKey: "ftp.client.servers")
         let (store, file) = tempStore(d)

@@ -69,7 +69,10 @@ final class UpdateService {
     func install(from url: URL) async {
         do {
             state = .installing(String(localized: "Downloading…"))
-            let (zip, _) = try await URLSession.shared.download(from: url)
+            let (zip, response) = try await URLSession.shared.download(from: url)
+            if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
+                throw UpdateError(String(localized: "The download failed (HTTP \(code))."))
+            }
             let work = FileManager.default.temporaryDirectory
                 .appendingPathComponent("ExplorerUpdate-\(UUID().uuidString)")
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
@@ -80,21 +83,19 @@ final class UpdateService {
                 .first(where: { $0.pathExtension == "app" }) else {
                 throw UpdateError(String(localized: "The .zip file does not contain the app."))
             }
+            guard UpdateInstaller.isTrusted(newApp) else {
+                throw UpdateError(String(localized: "The downloaded app is damaged or isn’t signed by the same author."))
+            }
 
             // Un script espera a que esta app se cierre, cambia el paquete y la vuelve a abrir.
             state = .installing(String(localized: "Installing and restarting…"))
             // Si la app cambió de nombre (p. ej. Freeloader.app → Explorer.app), se borra la vieja.
             let current = Bundle.main.bundleURL
             let target = current.deletingLastPathComponent().appendingPathComponent(newApp.lastPathComponent)
-            let script = """
-            while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done
-            rm -rf "$4" "$2" && mv "$1" "$2" && xattr -dr com.apple.quarantine "$2" 2>/dev/null
-            open "$2"
-            rm -rf "$3"
-            """
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
-            process.arguments = ["-c", script, "sh", newApp.path, target.path, work.path, current.path]
+            process.arguments = ["-c", UpdateInstaller.script, "sh", newApp.path, target.path, work.path, current.path,
+                                 "\(ProcessInfo.processInfo.processIdentifier)"]
             try process.run()
             NSApp.terminate(nil)
         } catch {

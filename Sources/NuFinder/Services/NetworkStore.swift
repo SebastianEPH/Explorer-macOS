@@ -138,6 +138,7 @@ final class NetworkStore: ObservableObject {
         if let data = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(NetworkConfig.self, from: data) {
             config = saved
         } else {
+            NetworkStore.keepUnreadable(file) // un error al editarlo a mano no puede costar todos los servidores
             // Primera vez: se pasa lo de versiones anteriores al archivo y se borra de UserDefaults.
             config = NetworkStore.migrate(legacy)
             save()
@@ -166,6 +167,17 @@ final class NetworkStore: ObservableObject {
         return config
     }
 
+    /// Si el archivo existe pero no se entiende, se aparta como `red-no-se-pudo-leer-<fecha>.json`, al lado.
+    static func keepUnreadable(_ file: URL, now: Date = Date()) {
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let copy = file.deletingLastPathComponent()
+            .appendingPathComponent("\(file.deletingPathExtension().lastPathComponent)-no-se-pudo-leer-\(formatter.string(from: now)).json")
+        try? FileManager.default.moveItem(at: file, to: copy)
+    }
+
     private func save() {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -183,7 +195,7 @@ final class NetworkStore: ObservableObject {
         }
         var list = config.servers.filter { $0.key != server.key }
         list.insert(server, at: 0)
-        config.servers = Array(list.prefix(30))
+        config.servers = list // sin tope: al pasar de 30 se borraban las más antiguas sin avisar
     }
 
     func forget(_ server: SavedServer) {

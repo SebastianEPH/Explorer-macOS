@@ -17,7 +17,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppIconService.start() // Fork: icono elegido en Ajustes (claro/oscuro)
         FTPServerController.shared.start() // Fork: servidor FTP si está encendido
         SMBServerController.shared.start() // Fork: estado del servidor SMB (solo publica cambios)
-        SMBServerController.shared.start() // Fork: estado del servidor SMB de macOS
         DefaultFileViewer.start() // Fork: «Mostrar en Finder» de otras apps abre Explorer
         CacheCleanup.start() // Fork: limpieza periódica de la caché
         DiskCaches.start() // Fork: al retirar un disco se sueltan sus iconos y miniaturas

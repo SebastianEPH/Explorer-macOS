@@ -55,6 +55,28 @@ struct FTPClient: Sendable {
         _ = try await run([url(path), "-o", local.path])
     }
 
+    /// Dónde guardar una descarga: con el nombre del servidor, pero siempre dentro de `folder` (un servidor puede
+    /// mandar «../../algo») y sin pisar un archivo que ya esté («foto (2).jpg»).
+    static func localFile(for name: String, in folder: URL) -> URL? {
+        let clean = (name.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent
+        guard !["", ".", "..", "/"].contains(clean) else { return nil }
+        return FileOperationManager.uniqueDestination(for: folder.appendingPathComponent(clean), in: folder)
+    }
+
+    /// Descarga con un nombre oculto y le pone el suyo al terminar: si se corta, no queda un archivo a medias.
+    func download(_ path: String, named name: String, into folder: URL) async throws {
+        let temporary = folder.appendingPathComponent(".explorer-descarga-\(UUID().uuidString)")
+        do {
+            try await download(path, to: temporary)
+            if !FileManager.default.fileExists(atPath: temporary.path) { try Data().write(to: temporary) } // archivo vacío: curl no lo crea
+            guard let target = Self.localFile(for: name, in: folder) else { throw CocoaError(.fileWriteInvalidFileName) }
+            try FileManager.default.moveItem(at: temporary, to: target)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
+        }
+    }
+
     func upload(_ local: URL, toDirectory directory: String) async throws {
         let remote = (directory.hasSuffix("/") ? directory : directory + "/") + local.lastPathComponent
         _ = try await run(["-T", local.path, url(remote)])

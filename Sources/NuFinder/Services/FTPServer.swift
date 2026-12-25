@@ -430,7 +430,14 @@ final class FTPSession: @unchecked Sendable {
 
     private func receiveChunks(_ handle: FileHandle, _ connection: NWConnection) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 256 * 1024) { [self] data, _, complete, error in
-            if let data, !data.isEmpty { try? handle.write(contentsOf: data) }
+            if let data, !data.isEmpty {
+                do { try handle.write(contentsOf: data) } catch { // disco lleno: antes respondía «Transfer complete»
+                    try? handle.close()
+                    closeData()
+                    reply(452, "Can't write file: \(error.localizedDescription)")
+                    return
+                }
+            }
             if complete || error != nil {
                 try? handle.close()
                 closeData()

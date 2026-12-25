@@ -193,7 +193,7 @@ enum DefaultFileViewer {
             let here = browser.currentURL.resolvingSymlinksInPath().standardizedFileURL
             if here != target.folder.resolvingSymlinksInPath().standardizedFileURL {
                 browser.newTab(at: target.folder)
-            }
+            } else { browser.leaveSearch() } // con una búsqueda abierta el archivo no se vería
             select(target, in: browser)
             return
         }

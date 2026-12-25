@@ -125,12 +125,18 @@ enum AdminAuthorization {
             // La regla ya no vale (p. ej. cambió el usuario): se pide de nuevo.
         }
         let installing = wantsRemember && !isRemembered
-        let body = "SUDO=''; " + script + (installing ? "; " + installRuleScript() : "")
+        let body = installing ? combined(script, thenInstalling: installRuleScript()) : "SUDO=''; " + script
         let error = runPrivileged(body)
         if installing && FileManager.default.fileExists(atPath: sudoersPath) {
             UserDefaults.standard.set(ruleVersion, forKey: ruleVersionKey)
         }
         return error
+    }
+
+    /// Lo pedido y, con el mismo permiso, la regla. El resultado es el de lo pedido: antes quedaba tapado por el
+    /// de la instalación y un error («no se pudo compartir la carpeta») pasaba por bueno.
+    static func combined(_ script: String, thenInstalling rule: String) -> String {
+        "SUDO=''; (\(script)); code=$?; (\(rule)); exit $code"
     }
 
     /// ¿Touch ID activado para `sudo`? (`auth sufficient pam_tid.so` sin comentar en sudo_local o sudo).

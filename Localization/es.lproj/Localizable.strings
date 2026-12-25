@@ -719,12 +719,6 @@
 "Rounded tabs background" = "Fondo de las pestañas redondeado";
 "The dark background behind the tabs and the + button gets rounded ends like the bar. Off: it ends in a straight edge." = "El fondo oscuro de las pestañas y del botón + tiene los extremos redondeados como la barra. Apagado: termina en un borde recto.";
 "Only for tabs in the top bar. Turn on “Tabs in the top bar” above." = "Solo con las pestañas en la barra de arriba. Activa «Pestañas en la barra de arriba».";
-"Compact view button" = "Botón de vista compacta";
-"Off: only List and Icons. The Compact view stays in the View menu and ⌘2." = "Apagado: solo Lista e Iconos. La vista compacta sigue en el menú Visualización y con ⌘2.";
-"Only for view buttons with icons. Turn that on above." = "Solo para los botones de vista con iconos. Actívalos arriba.";
-"Rounded tabs background" = "Fondo de las pestañas redondeado";
-"The dark background behind the tabs and the + button gets rounded ends like the bar. Off: it ends in a straight edge." = "El fondo oscuro de las pestañas y del botón + tiene los extremos redondeados como la barra. Apagado: termina en un borde recto.";
-"Only for tabs in the top bar. Turn on “Tabs in the top bar” above." = "Solo con las pestañas en la barra de arriba. Activa «Pestañas en la barra de arriba».";
 
 /* Fork: tamaños en paralelo y expulsar */
 "2 (original)" = "2 (original)";
@@ -766,7 +760,6 @@
 "Share Current Folder via FTP" = "Compartir la carpeta actual por FTP";
 "FTP Settings…" = "Ajustes de FTP…";
 "Preview: the FTP client window" = "Vista previa: la ventana del cliente FTP";
-"Adds “Connect to FTP Server…” (⌥⌘K) to the FTP menu: browse a server, download to the current folder, upload by dragging files. Passwords are kept in the Keychain." = "Activa «Conectar a servidor FTP…» (⌥⌘K) en el menú FTP: recorre un servidor, descarga a la carpeta actual y sube arrastrando archivos. Las contraseñas se guardan en el Llavero.";
 "FTP in the “Servers” menu" = "FTP en el menú «Red»";
 "Turns the client and the server on and off from the menu bar." = "Enciende y apaga el cliente y el servidor desde la barra de menús.";
 "Preview: what other computers connect to" = "Vista previa: a dónde se conectan los otros equipos";
@@ -792,7 +785,6 @@
 "Stopped" = "Detenido";
 "Anonymous" = "Anónimo";
 "Server" = "Servidor";
-"Remember password in the Keychain" = "Recordar la contraseña en el Llavero";
 "Disconnect" = "Desconectar";
 "No saved servers" = "No hay servidores guardados";
 "Forget" = "Olvidar";
@@ -873,7 +865,6 @@
 "Shared Folders" = "Carpetas compartidas";
 "Uses the server built into macOS (File Sharing); it asks for your administrator password for each change." = "Usa el servidor que trae macOS (Compartir archivos); pide tu contraseña de administrador en cada cambio.";
 "Shared folders you connect to open in an Explorer tab." = "Las carpetas compartidas a las que te conectas se abren en una pestaña de Explorer.";
-"Browse a server, download to the current folder, upload by dragging files. Passwords are kept in the Keychain." = "Recorre un servidor, descarga a la carpeta actual y sube arrastrando archivos. Las contraseñas se guardan en el Llavero.";
 "Shared folder: %@ · %@" = "Carpeta compartida: %@ · %@";
 "Change Shared Folder…" = "Cambiar carpeta compartida…";
 "Share “%@” (current folder)" = "Compartir «%@» (carpeta actual)";
@@ -932,7 +923,6 @@
 "“Network” menu in the menu bar" = "Menú «Red» en la barra de menús";
 "Connect to other computers (Windows, NAS, Mac, FTP) and share a folder of this Mac." = "Conéctate a otros equipos (Windows, NAS, Mac, FTP) y comparte una carpeta de este Mac.";
 "Where it’s saved" = "Dónde se guarda";
-"Saved servers and the shared folder, as readable text you can copy or back up. Passwords are kept in the macOS Keychain, never in this file." = "Servidores guardados y carpeta compartida, en texto legible que puedes copiar o respaldar. Las contraseñas se guardan en el Llavero de macOS, nunca en este archivo.";
 "“Network” menu" = "Menú «Red»";
 "Connect to other computers and share a folder of this Mac." = "Conéctate a otros equipos y comparte una carpeta de este Mac.";
 
@@ -980,7 +970,6 @@
 "You haven’t added any server yet. Press “Add Server” and fill in its details." = "Aún no has añadido ningún servidor. Pulsa «Añadir servidor» y rellena sus datos.";
 "Add FTP Server" = "Añadir servidor FTP";
 "Add SMB Server (Windows, NAS, Mac)" = "Añadir servidor SMB (Windows, NAS, Mac)";
-"Saved in ~/.explorer/red.json. Passwords go to the macOS Keychain." = "Se guarda en ~/.explorer/red.json. Las contraseñas van al Llavero de macOS.";
 "Server details" = "Datos del servidor";
 "e.g. “NAS at home”" = "p. ej. «NAS de casa»";
 "Shared folder on that computer" = "Carpeta compartida de ese equipo";
@@ -1004,7 +993,6 @@
 "Add SMB Connection" = "Añadir conexión SMB";
 "My FTP Connections" = "Mis conexiones FTP";
 "My SMB Connections" = "Mis conexiones SMB";
-"Computers you connect to. Saved in ~/.explorer/red.json; passwords go to the macOS Keychain." = "Equipos a los que te conectas. Se guardan en ~/.explorer/red.json; las contraseñas van al Llavero de macOS.";
 "On · %lld shared folders" = "Activo · %lld carpetas compartidas";
 "My FTP Server" = "Mi servidor FTP";
 "My SMB Server" = "Mi servidor SMB";
@@ -1044,7 +1032,6 @@
 
 "Computers you connect to (client)." = "Equipos a los que te conectas (cliente).";
 "This Mac sharing with others (server)." = "Este Mac compartiendo con otros (servidor).";
-"Saved in ~/.explorer/red.json; passwords go to the macOS Keychain." = "Se guarda en ~/.explorer/red.json; las contraseñas van al Llavero de macOS.";
 
 /* Fork: usuarios del servidor FTP */
 "New user" = "Usuario nuevo";
@@ -1054,7 +1041,6 @@
 "Add User" = "Añadir usuario";
 "Add a user or turn on anonymous access, otherwise nobody can enter." = "Añade un usuario o activa el acceso anónimo; si no, nadie podrá entrar.";
 "Users" = "Usuarios";
-"Each user can have their own password (optional), permissions and folder. Passwords go to the macOS Keychain." = "Cada usuario puede tener su propia contraseña (opcional), permisos y carpeta. Las contraseñas van al Llavero de macOS.";
 "User details" = "Datos del usuario";
 "e.g. “ana”" = "p. ej. «ana»";
 "Password (optional)" = "Contraseña (opcional)";
@@ -1091,7 +1077,6 @@
 "Needed to turn the SMB server on/off and share folders. Press Request and use Touch ID once." = "Hace falta para encender o apagar el servidor SMB y compartir carpetas. Pulsa Solicitar y usa Touch ID una vez.";
 "Needed to turn the SMB server on/off and share folders. Press Request and type your password once (Touch ID for sudo is off on this Mac)." = "Hace falta para encender o apagar el servidor SMB y compartir carpetas. Pulsa Solicitar y escribe tu contraseña una vez (Touch ID para sudo está desactivado en este Mac).";
 
-"Keychain (FTP passwords)" = "Llavero (contraseñas de FTP)";
 "No saved passwords yet." = "Aún no hay contraseñas guardadas.";
 "Explorer can read its %lld saved passwords without asking." = "Explorer puede leer sus %lld contraseñas guardadas sin preguntar.";
 "macOS asks before Explorer reads some saved passwords. Press Request and choose “Always Allow”." = "macOS pregunta antes de que Explorer lea algunas contraseñas guardadas. Pulsa Solicitar y elige «Permitir siempre».";
@@ -1145,7 +1130,6 @@
 "Only devices on your Wi‑Fi or network can connect, not the internet." = "Solo pueden conectarse los dispositivos de tu Wi‑Fi o tu red, no desde internet.";
 
 "Can’t log in from the iPhone yet. Fix: Open… → “File Sharing” ⓘ → “Options…” → tick this user and type its password. (Apple calls it “Windows File Sharing”; it’s also what the iPhone uses.)" = "Aún no puede entrar desde el iPhone. Solución: Abrir… → «Compartir archivos» ⓘ → «Opciones…» → marca este usuario y escribe su contraseña. (Apple lo llama «Compartir archivos Windows»; es lo mismo que usa el iPhone.)";
-"Can log in from iPhone, Android and Windows." = "Puede entrar desde el iPhone (y Windows/Android).";
 
 "Can’t log in from iPhone, Android or Windows yet." = "Aún no puede entrar desde iPhone, Android ni Windows.";
 "Remove Access" = "Quitar acceso";
@@ -1498,7 +1482,6 @@
 "View (context menu)" = "Ver";
 
 /* Fork: barra de tamaño de iconos (IconSizeSlider.swift) */
-"Icon size" = "Tamaño de los iconos";
 "Icon size bar (bottom right)" = "Barra de tamaño de iconos (abajo a la derecha)";
 "A bar at the bottom right to make the icons bigger or smaller; it remembers the size for each folder." = "Una barra abajo a la derecha para agrandar o achicar los iconos; recuerda el tamaño de cada carpeta.";
 "“View” button in the toolbar" = "Botón «Ver» en la barra de herramientas";
@@ -1592,3 +1575,14 @@
 "Mac format: Windows can’t open it without extra software." = "Formato de Mac: Windows no puede abrirlo sin un programa aparte.";
 "Show the information of each disk" = "Mostrar la información de cada disco";
 "Right-click a disk → “Disk Information…”: format, whether it can be written to, capacity and connection. “This Mac” also shows the format. Off: nothing, as before." = "Clic derecho en un disco → «Información del disco…»: formato, si se puede escribir en él, capacidad y conexión. «Este Mac» también muestra el formato. Apagado: nada, como antes.";
+
+/* Mover, deshacer y actualizar sin perder nada */
+"“%@” was copied, but the original couldn’t be deleted: %@" = "«%@» se copió, pero no se pudo borrar el original: %@";
+"“%@” replaced or was merged with an item that was already there, so it stays as it is." = "«%@» sustituyó o se juntó con algo que ya estaba ahí, así que se queda como está.";
+"Some changes couldn’t be undone." = "Algunos cambios no se pudieron deshacer.";
+"A folder can’t be copied into itself or one of its subfolders." = "Una carpeta no se puede copiar dentro de sí misma ni de una de sus subcarpetas.";
+"The download failed (HTTP %lld)." = "La descarga falló (HTTP %lld).";
+"The downloaded app is damaged or isn’t signed by the same author." = "La app descargada está dañada o no está firmada por el mismo autor.";
+"Saved in ~/.explorer/red.json; passwords are kept encrypted next to it." = "Se guarda en ~/.explorer/red.json; las contraseñas, cifradas, al lado.";
+"Each user can have their own password (optional), permissions and folder. Passwords are kept encrypted in ~/.explorer." = "Cada usuario puede tener su propia contraseña (opcional), permisos y carpeta. Las contraseñas se guardan cifradas en ~/.explorer.";
+"Saved servers and the shared folder, as readable text you can copy or back up. Passwords are kept encrypted in another file next to it, never in this one." = "Servidores guardados y carpeta compartida, en texto legible que puedes copiar o respaldar. Las contraseñas van cifradas en otro archivo al lado, nunca en este.";

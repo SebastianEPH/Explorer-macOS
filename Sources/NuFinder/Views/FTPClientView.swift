@@ -60,7 +60,7 @@ final class FTPClientModel: ObservableObject {
         let folder = downloadFolder()
         let chosen = entries.filter { selection.contains($0.id) && !$0.isDirectory }
         await perform { client in
-            for entry in chosen { try await client.download(child(entry.name), to: folder.appendingPathComponent(entry.name)) }
+            for entry in chosen { try await client.download(child(entry.name), named: entry.name, into: folder) }
         }
         if !chosen.isEmpty, message == nil { message = String(localized: "Downloaded to \(folder.lastPathComponent)") }
     }

@@ -205,7 +205,7 @@ struct ProtocolPage: View {
             }
             Button { add() } label: { Label(kind == .ftp ? "Add FTP Connection" : "Add SMB Connection", systemImage: "plus") }
         } header: { Text(kind == .ftp ? "My FTP Connections" : "My SMB Connections") } footer: {
-            Text("Saved in ~/.explorer/red.json; passwords go to the macOS Keychain.")
+            Text("Saved in ~/.explorer/red.json; passwords are kept encrypted next to it.")
         }
         if let index { connectionForm($store.config.servers[index]) }
     }
@@ -310,7 +310,7 @@ struct ProtocolPage: View {
                 DisabledReason("Add a user or turn on anonymous access, otherwise nobody can enter.")
             }
         } header: { Text("Users") } footer: {
-            Text("Each user can have their own password (optional), permissions and folder. Passwords go to the macOS Keychain.")
+            Text("Each user can have their own password (optional), permissions and folder. Passwords are kept encrypted in ~/.explorer.")
         }
 
         if let index = store.config.share.users.firstIndex(where: { $0.key == selectedUser }) {
@@ -696,7 +696,7 @@ struct NetworkSettingsSection: View {
                 Button("Show in Explorer") { WindowService.open(at: store.file.deletingLastPathComponent()) }
             } label: {
                 Label(store.file.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"), systemImage: "doc.text")
-                Text("Saved servers and the shared folder, as readable text you can copy or back up. Passwords are kept in the macOS Keychain, never in this file.")
+                Text("Saved servers and the shared folder, as readable text you can copy or back up. Passwords are kept encrypted in another file next to it, never in this one.")
             }
         }
     }

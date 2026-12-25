@@ -55,6 +55,7 @@ struct ContentView: View {
             )
         }
         .toolbar { toolbar }
+        .modifier(PaneDialogs(primary: browser, browser: secondaryBrowser, operations: operations)) // Fork: avisos y hojas del panel derecho
         .splitOpenReceiver(primary: browser, secondary: secondaryBrowser) // Fork: rueda → panel dividido
         .networkBrowserReceiver(primary: browser, secondary: secondaryBrowser) // Fork: «Red» dentro de Explorer
         .background(WindowTitleVisibility()) // Fork: título de la ventana según Ajustes
@@ -289,7 +290,7 @@ struct ContentView: View {
 
 }
 
-private struct ConnectToServerView: View {
+struct ConnectToServerView: View { // Fork: también en el panel derecho
     @EnvironmentObject private var browser: BrowserModel
     @FocusState private var addressFocused: Bool
 
