@@ -5,7 +5,7 @@ struct TabBarView: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 3) {
+            TabStrip { // Fork: era HStack(spacing: 3); acorta los nombres si no caben
                 ForEach(browser.tabs) { tab in
                     HStack(spacing: 6) {
                         Image(systemName: tab.isPinned ? "pin.fill" : HomePage.isHome(tab.url) ? HomePage.symbol(for: tab.url) : browser.missingFolders.contains(tab.url.path) ? "questionmark.folder" : "folder")
@@ -56,9 +56,9 @@ struct TabBarView: View {
                 .padding(3)
                 .help("New Tab")
             }
-            .padding(.horizontal, 8)
             .padding(.vertical, 5)
         }
+        .activeTabVisible(browser.activeTabID) // Fork: con el margen de 8 a cada lado
         .background(.bar)
         // Fork: un clic en esta barra ya no quita la selección (solo un clic en vacío u otro archivo)
     }

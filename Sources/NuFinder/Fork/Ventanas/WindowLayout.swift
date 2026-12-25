@@ -31,7 +31,7 @@ struct LayoutTabBar: View {
     var body: some View {
         // En el modo compacto las pestañas van dentro de la barra de arriba (ver `CompactTabsToolbarItem`).
         if !compactTop && LayoutSettings.showsTabBar(mode, tabCount: browser.tabs.count) {
-            TabBarView()
+            TabBarView().tabStripFollowsWidth()
             Divider()
         }
     }
@@ -77,9 +77,8 @@ struct CompactTabs: View {
         HStack(spacing: 0) {
             if LayoutSettings.showsTabBar(mode, tabCount: browser.tabs.count) {
                 TabBarView()
-                    .fixedSize(horizontal: true, vertical: false)
+                    .tabStrip(limit: width)
                     .clipShape(RoundedRectangle(cornerRadius: roundedTabs ? 14 : 0, style: .continuous)) // Fork: el fondo de las pestañas sigue la forma redondeada de la barra
-                    .frame(maxWidth: width, alignment: .leading)
             }
             WindowDragArea()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
