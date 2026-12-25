@@ -61,12 +61,12 @@ extension SidebarClickSuites {
             let turn = try await TestDisk.turn(); defer { turn.release() }
             let name = "ExplorerPrueba"
             let image = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).dmg")
-            let attach = TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
+            let attached = TestDisk.mount(name, image)
             defer {
                 if FileManager.default.fileExists(atPath: "/Volumes/\(name)") { _ = TestDisk.tool("/usr/sbin/diskutil", ["eject", "/Volumes/\(name)"]) }
                 try? FileManager.default.removeItem(at: image)
             }
-            try #require(attach == 0 && FileManager.default.fileExists(atPath: "/Volumes/\(name)"), "no se pudo montar la imagen de disco")
+            try #require(attached && FileManager.default.fileExists(atPath: "/Volumes/\(name)"), "no se pudo montar la imagen de disco")
             try await Task.sleep(for: .milliseconds(500))
             await #expect(processExitsWith: .success, "clic en el nombre del disco externo") {
                 try await Task { @MainActor in

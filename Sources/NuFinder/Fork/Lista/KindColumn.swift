@@ -18,7 +18,7 @@ enum KindColumn {
     /// Con la descripción, el del original (90/130).
     /// Con solo la extensión el ancho tiene tope: si no, la tabla recordaba el ancho anterior y seguía ancha.
     nonisolated static func width(mode: String?) -> (min: CGFloat, ideal: CGFloat, max: CGFloat?) {
-        mode == "extension" ? (36, 44, 70) : (90, 130, nil)
+        mode == "extension" ? (36, 66, 70) : (90, 130, nil)
     }
 
     static func width(defaults: UserDefaults = .standard) -> (min: CGFloat, ideal: CGFloat, max: CGFloat?) {

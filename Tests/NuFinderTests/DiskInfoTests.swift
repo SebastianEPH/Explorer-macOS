@@ -41,8 +41,7 @@ extension SidebarClickSuites {
                 if MountedDisks.isMounted(disk) { run("/usr/sbin/diskutil", ["eject", disk.path]) }
                 try? FileManager.default.removeItem(at: image)
             }
-            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "ExFAT", "-volname", name, image.path])
-            TestDisk.tool("/usr/bin/hdiutil", ["attach", "-quiet", "-readonly", image.path])
+            try #require(TestDisk.mount(name, image, format: "ExFAT", readOnly: true))
             let info = try #require(DiskInfo.load(disk))
             #expect(info.format == "exFAT" && info.isReadOnly && info.name == name)
         }

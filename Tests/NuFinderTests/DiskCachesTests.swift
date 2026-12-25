@@ -26,7 +26,7 @@ extension SidebarClickSuites { // en serie: monta un disco, y otras pruebas cuen
                 if MountedDisks.isMounted(disk) { run("/usr/sbin/diskutil", ["eject", disk.path]) }
                 try? FileManager.default.removeItem(at: image)
             }
-            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
+            try #require(TestDisk.mount(name, image))
             try #require(MountedDisks.isMounted(disk))
             let folder = disk.appendingPathComponent("carpeta", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

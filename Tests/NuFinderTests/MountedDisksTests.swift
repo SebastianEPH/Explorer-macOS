@@ -44,7 +44,7 @@ extension SidebarClickSuites {
                 if MountedDisks.isMounted(volume) { _ = try? run("/usr/sbin/diskutil", ["eject", volume.path]).waitUntilExit() }
                 try? FileManager.default.removeItem(at: image)
             }
-            TestDisk.tool("/usr/bin/hdiutil", ["create", "-quiet", "-size", "5m", "-fs", "HFS+", "-volname", name, image.path, "-attach"])
+            try #require(TestDisk.mount(name, image))
             let shown = try #require(HomeVolume.mounted().first { $0.url.path == volume.path })
             #expect(shown.name == name && shown.canEject)
 
