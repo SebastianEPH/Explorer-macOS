@@ -246,8 +246,6 @@
 "Desktop, Documents and Downloads" = "Escritorio, Documentos y Descargas";
 "Automation: System Events" = "Automatización: System Events";
 "Automation: iTerm" = "Automatización: iTerm";
-"Browse every folder without asking (Library, other volumes, protected files)." = "Abrir cualquier carpeta sin preguntar (Librería, otros discos, archivos protegidos).";
-"Bring the new iTerm window to the front and take it out of full screen." = "Traer al frente la ventana nueva de iTerm y sacarla de pantalla completa.";
 "Open your personal folders. Not needed if Full Disk Access is on." = "Abrir tus carpetas personales. No hace falta con Acceso total al disco.";
 "Control windows through System Events." = "Controlar ventanas mediante System Events.";
 "Open a new iTerm window in the current folder." = "Abrir una ventana nueva de iTerm en la carpeta actual.";
@@ -255,9 +253,6 @@
 "Request All" = "Solicitar todos";
 "Check Again" = "Volver a comprobar";
 "Open System Settings" = "Abrir Ajustes del Sistema";
-"macOS only lets you grant these yourself: accept the prompt or turn Explorer on in System Settings. Some changes need Explorer to restart." = "macOS solo permite que los concedas tú: acepta el aviso o activa Explorer en Ajustes del Sistema. Algunos cambios requieren reiniciar Explorer.";
-"Copy Explorer Path" = "Copiar ruta de Explorer";
-"If Explorer is not in the list, press + in System Settings, then ⌘⇧G, paste the path and choose Explorer." = "Si Explorer no aparece en la lista, pulsa + en Ajustes del Sistema, luego ⌘⇧G, pega la ruta y elige Explorer.";
 "Paste into Folder" = "Pegar en la carpeta";
 "Preview Pane" = "Vista previa";
 "Close Preview (View → Preview Pane to show it again)" = "Cerrar vista previa (Ver → Vista previa para volver a mostrarla)";
@@ -418,8 +413,6 @@
 "Couldn’t empty the Trash: %@. Explorer may need Full Disk Access (Settings → System)." = "No se pudo vaciar la Papelera: %@. Puede que Explorer necesite Acceso total al disco (Ajustes → Sistema).";
 "Applications" = "Aplicaciones";
 "Explorer needs Full Disk Access to show the Trash" = "Explorer necesita Acceso total al disco para mostrar la Papelera";
-"macOS protects the Trash. Turn on Explorer in Privacy & Security → Full Disk Access, then reopen Explorer." = "macOS protege la Papelera. Activa Explorer en Privacidad y seguridad → Acceso total al disco y vuelve a abrir Explorer.";
-"Open Settings" = "Abrir Ajustes";
 
 /* Fork: más permisos y ayuda para arrastrar */
 "External and Network Drives" = "Discos externos y de red";
@@ -428,10 +421,8 @@
 "Open USB drives, disks and network shares without being asked each time." = "Abrir USB, discos y carpetas de red sin que pregunte cada vez.";
 "Let Explorer replace itself in Applications when it updates." = "Permite que Explorer se reemplace en Aplicaciones al actualizarse.";
 "Close Finder and ask it for things when Explorer replaces it." = "Cerrar Finder y pedirle cosas cuando Explorer lo reemplaza.";
-"If Explorer is not in the list, drag its icon from the small window that appears into the list in System Settings." = "Si Explorer no aparece en la lista, arrastra su icono desde la ventanita que aparece hasta la lista de Ajustes del Sistema.";
 "Add Explorer" = "Añadir Explorer";
 "Drag Explorer into the “%@” list" = "Arrastra Explorer a la lista «%@»";
-"Drag to the list in System Settings" = "Arrástralo a la lista de Ajustes del Sistema";
 "Then turn on its switch. If it asks, reopen Explorer." = "Después activa su interruptor. Si lo pide, vuelve a abrir Explorer.";
 "Copied" = "Copiado";
 
@@ -1094,17 +1085,12 @@
 
 "Give Explorer permission" = "Dar permiso a Explorer";
 "Permission granted" = "Permiso concedido";
-"System Settings is open on “%@”." = "Ajustes del Sistema está abierto en «%@».";
 "If Explorer is in the list, turn on its switch. If not, drag this icon into the list:" = "Si Explorer está en la lista, activa su interruptor. Si no, arrastra este icono a la lista:";
 "This window checks by itself and closes when it’s done." = "Esta ventana lo comprueba sola y se cierra cuando esté listo.";
-"Asking macOS…" = "Preguntando a macOS…";
 "Granted." = "Concedido.";
-"Turn on Explorer in System Settings (it’s open now)." = "Activa Explorer en Ajustes del Sistema (ya está abierto).";
-"macOS didn’t grant it. Check System Settings → Privacy & Security." = "macOS no lo concedió. Revisa Ajustes del Sistema → Privacidad y seguridad.";
 
 "Connect an external or network drive to check it." = "Conecta un disco externo o de red para comprobarlo.";
 "No external or network drive is connected right now." = "Ahora mismo no hay ningún disco externo ni de red conectado.";
-"If Explorer is not in the list in System Settings, press + there and choose Explorer in Applications." = "Si Explorer no aparece en la lista de Ajustes del Sistema, pulsa + allí y elige Explorer en Aplicaciones.";
 
 "macOS didn’t start the SMB server." = "macOS no encendió el servidor SMB.";
 "macOS didn’t stop the SMB server." = "macOS no apagó el servidor SMB.";
@@ -1600,3 +1586,26 @@
 "Couldn’t extract “%@”: %@" = "No se pudo extraer «%@»: %@";
 "Show progress when extracting and compressing" = "Mostrar el progreso al extraer y comprimir";
 "How much is done, how long is left, Cancel, and Continue in Background (it stays in the status bar). Off: only a spinner, as before." = "Cuánto lleva, cuánto falta, Cancelar y Continuar en segundo plano (sigue en la barra de estado). Apagado: solo una ruedita, como antes.";
+"Turn on Explorer and use your fingerprint or password. If it isn’t in the list, press + and choose it in Applications." = "Activa Explorer y pon tu huella o tu contraseña. Si no está en la lista, pulsa + y elígelo en Aplicaciones.";
+"Press + below the list and choose Explorer in Applications." = "Pulsa + debajo de la lista y elige Explorer en Aplicaciones.";
+"Choose “%@”, confirm, and use your fingerprint or password." = "Elige «%@», confirma y pon tu huella o tu contraseña.";
+"If macOS offers “%@”, press it: Explorer opens again by itself." = "Si macOS te ofrece «%@», púlsalo: Explorer se vuelve a abrir solo.";
+"Go into “%@”." = "Entra en «%@».";
+"Turn on Explorer." = "Activa Explorer.";
+"macOS doesn’t let any app ask for this one with a prompt. Follow these steps in “%@”, the window next to this one:" = "macOS no deja que ninguna app pida este permiso con un aviso. Sigue estos pasos en «%@», la ventana de al lado:";
+"Waiting… Explorer notices by itself and comes back here." = "Esperando… Explorer se da cuenta solo y vuelve aquí.";
+"Granted. Restart Explorer to use it." = "Concedido. Reinicia Explorer para usarlo.";
+"Open “%@” Again" = "Volver a abrir «%@»";
+"Optional: bring the new iTerm window to the front and take it out of full screen." = "Opcional: poner delante la ventana nueva de iTerm y sacarla de pantalla completa.";
+"With a prompt" = "Con un aviso";
+"Press Request and answer the macOS prompt." = "Pulsa Solicitar y responde al aviso de macOS.";
+"By hand" = "A mano";
+"macOS doesn’t let any app ask for these with a prompt. Request opens the right place with the steps next to it, and Explorer comes back by itself." = "macOS no deja que ninguna app los pida con un aviso. Solicitar abre el sitio con los pasos al lado, y Explorer vuelve solo.";
+"It isn’t on yet. Press Request to see the steps again." = "Todavía no está activado. Pulsa Solicitar para ver los pasos otra vez.";
+"Answer the macOS prompt…" = "Responde al aviso de macOS…";
+"macOS hasn’t answered. Press Request to try again." = "macOS no ha respondido. Pulsa Solicitar para repetir.";
+"Not allowed. Press Request and macOS will ask you again." = "No permitido. Pulsa Solicitar y macOS te lo volverá a preguntar.";
+"This Explorer was compiled on this Mac and signed with its own certificate. Update it from the project (Scripts/install_local.sh): with the downloaded one, macOS would forget your permissions." = "Este Explorer se compiló en este Mac y va firmado con su propio certificado. Actualízalo desde el proyecto (Scripts/install_local.sh): con el descargado, macOS olvidaría tus permisos.";
+"For the Trash, Mail, Safari and other folders macOS protects. Your folders and drives work with the prompts above." = "Para la Papelera, Mail, Safari y otras carpetas que macOS protege. Tus carpetas y discos funcionan con los avisos de arriba.";
+"macOS protects the Trash, and doesn’t let any app ask for this with a prompt. Explorer shows you the steps next to the right screen." = "macOS protege la Papelera y no deja que ninguna app lo pida con un aviso. Explorer te enseña los pasos al lado de la pantalla correcta.";
+"Show Steps" = "Ver los pasos";

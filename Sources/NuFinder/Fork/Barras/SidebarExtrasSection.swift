@@ -147,15 +147,15 @@ struct SidebarExtrasRows: View {
         }
     }
 
-    /// La Papelera necesita «Acceso total al disco»: sin él, se explica y se ofrece abrir el ajuste.
+    /// La Papelera necesita «Acceso total al disco»: sin él, se explica y se ofrecen los pasos.
     private func openTrash() {
         if (try? FileManager.default.contentsOfDirectory(atPath: SidebarExtras.trashURL.path)) == nil {
             let alert = NSAlert()
             alert.messageText = String(localized: "Explorer needs Full Disk Access to show the Trash")
-            alert.informativeText = String(localized: "macOS protects the Trash. Turn on Explorer in Privacy & Security → Full Disk Access, then reopen Explorer.")
-            alert.addButton(withTitle: String(localized: "Open Settings"))
+            alert.informativeText = String(localized: "macOS protects the Trash, and doesn’t let any app ask for this with a prompt. Explorer shows you the steps next to the right screen.")
+            alert.addButton(withTitle: String(localized: "Show Steps"))
             alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runCentered() == .alertFirstButtonReturn { PermissionsService.open(.fullDisk) }
+            if alert.runCentered() == .alertFirstButtonReturn { PermissionGuide.shared.startFromAnywhere(.fullDisk) }
             return
         }
         browser.navigate(to: SidebarExtras.trashURL)

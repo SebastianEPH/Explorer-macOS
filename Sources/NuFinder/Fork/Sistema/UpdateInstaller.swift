@@ -21,8 +21,14 @@ enum UpdateInstaller {
     fi
     """
 
+    /// Instalada con `Scripts/install_local.sh` y el certificado propio de este Mac (`Scripts/local_signing.sh`).
+    static func isSignedOnThisMac(_ app: URL = Bundle.main.bundleURL) -> Bool {
+        guard let code = code(app), let certificate = (information(code)[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first else { return false }
+        return SecCertificateCopySubjectSummary(certificate) as String? == "Explorer Firma (este Mac)"
+    }
+
     /// La app descargada está entera (firma válida), es Explorer y, si la instalada va firmada con un certificado,
-    /// lleva el mismo. Una compilación local va firmada sin certificado: ahí solo se puede pedir lo primero.
+    /// lleva el mismo. Una firmada sin certificado no se puede comparar: ahí solo se puede pedir lo primero.
     static func isTrusted(_ app: URL, current: URL = Bundle.main.bundleURL) -> Bool {
         guard let new = code(app), SecStaticCodeCheckValidity(new, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate), nil) == errSecSuccess,
               identifier(new) != nil else { return false }

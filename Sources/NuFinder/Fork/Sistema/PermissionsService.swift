@@ -3,8 +3,8 @@ import ApplicationServices
 import SwiftUI
 
 /// Fork: Ajustes → Permisos. Muestra qué permisos de macOS tiene Explorer y permite pedirlos.
-/// macOS no deja concederlos desde la app: «Solicitar» muestra el aviso del sistema
-/// o abre el panel correspondiente de Ajustes del Sistema para que el usuario los active.
+/// macOS no deja concederlos desde la app: «Solicitar» muestra el aviso del sistema y, en los tres que no
+/// tienen aviso (`needsGuide`), abre Configuración del Sistema con los pasos al lado (`PermissionGuide`).
 enum PermissionKind: String, CaseIterable, Identifiable {
     case fullDisk, accessibility, folders, volumes, localNetwork, appManagement, finder, systemEvents, iTerm
 
@@ -26,8 +26,8 @@ enum PermissionKind: String, CaseIterable, Identifiable {
 
     var detail: LocalizedStringKey {
         switch self {
-        case .fullDisk: "Browse every folder without asking (Library, other volumes, protected files)."
-        case .accessibility: "Bring the new iTerm window to the front and take it out of full screen."
+        case .fullDisk: "For the Trash, Mail, Safari and other folders macOS protects. Your folders and drives work with the prompts above."
+        case .accessibility: "Optional: bring the new iTerm window to the front and take it out of full screen."
         case .folders: "Open your personal folders. Not needed if Full Disk Access is on."
         case .volumes: "Open USB drives, disks and network shares without being asked each time."
         case .localNetwork: "Connect to computers on your Wi‑Fi (SMB and FTP servers) and test your own server."
@@ -39,7 +39,7 @@ enum PermissionKind: String, CaseIterable, Identifiable {
     }
 
     var settingsURL: URL? {
-        let base = "x-apple.systempreferences:com.apple.preference.security?"
+        let base = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?" // el que indica Apple desde macOS 13
         switch self {
         case .fullDisk: return URL(string: base + "Privacy_AllFiles")
         case .accessibility: return URL(string: base + "Privacy_Accessibility")
@@ -88,6 +88,7 @@ enum PermissionsService {
             return AXIsProcessTrusted() ? .granted : .denied
         case .folders:
             if state(of: .fullDisk) == .granted { return .granted }
+            if let answers = answers(of: kind) { return combined(answers, all: true) }
             // Leer las tres carpetas no muestra avisos si ya se respondió; si alguna falla, falta permiso.
             let home = FileManager.default.homeDirectoryForCurrentUser
             let readable = ["Desktop", "Documents", "Downloads"].allSatisfy {
@@ -96,12 +97,13 @@ enum PermissionsService {
             return readable ? .granted : .denied
         case .volumes:
             if state(of: .fullDisk) == .granted { return .granted }
+            if let answers = answers(of: kind) { return combined(answers, all: false) } // extraíbles y de red: puede que solo se usen unos
             let volumes = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? [])
                 .filter { $0.path != "/" }
             guard !volumes.isEmpty else { return .unknown } // no hay discos conectados para comprobarlo
             return volumes.allSatisfy { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) != nil } ? .granted : .denied
         case .appManagement:
-            return appManagementState()
+            return answers(of: kind).map { combined($0, all: true) } ?? appManagementState()
         case .localNetwork:
             return localNetworkState()
         case .finder, .systemEvents, .iTerm:
@@ -109,24 +111,85 @@ enum PermissionsService {
         }
     }
 
-    /// Pide el permiso: aviso del sistema si existe, y si no, abre Ajustes del Sistema.
-    static func request(_ kind: PermissionKind) {
+    /// Lo que macOS tiene apuntado, sin preguntar nada: leer las carpetas para comprobarlo lanzaba el aviso solo con
+    /// abrir esta página, y todas las filas se quedaban en «?» hasta responderlo. nil = esta versión no lo ofrece.
+    private static func answers(of kind: PermissionKind) -> [PermissionState]? {
+        typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int32
+        guard let library = dlopen("/System/Library/PrivateFrameworks/TCC.framework/TCC", RTLD_NOW), let symbol = dlsym(library, "TCCAccessPreflight") else { return nil }
+        let preflight = unsafeBitCast(symbol, to: Preflight.self)
+        return services(of: kind).map { service in
+            switch preflight("kTCCService\(service)" as CFString, nil) {
+            case 0: .granted
+            case 1: .denied
+            default: .unknown // nunca se ha preguntado
+            }
+        }
+    }
+
+    /// Una fila puede juntar varios permisos: con uno rechazado, rechazado; `all` = tienen que estar todos.
+    static func combined(_ states: [PermissionState], all: Bool) -> PermissionState {
+        if states.contains(.denied) { return .denied }
+        return (all ? states.allSatisfy { $0 == .granted } : states.contains(.granted)) ? .granted : .unknown
+    }
+
+    static var hasExternalVolumes: Bool {
+        (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []).contains { $0.path != "/" }
+    }
+
+    /// Los servicios de macOS que guardan la respuesta de cada permiso.
+    static func services(of kind: PermissionKind) -> [String] {
         switch kind {
-        case .fullDisk, .appManagement:
-            open(kind)
+        case .fullDisk: ["SystemPolicyAllFiles"]
+        case .accessibility: ["Accessibility"]
+        case .folders: ["SystemPolicyDesktopFolder", "SystemPolicyDocumentsFolder", "SystemPolicyDownloadsFolder"]
+        case .volumes: ["SystemPolicyRemovableVolumes", "SystemPolicyNetworkVolumes"]
+        case .appManagement: ["SystemPolicyAppBundles"]
+        case .finder, .systemEvents, .iTerm: ["AppleEvents"]
+        case .localNetwork: [] // se guarda en otro sitio
+        }
+    }
+
+    /// Olvida la respuesta anterior de Explorer (solo la suya): tras un «No permitir», o si se dio a una versión
+    /// firmada de otra forma, macOS ya no volvía a preguntar.
+    static func reset(_ kind: PermissionKind) {
+        guard let id = Bundle.main.bundleIdentifier, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return } // nunca en pruebas
+        for service in services(of: kind) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            process.arguments = ["reset", service, id]
+            process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
+            if (try? process.run()) != nil { process.waitUntilExit() }
+        }
+    }
+
+    /// Pide con el aviso de macOS los que lo tienen. Tarda lo que se tarde en responder: fuera del hilo principal.
+    static func ask(_ kind: PermissionKind) -> PermissionState {
+        if state(of: kind) == .denied {
+            let automation: [PermissionKind] = [.finder, .systemEvents, .iTerm]
+            let kept = automation.contains(kind) ? automation.filter { $0 != kind && state(of: $0) == .granted } : []
+            reset(kind)
+            request(kind)
+            kept.forEach(request) // la automatización se olvida toda junta: se vuelve a pedir la que ya estaba concedida
+        } else {
+            request(kind)
+        }
+        return state(of: kind)
+    }
+
+    /// Hace lo que provoca el aviso de macOS.
+    private static func request(_ kind: PermissionKind) {
+        switch kind {
+        case .fullDisk, .appManagement, .accessibility:
+            break // sin aviso: `PermissionGuide`
         case .localNetwork:
             // Intentar conectar a un equipo de la red hace que macOS pregunte la primera vez.
             if localNetworkState() != .granted { Thread.sleep(forTimeInterval: 2) }
-            if localNetworkState() != .granted { open(kind) }
         case .volumes:
             // Leer cada volumen hace que macOS muestre su aviso (externos y de red).
             let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
             for volume in volumes where volume.path != "/" {
                 _ = try? FileManager.default.contentsOfDirectory(atPath: volume.path)
             }
-        case .accessibility:
-            let key = "AXTrustedCheckOptionPrompt" // = kAXTrustedCheckOptionPrompt
-            if !AXIsProcessTrustedWithOptions([key: true] as CFDictionary) { open(kind) }
         case .folders:
             // Leer cada carpeta hace que macOS muestre su aviso la primera vez.
             let home = FileManager.default.homeDirectoryForCurrentUser
@@ -142,8 +205,20 @@ enum PermissionsService {
                 NSWorkspace.shared.openApplication(at: app, configuration: config)
                 Thread.sleep(forTimeInterval: 1.5)
             }
-            if automationState(id, ask: true) == .denied { open(kind) }
+            _ = automationState(id, ask: true)
         }
+    }
+
+    /// El acceso completo al disco no se nota en la app abierta hasta reiniciarla, pero sí en un programa que ella lance.
+    static func isGrantedForNewProcesses(_ kind: PermissionKind) -> Bool {
+        guard kind == .fullDisk, let folder = fullDiskProbes.first(where: { $0.pathExtension.isEmpty && FileManager.default.fileExists(atPath: $0.path) }) else { return false }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/ls")
+        process.arguments = [folder.path]
+        process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return false }
+        process.waitUntilExit()
+        return process.terminationStatus == 0
     }
 
     static func open(_ kind: PermissionKind) {
@@ -151,8 +226,8 @@ enum PermissionsService {
         if let url = kind.settingsURL { NSWorkspace.shared.open(url) }
     }
 
-    /// macOS solo pone una app en la lista de «Acceso total al disco» cuando ha intentado
-    /// leer algo protegido. Se intenta (sin efecto si no hay permiso) antes de abrir el panel.
+    /// Antes de macOS 27.3 una app solo salía en la lista de «Acceso total al disco» cuando había intentado
+    /// leer algo protegido (desde 27.3 hay que añadirla con «+»). Se intenta (sin efecto si no hay permiso) antes de abrir el panel.
     private static func touchProtectedFiles() {
         let library = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library")
         for relative in ["Application Support/com.apple.TCC/TCC.db", "Safari/Bookmarks.plist",
@@ -263,12 +338,6 @@ enum PermissionsService {
         return ok ? .granted : .denied
     }
 
-    /// Para el botón «+» de Ajustes del Sistema cuando Explorer no aparece en la lista.
-    static func copyAppPath() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(Bundle.main.bundlePath, forType: .string)
-    }
-
     private static func automationState(_ bundleID: String, ask: Bool) -> PermissionState {
         var target = AEAddressDesc()
         let status: OSStatus = bundleID.withCString { pointer in
@@ -286,76 +355,38 @@ enum PermissionsService {
     }
 }
 
-/// Sección «Permissions» de Ajustes.
+/// Ajustes → Sistema → Permisos: primero los que macOS pide con un aviso; después los que hay que activar a mano.
 struct PermissionsSection: View {
+    @ObservedObject private var guide = PermissionGuide.shared
     @State private var states: [PermissionKind: PermissionState] = [:]
     /// Qué pasó al pulsar «Solicitar» en cada fila (antes no se decía nada y parecía no funcionar).
     @State private var results: [PermissionKind: String] = [:]
+    @State private var asking = false
+
+    private static let direct = PermissionKind.allCases.filter { !$0.needsGuide }
 
     var body: some View {
-        Section("Permissions") {
-            ForEach(PermissionKind.allCases) { kind in
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: (states[kind] ?? .unknown).symbol)
-                        .foregroundStyle((states[kind] ?? .unknown).color)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(kind.title)
-                        Text(kind.detail).font(.caption).foregroundStyle(.secondary)
-                        if kind == .volumes, states[kind] == .unknown, results[kind] == nil {
-                            Text("Connect an external or network drive to check it.").font(.caption).foregroundStyle(.secondary)
-                        }
-                        if let result = results[kind] {
-                            Text(result).font(.caption).foregroundStyle(states[kind] == .granted ? Color.green : Color.orange)
-                        }
-                    }
-                    Spacer()
-                    if states[kind] != .granted {
-                        Button("Request") {
-                            results[kind] = String(localized: "Asking macOS…")
-                            DispatchQueue.global(qos: .userInitiated).async {
-                                PermissionsService.request(kind)
-                                Thread.sleep(forTimeInterval: 0.5)
-                                let state = PermissionsService.state(of: kind)
-                                DispatchQueue.main.async {
-                                    states[kind] = state
-                                    results[kind] = state == .granted
-                                        ? String(localized: "Granted.")
-                                        : kind == .volumes && state == .unknown
-                                            ? String(localized: "No external or network drive is connected right now.")
-                                        : [.fullDisk, .accessibility, .appManagement, .finder, .systemEvents, .iTerm].contains(kind)
-                                            ? String(localized: "Turn on Explorer in System Settings (it’s open now).")
-                                            : String(localized: "macOS didn’t grant it. Check System Settings → Privacy & Security.")
-                                }
-                            }
-                        }
-                    }
-                    Button { PermissionsService.open(kind) } label: { Image(systemName: "gear") }
-                        .buttonStyle(.borderless)
-                        .help(Text("Open System Settings"))
-                }
+        Section {
+            ForEach(Self.direct) { kind in
+                row(kind) { ask([kind]) }
             }
             AdminPermissionRow() // Fork: permiso de administrador con Touch ID, recordado
             KeychainPermissionRow() // Fork: contraseñas de FTP en el Llavero, sin avisos sueltos
             HStack {
-                Button("Request All") {
-                    DispatchQueue.global(qos: .userInitiated).async {
-                        for kind in PermissionKind.allCases where states[kind] != .granted {
-                            PermissionsService.request(kind)
-                        }
-                        refresh()
-                    }
-                }
+                Button("Request All") { ask(Self.direct.filter { states[$0] != .granted }) }.disabled(asking)
                 Button("Check Again") { refresh() }
-                Spacer()
-                Button("Copy Explorer Path") { PermissionsService.copyAppPath() }
-                    .help(Text(Bundle.main.bundlePath))
             }
-            Text("If Explorer is not in the list in System Settings, press + there and choose Explorer in Applications.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text("macOS only lets you grant these yourself: accept the prompt or turn Explorer on in System Settings. Some changes need Explorer to restart.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        } header: {
+            Text("With a prompt")
+            Text("Press Request and answer the macOS prompt.")
+        }
+        Section {
+            ForEach(PermissionKind.allCases.filter(\.needsGuide)) { kind in
+                row(kind) { results[kind] = nil; guide.start(kind) }
+            }
+        } header: {
+            Text("By hand")
+            Text("macOS doesn’t let any app ask for these with a prompt. Request opens the right place with the steps next to it, and Explorer comes back by itself.")
         }
         .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -363,11 +394,57 @@ struct PermissionsSection: View {
         }
     }
 
+    private func row(_ kind: PermissionKind, request: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: (states[kind] ?? .unknown).symbol)
+                .foregroundStyle((states[kind] ?? .unknown).color)
+            VStack(alignment: .leading, spacing: 2) {
+                if kind.needsGuide, let name = kind.systemName { Text(verbatim: name) } else { Text(kind.title) } // como se llama en la pantalla de macOS
+                Text(kind.detail).font(.caption).foregroundStyle(.secondary)
+                if kind == .volumes, states[kind] == .unknown, results[kind] == nil, !PermissionsService.hasExternalVolumes {
+                    Text("Connect an external or network drive to check it.").font(.caption).foregroundStyle(.secondary)
+                }
+                if let result = results[kind] ?? outcome(kind) {
+                    Text(result).font(.caption).foregroundStyle(states[kind] == .granted ? Color.green : Color.orange)
+                }
+            }
+            Spacer()
+            if states[kind] != .granted { Button("Request", action: request).disabled(asking) }
+            Button { PermissionsService.open(kind) } label: { Image(systemName: "gear") }
+                .buttonStyle(.borderless)
+                .help(Text("Open System Settings"))
+        }
+    }
+
+    private func outcome(_ kind: PermissionKind) -> String? {
+        guard let outcome = guide.outcome, outcome.kind == kind else { return nil }
+        return outcome.state == .granted ? String(localized: "Granted.") : String(localized: "It isn’t on yet. Press Request to see the steps again.")
+    }
+
+    /// De uno en uno: si no, los avisos de macOS se amontonan.
+    private func ask(_ kinds: [PermissionKind]) {
+        asking = true
+        Task {
+            for kind in kinds {
+                results[kind] = String(localized: "Answer the macOS prompt…")
+                let state = await Task.detached { PermissionsService.ask(kind) }.value
+                states[kind] = state
+                results[kind] = switch state {
+                case .granted: String(localized: "Granted.")
+                case .unknown where kind == .volumes && !PermissionsService.hasExternalVolumes: String(localized: "No external or network drive is connected right now.")
+                case .unknown: String(localized: "macOS hasn’t answered. Press Request to try again.")
+                case .denied: String(localized: "Not allowed. Press Request and macOS will ask you again.")
+                }
+                if state == .denied && kind == .localNetwork { results[kind] = nil; guide.start(kind) } // este no se puede volver a preguntar
+            }
+            asking = false
+            refresh()
+        }
+    }
+
     private func refresh() {
-        DispatchQueue.global(qos: .userInitiated).async {
-            var result: [PermissionKind: PermissionState] = [:]
-            for kind in PermissionKind.allCases { result[kind] = PermissionsService.state(of: kind) }
-            DispatchQueue.main.async { states = result }
+        for kind in PermissionKind.allCases { // cada fila por su cuenta: la que tarde no deja a las demás en «?»
+            Task { states[kind] = await Task.detached { PermissionsService.state(of: kind) }.value }
         }
     }
 }

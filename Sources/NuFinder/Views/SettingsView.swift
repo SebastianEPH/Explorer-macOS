@@ -63,6 +63,7 @@ struct SettingsView: View {
         .onChange(of: commandPaletteKey) { _, value in commandPaletteKey = sanitized(value, fallback: "p") }
         .onChange(of: terminalKey) { _, value in terminalKey = sanitized(value, fallback: "t") }
         .frame(minWidth: 780, minHeight: 720)
+        .permissionGuide() // Fork: los pasos para activar un permiso
     }
 
     // Fork: apartados de la pestaña General (mismo contenido que antes, ahora separado).

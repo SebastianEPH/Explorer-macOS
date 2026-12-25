@@ -2,11 +2,13 @@
 # Compila, prueba, firma e instala Explorer en este Mac (sin GitHub).
 # Uso: sh Scripts/install_local.sh            (sin pruebas, rápido)
 #      sh Scripts/install_local.sh --tests    (con todas las pruebas antes)
-#      sh Scripts/install_local.sh --sin-certificado   (sin «Explorer Firma»: macOS olvida los permisos)
+#      sh Scripts/install_local.sh --sin-certificado   (firma suelta: macOS olvida los permisos)
+# Firma con «Explorer Firma» si está en el llavero y, si no, con el certificado propio de este Mac
+# (Scripts/local_signing.sh, lo crea la primera vez): los permisos de macOS se dan una sola vez.
 set -e
 cd "$(dirname "$0")/.."
 
-TESTS=0; SIGN="Explorer Firma"
+TESTS=0; SIGN="Explorer Firma"; KEYCHAIN=""
 for option in "$@"; do
   case "$option" in
     --tests) TESTS=1 ;;
@@ -15,13 +17,16 @@ for option in "$@"; do
   esac
 done
 
-# Antes de compilar: sin el certificado, codesign fallaba al final y se quedaba instalada la versión vieja.
+# Antes de compilar: si falla la firma, no se toca lo instalado.
+SIGN_NAME="$SIGN"
 if [ "$SIGN" != "-" ] && ! security find-identity -p codesigning | grep -q "\"$SIGN\""; then
-  echo "No se instala nada: el certificado «${SIGN}» no está en el llavero de este Mac."
-  echo "  · Para recuperarlo, abre tu copia (.p12) con Acceso a Llaveros y repite."
-  echo "  · Para instalar sin él: sh Scripts/install_local.sh --sin-certificado"
-  echo "    (macOS lo tomará por otra app: habrá que volver a dar los permisos en Ajustes → Sistema → Permisos)"
-  exit 3
+  LOCAL=$(sh Scripts/local_signing.sh) || {
+    echo "No se instala nada: no se pudo preparar el certificado de este Mac."
+    echo "  · Para instalar sin él: sh Scripts/install_local.sh --sin-certificado"
+    echo "    (macOS lo tomará por otra app: habrá que volver a dar los permisos en Ajustes → Sistema → Permisos)"
+    exit 3
+  }
+  SIGN="${LOCAL%%|*}"; KEYCHAIN="${LOCAL#*|}"; SIGN_NAME="el certificado de este Mac"
 fi
 
 if [ "$TESTS" = 1 ]; then
@@ -44,12 +49,14 @@ VERSION=$(sh Scripts/version.sh) # feat: sube Y, fix:/remove: suben Z
 /usr/libexec/PlistBuddy -c "Set :FLBuildNumber 9999" "$PLIST" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Add :FLBuildNumber string 9999" "$PLIST"
 
-if [ "$SIGN" = "-" ]; then echo "==> Firmando sin certificado (macOS olvidará los permisos)"; else echo "==> Firmando con «${SIGN}» (conserva los permisos de macOS)"; fi
-codesign --force --deep --sign "$SIGN" "$APP"
+if [ "$SIGN" = "-" ]; then echo "==> Firmando sin certificado (macOS olvidará los permisos)"; else echo "==> Firmando con ${SIGN_NAME} (conserva los permisos de macOS)"; fi
+if [ -n "$KEYCHAIN" ]; then codesign --force --deep --keychain "$KEYCHAIN" --sign "$SIGN" "$APP"
+else codesign --force --deep --sign "$SIGN" "$APP"; fi
 codesign --verify --deep --strict "$APP"
 
 echo "==> Instalando Explorer $VERSION"
 RUNNING="/Applications/Explorer.app/Contents/MacOS/Explorer"
+rm -f "$(getconf DARWIN_USER_TEMP_DIR)com.explorer.permission" # si se estaba activando un permiso, que no se abra la versión vieja
 osascript -e 'tell application id "com.miguelrodriguez.NuFinder" to quit' 2>/dev/null || true
 # Esperar de verdad a que se cierre (antes: 2 s fijos y, si no se cerraba, seguía la versión vieja).
 for _ in $(seq 1 30); do pgrep -f "$RUNNING" >/dev/null || break; sleep 0.5; done

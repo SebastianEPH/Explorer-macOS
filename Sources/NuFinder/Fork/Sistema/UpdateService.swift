@@ -84,6 +84,9 @@ final class UpdateService {
                 throw UpdateError(String(localized: "The .zip file does not contain the app."))
             }
             guard UpdateInstaller.isTrusted(newApp) else {
+                if UpdateInstaller.isSignedOnThisMac() {
+                    throw UpdateError(String(localized: "This Explorer was compiled on this Mac and signed with its own certificate. Update it from the project (Scripts/install_local.sh): with the downloaded one, macOS would forget your permissions."))
+                }
                 throw UpdateError(String(localized: "The downloaded app is damaged or isn’t signed by the same author."))
             }
 

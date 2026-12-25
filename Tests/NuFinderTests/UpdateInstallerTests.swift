@@ -79,6 +79,35 @@ struct UpdateInstallerTests {
         #expect(!UpdateInstaller.isTrusted(same, current: current))
     }
 
+    // El certificado propio de este Mac: dos versiones son «la misma app» para macOS (los permisos se dan una vez),
+    // una firmada de otra forma no, y el guion no toca los llaveros de la persona.
+    @Test func thisMacsCertificateKeepsTheIdentity() throws {
+        let (root, apps, _) = try scene()
+        defer { try? fm.removeItem(at: root) }
+        let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let folder = root.appendingPathComponent("firma"), result = root.appendingPathComponent("salida"), lists = root.appendingPathComponent("listas")
+        #expect(try sh(["-c", "security list-keychains > '\(lists.path)1' && sh '\(project.path)/Scripts/local_signing.sh' '\(folder.path)' > '\(result.path)' && sh '\(project.path)/Scripts/local_signing.sh' '\(folder.path)' | cmp - '\(result.path)' && security list-keychains | cmp - '\(lists.path)1'"]) == 0, "la segunda vez reutiliza el mismo")
+        let parts = try String(contentsOf: result, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "|").map(String.init)
+        #expect(parts.count == 2 && parts[0].count == 40)
+        for name in ["firma.keychain-db", ".clave"] {
+            #expect(try fm.attributesOfItem(atPath: folder.appendingPathComponent(name).path)[.posixPermissions] as? Int == 0o600)
+        }
+        func signed(_ version: String, local: Bool = true) throws -> URL {
+            let url = apps.appendingPathComponent("\(version).app"), macos = url.appendingPathComponent("Contents/MacOS")
+            try fm.createDirectory(at: macos, withIntermediateDirectories: true)
+            try fm.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: macos.appendingPathComponent("x"))
+            let info: [String: Any] = ["CFBundleIdentifier": "a.b", "CFBundleExecutable": "x", "CFBundlePackageType": "APPL", "CFBundleShortVersionString": version]
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: url.appendingPathComponent("Contents/Info.plist"))
+            let how = local ? "--keychain '\(parts[1])' --sign \(parts[0])" : "--sign -"
+            #expect(try sh(["-c", "/usr/bin/codesign --force \(how) '\(url.path)'"]) == 0)
+            return url
+        }
+        let one = try signed("1"), two = try signed("2"), other = try signed("3", local: false)
+        #expect(UpdateInstaller.isTrusted(two, current: one))
+        #expect(!UpdateInstaller.isTrusted(other, current: one), "la descargada, con otra firma, no se pone encima")
+        #expect(UpdateInstaller.isSignedOnThisMac(one) && !UpdateInstaller.isSignedOnThisMac(other))
+    }
+
     // Lo pedido falla y la regla se instala bien: el resultado tiene que ser el fallo.
     @Test func administratorErrorsAreNotHidden() throws {
         #expect(try sh(["-c", AdminAuthorization.combined("exit 7", thenInstalling: "true")]) == 7)

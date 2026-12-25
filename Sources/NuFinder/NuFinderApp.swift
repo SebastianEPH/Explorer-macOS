@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SMBServerController.shared.start() // Fork: estado del servidor SMB (solo publica cambios)
         DefaultFileViewer.start() // Fork: «Mostrar en Finder» de otras apps abre Explorer
         CacheCleanup.start() // Fork: limpieza periódica de la caché
+        PermissionGuide.shared.resume() // Fork: vuelve a Permisos si macOS cerró Explorer para aplicar uno
         DiskCaches.start() // Fork: al retirar un disco se sueltan sus iconos y miniaturas
         WindowsKeyboard.start() // Fork: teclas del Explorador de Windows
         DispatchQueue.main.async { MenuBarSettings.startCleaning() } // Fork: sin «Autorrelleno» en Edición
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        PermissionReopener.appWillTerminate() // Fork
         NotificationCenter.default.removeObserver(self)
     }
 
