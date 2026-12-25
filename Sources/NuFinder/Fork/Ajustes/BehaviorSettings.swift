@@ -234,6 +234,7 @@ struct FileBehaviorSection: View {
                 ArchiveFormatsToggle() // Fork
                 ArchiveProgressToggle()
                 FileContentToggle() // Fork
+                PackageOpenToggle() // Fork: las .app se ejecutan
             }
         }
         if shows("panels") {

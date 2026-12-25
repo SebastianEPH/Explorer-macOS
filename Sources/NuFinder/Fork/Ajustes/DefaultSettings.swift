@@ -41,6 +41,8 @@ enum DefaultSettings {
             "archive.moreFormats": true,
             "archive.showsProgress": true,
             "files.detectContent": true,
+            "files.openPackages": true,
+            "files.runCommandFiles": true,
             "middleClick.closesTab": true,
             "tabs.detachByDrag": true,
             "tabs.missingFolder": "message",
@@ -135,7 +137,7 @@ enum DefaultSettings {
             values.merge(saved) { _, new in new }
         }
         defaults.register(defaults: values)
-        if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); startSaving() }
+        if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); PackageOpen.migrate(defaults); startSaving() }
     }
 
     /// Escribe en el archivo lo guardado ahora (solo ajustes).

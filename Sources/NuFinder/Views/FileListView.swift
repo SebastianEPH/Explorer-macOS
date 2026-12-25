@@ -533,7 +533,7 @@ struct FileListView: View {
 
     private func scheduleSpringOpen(_ item: FileItem, targeted: Bool) {
         springOpenTask?.cancel()
-        guard targeted, item.isDirectory else { return }
+        guard targeted, PackageOpen.isFolder(item) else { return } // Fork: no entrar en una app al arrastrar encima
         springOpenTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
@@ -609,7 +609,7 @@ struct FileListView: View {
         case .openInNewWindow:
             Button("Open in New Window") { WindowService.open(at: item.url) }
         case .showPackageContents:
-            if item.isPackage {
+            if PackageOpen.isPackage(item.url) { // Fork: también si es un enlace (Safari)
                 Button("Show Package Contents") { browser.navigate(to: item.url) }
             }
         case .quickLook:

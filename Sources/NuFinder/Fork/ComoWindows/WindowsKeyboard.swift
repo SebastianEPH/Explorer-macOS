@@ -131,8 +131,8 @@ enum WindowsKeyboard {
     /// Intro con varios elementos: un archivo se abre con su app; una sola carpeta se abre aquí;
     /// varias carpetas, cada una en su pestaña (Windows abre ventanas; aquí pestañas, como la rueda).
     private static func openItems(_ items: [FileItem], in browser: BrowserModel) {
-        let folders = items.filter(\.isDirectory)
-        let files = items.filter { !$0.isDirectory }
+        let folders = items.filter(PackageOpen.isFolder)
+        let files = items.filter { !PackageOpen.isFolder($0) }
         files.forEach { browser.open($0) }
         if folders.count == 1 && files.isEmpty { browser.open(folders[0]); return }
         folders.forEach { browser.newTab(at: $0.url) }

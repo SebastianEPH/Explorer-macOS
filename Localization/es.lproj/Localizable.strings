@@ -1609,3 +1609,15 @@
 "For the Trash, Mail, Safari and other folders macOS protects. Your folders and drives work with the prompts above." = "Para la Papelera, Mail, Safari y otras carpetas que macOS protege. Tus carpetas y discos funcionan con los avisos de arriba.";
 "macOS protects the Trash, and doesn’t let any app ask for this with a prompt. Explorer shows you the steps next to the right screen." = "macOS protege la Papelera y no deja que ninguna app lo pida con un aviso. Explorer te enseña los pasos al lado de la pantalla correcta.";
 "Show Steps" = "Ver los pasos";
+"Run “%@”?" = "¿Ejecutar «%@»?";
+"It doesn’t have permission to run. Explorer will give it that permission and open it in Terminal. Do it only if you know where it comes from." = "No tiene permiso para ejecutarse. Explorer se lo dará y lo abrirá en Terminal. Hazlo solo si sabes de dónde viene.";
+"Run" = "Ejecutar";
+"Open apps instead of entering them" = "Ejecutar las apps en vez de entrar en ellas";
+"Double-clicking a .app runs it. Everything else macOS treats as a single file (.workflow, .prefPane, .photoslibrary, .xcodeproj…) opens with its app. To see inside: right-click → Show Package Contents. Off: they open as folders, as before." = "El doble clic en una .app la ejecuta. Lo demás que macOS trata como un solo archivo (.workflow, .prefPane, .photoslibrary, .xcodeproj…) se abre con su app. Para ver lo de dentro: clic derecho → Mostrar contenido del paquete. Apagado: se abren como carpetas, como antes.";
+"Preview: double-click on “Game.app”" = "Vista previa: doble clic en «Juego.app»";
+"The app runs" = "Se ejecuta la app";
+"Run .command and .tool files without permission" = "Ejecutar los .command y .tool sin permiso";
+"If a script lost its permission to run (common in downloads), asks and gives it before opening it in Terminal. Off: Terminal shows an error, as before." = "Si un guion perdió el permiso para ejecutarse (pasa mucho en las descargas), pregunta y se lo da antes de abrirlo en Terminal. Apagado: Terminal muestra un error, como antes.";
+"Preview: double-click on “install.command”" = "Vista previa: doble clic en «instalar.command»";
+"Asks, then runs in Terminal" = "Pregunta y se ejecuta en Terminal";
+"Terminal: you don’t have access privileges" = "Terminal: no tienes privilegios de acceso";

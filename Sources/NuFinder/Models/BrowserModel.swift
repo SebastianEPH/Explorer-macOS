@@ -905,6 +905,7 @@ final class BrowserModel: ObservableObject {
     }
 
     func open(_ item: FileItem) {
+        if PackageOpen.open(item) || CommandFile.open(item) { return } // Fork: una .app se ejecuta, no se entra en ella
         if item.isDirectory { navigate(to: item.url) }
         else if !FileContentType.open(item) && !WindowsOpen.open(item) { NSWorkspace.shared.open(item.url) } // Fork: sin extensión, según su contenido; sin app, «¿Cómo quieres abrirlo?»
     }
