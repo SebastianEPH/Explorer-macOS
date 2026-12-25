@@ -232,6 +232,7 @@ struct FileBehaviorSection: View {
                 TrashBarToggle() // Fork
                 WindowsReplaceToggle() // Fork
                 ArchiveFormatsToggle() // Fork
+                ArchiveProgressToggle()
                 FileContentToggle() // Fork
             }
         }

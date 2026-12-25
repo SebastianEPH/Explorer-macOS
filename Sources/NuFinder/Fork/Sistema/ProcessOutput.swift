@@ -7,12 +7,14 @@ enum ProcessOutput {
     private final class Box: @unchecked Sendable { var data = Data() }
 
     static func run(_ process: Process, output: Pipe, errors: Pipe) throws -> (output: Data, errors: Data) {
-        try process.run()
+        let job = ArchiveJob.current // si se cancela, este programa se corta
+        if let job { try job.launch(process) } else { try process.run() }
         let box = Box(), done = DispatchSemaphore(value: 0), handle = errors.fileHandleForReading
         Thread.detachNewThread { box.data = handle.readDataToEndOfFile(); done.signal() }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         done.wait()
         process.waitUntilExit()
+        try job?.finished(process)
         return (data, box.data)
     }
 }

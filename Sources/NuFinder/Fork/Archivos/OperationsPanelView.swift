@@ -31,18 +31,25 @@ struct OperationsPanelView: View {
             }
         }
         .frame(minWidth: 600, idealWidth: 640, minHeight: 360, idealHeight: 420)
-        .onAppear { wasRunning = isRunning }
+        .onAppear {
+            wasRunning = isRunning
+            // Algo pequeño puede acabar antes de que el panel se dibuje: sin esto se quedaba abierto para siempre.
+            if !isRunning, let finished = operations.operations.first?.finishedAt, Date().timeIntervalSince(finished) < 2 { closeSoon() }
+        }
         .onChange(of: isRunning) { _, running in
             if running { wasRunning = true; return }
-            guard wasRunning, autoClose else { return }
+            guard wasRunning else { return }
             wasRunning = false
-            let finishedWithProblems = operations.operations.prefix(5).contains { $0.error != nil }
-            guard !finishedWithProblems else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                if !isRunning {
-                    operations.showsDetails = false
-                    operations.clearCompleted() // sin historial: solo se ve lo que está en curso
-                }
+            closeSoon()
+        }
+    }
+
+    private func closeSoon() {
+        guard autoClose, !operations.operations.prefix(5).contains(where: { $0.error != nil }) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            if !isRunning {
+                operations.showsDetails = false
+                operations.clearCompleted() // sin historial: solo se ve lo que está en curso
             }
         }
     }

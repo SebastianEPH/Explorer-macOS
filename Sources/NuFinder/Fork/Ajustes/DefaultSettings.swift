@@ -39,6 +39,7 @@ enum DefaultSettings {
             "drag.copyWithShift": true,
             "trash.showBar": true,
             "archive.moreFormats": true,
+            "archive.showsProgress": true,
             "files.detectContent": true,
             "middleClick.closesTab": true,
             "tabs.detachByDrag": true,

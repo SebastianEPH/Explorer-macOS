@@ -87,6 +87,7 @@ final class BrowserModel: ObservableObject {
     @Published var tagText = ""
     @Published var detailTitle: String?
     @Published var detailText = ""
+    @Published var archiveJobs: [ArchiveJob] = [] // Fork: descomprimir y comprimir en marcha
 
     private var history: [URL] = []
     private var historyIndex = -1
@@ -819,6 +820,7 @@ final class BrowserModel: ObservableObject {
         let baseName = sources.count == 1 ? (FileItem.isNavigableDirectory(sources[0]) && !["app"].contains(sources[0].pathExtension) ? sources[0] : sources[0].deletingPathExtension()).lastPathComponent : "Archive" // Fork: la carpeta «v1.2» no es «v1.zip»
         let desired = currentURL.appendingPathComponent("\(baseName).zip")
         let destination = FileOperationManager.uniqueDestination(for: desired, in: currentURL)
+        if ArchiveWork.compress(sources, to: destination, in: self) { return } // Fork: con progreso y Cancelar
         detailTitle = String(localized: "Creating Archive…")
         detailText = ""
         Task {
@@ -842,6 +844,7 @@ final class BrowserModel: ObservableObject {
     func extractSelectedArchives() {
         let archives = selection.filter(ArchiveService.isArchive)
         guard !archives.isEmpty else { return }
+        if ArchiveWork.extract(archives.sorted { $0.path < $1.path }, in: self) { return } // Fork: con progreso y Cancelar
         detailTitle = String(localized: "Extracting Archive…")
         detailText = ""
         Task {
@@ -1054,7 +1057,7 @@ final class BrowserModel: ObservableObject {
         objectWillChange.send()
     }
 
-    private func registerUndo(_ action: @escaping () -> Void) {
+    func registerUndo(_ action: @escaping () -> Void) { // Fork: sin «private» (ArchiveWork)
         undoActions.append(action)
         objectWillChange.send()
     }

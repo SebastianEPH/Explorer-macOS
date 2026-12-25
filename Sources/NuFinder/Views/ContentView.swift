@@ -116,6 +116,7 @@ struct ContentView: View {
                 .environmentObject(operations)
         }
         .diskInfoSheet(browser) // Fork: información del disco
+        .archiveProgressSheet(browser) // Fork: progreso al descomprimir
         .sheet(item: $browser.itemForInfo) { item in
             FileInfoView(item: item)
                 .environmentObject(browser)

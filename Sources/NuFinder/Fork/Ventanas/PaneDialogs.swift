@@ -41,6 +41,7 @@ struct PaneDialogs: ViewModifier {
         .background {
             Color.clear
                 .diskInfoSheet(browser)
+                .archiveProgressSheet(browser)
                 .sheet(isPresented: $browser.showsBatchRenamePrompt) { BatchRenameView().environmentObject(browser) }
                 .sheet(isPresented: $browser.showsConnectToServer) { ConnectToServerView().environmentObject(browser) }
                 .sheet(isPresented: $browser.showsCommandPalette) {

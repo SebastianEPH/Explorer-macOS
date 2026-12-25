@@ -125,6 +125,7 @@ struct StatusBarView: View {
                 Divider()
                 HStack(spacing: 0) {
                     StatusBarContent(data: data, viewMode: $browser.viewMode)
+                    ForEach(browser.archiveJobs) { job in ArchiveJobBadge(job: job) { job.isShown = true; browser.objectWillChange.send() } } // descomprimiendo en segundo plano
                     if showsSlider { IconSizeSliderView(browser: browser).padding(.trailing, 10) } // Fork: tamaño de iconos, abajo a la derecha
                 }
             }

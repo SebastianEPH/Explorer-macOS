@@ -1591,3 +1591,12 @@
 "Only in search results" = "Solo en resultados de búsqueda";
 "Explorer menu: Permissions" = "Menú Explorer: Permisos";
 "Invalid name" = "Nombre no válido";
+"Extracting “%@”" = "Extrayendo «%@»";
+"Compressing “%@”" = "Comprimiendo «%@»";
+"Continue in Background" = "Continuar en segundo plano";
+"Reading the archive…" = "Leyendo el archivo…";
+"Compressing…" = "Comprimiendo…";
+"%@ left" = "quedan %@";
+"Couldn’t extract “%@”: %@" = "No se pudo extraer «%@»: %@";
+"Show progress when extracting and compressing" = "Mostrar el progreso al extraer y comprimir";
+"How much is done, how long is left, Cancel, and Continue in Background (it stays in the status bar). Off: only a spinner, as before." = "Cuánto lleva, cuánto falta, Cancelar y Continuar en segundo plano (sigue en la barra de estado). Apagado: solo una ruedita, como antes.";

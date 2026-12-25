@@ -62,8 +62,10 @@ enum ArchiveFormats {
         process.arguments = ["-c", archive.path]
         process.standardOutput = handle
         process.standardError = errors
-        try process.run()
+        let job = ArchiveJob.current
+        if let job { try job.launch(process) } else { try process.run() }
         process.waitUntilExit()
+        try job?.finished(process)
         guard process.terminationStatus == 0 else {
             let message = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
             throw NSError(domain: "Explorer.Archive", code: Int(process.terminationStatus),

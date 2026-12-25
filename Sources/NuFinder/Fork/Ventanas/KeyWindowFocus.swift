@@ -49,6 +49,8 @@ final class KeyWindowFocus: ObservableObject {
     func isBrowserWindow(_ window: NSWindow) -> Bool { entries.object(forKey: window) != nil }
     /// Modelo principal de una ventana concreta.
     func browser(for window: NSWindow) -> BrowserModel? { (entries.object(forKey: window) as? Box<Entry>)?.value.browser }
+    /// Operaciones de archivos (copiar, mover) de una ventana concreta.
+    func operations(for window: NSWindow) -> FileOperationManager? { (entries.object(forKey: window) as? Box<Entry>)?.value.operations }
 
     private func follow(_ model: BrowserModel) {
         guard model !== browser else { return }
