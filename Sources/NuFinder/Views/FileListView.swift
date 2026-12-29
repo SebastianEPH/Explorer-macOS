@@ -109,9 +109,9 @@ struct FileListView: View {
                 .padding(.vertical, 3)
                 .background {
                     RoundedRectangle(cornerRadius: 5)
-                        .fill(selectionColor(for: item.url))
+                        .fill(ListRowHighlight.isOn ? .clear : selectionColor(for: item.url)) // Fork: en gris y con contorno, la fila entera
                 }
-                .background { HoverFill(tracker: hover, url: item.url, active: SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 5) } // Fork
+                .background { HoverFill(tracker: hover, url: item.url, active: !ListRowHighlight.isOn && SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 5) } // Fork
                 .scaleEffect(activatingURL == item.url ? 0.985 : 1)
                 .animation(.easeOut(duration: 0.1), value: activatingURL)
                 .contentShape(Rectangle())
@@ -214,6 +214,7 @@ struct FileListView: View {
         .tableMiddleClick { row in if browser.displayedItems.indices.contains(row) { MiddleClick.itemClicked(browser.displayedItems[row], in: browser) } } // Fork: rueda
         .tableSelectionSync(browser) // Fork: una sola selección (toda la fila)
         .columnsToRight() // Fork: el nombre ocupa lo que sobra
+        .listRowHighlight { row in browser.displayedItems.indices.contains(row) && browser.selection.contains(browser.displayedItems[row].url) } // Fork: gris y contorno
         // Fork: recuadro de selección al arrastrar desde una zona vacía, como en Windows.
         .tableMarquee(onSelect: { rows in
             let items = browser.displayedItems
