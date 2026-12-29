@@ -15,10 +15,11 @@ struct ItemHitAreaSection: View {
     @AppStorage(ItemHitAreaSettings.compactKey) private var compact = true
     @AppStorage(ItemHitAreaSettings.spacingKey) private var spacing = ItemHitAreaSettings.defaultSpacing
     @AppStorage(BehaviorSettings.iconSizeKey) private var iconSize = BehaviorSettings.defaultIconSize
+    @AppStorage(TightHitArea.marginKey) private var margin = TightHitArea.defaultMargin
 
     var body: some View {
         Section("Icons and Selection") {
-            HitAreaPreview(compact: compact, spacing: spacing, iconSize: iconSize)
+            HitAreaPreview(compact: compact, spacing: spacing, iconSize: iconSize, margin: margin)
             LabeledContent {
                 HStack {
                     Slider(value: $iconSize, in: 32...128, step: 4)
@@ -35,8 +36,17 @@ struct ItemHitAreaSection: View {
                 Label("Compact click area (icon and name only)", systemImage: "cursorarrow.click")
                 Text("A smaller click area leaves more empty space to start a drag selection.")
             }
+            if compact {
+                LabeledContent {
+                    HStack {
+                        Slider(value: $margin, in: 0...12, step: 1)
+                        Text("\(Int(margin)) pt").monospacedDigit().frame(width: 50, alignment: .trailing)
+                    }
+                } label: { Label("Margin around icon and name", systemImage: "square.dashed") }
+            }
             Button("Restore Defaults") {
                 compact = true
+                margin = TightHitArea.defaultMargin
                 spacing = ItemHitAreaSettings.defaultSpacing
                 iconSize = BehaviorSettings.defaultIconSize
             }

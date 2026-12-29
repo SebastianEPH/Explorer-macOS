@@ -236,6 +236,8 @@ struct ContentView: View {
     // Fork: botones de la barra en una vista aparte para poder ponerlos también junto a las pestañas.
     @ViewBuilder
     private var toolbarButtons: some View {
+            ToolbarEdgeSpacer() // Fork
+            SearchToolbarButton(browser: activeBrowser) // Fork: lupa, búsqueda solo en esta pestaña
             if toolbarShowsSplit {
                 Button {
                     splitPanes.toggle(browser)
@@ -244,18 +246,17 @@ struct ContentView: View {
                         systemName: "rectangle.split.2x1",
                         isActive: showsSplitPane
                     )
+                    .toolbarTip(showsSplitPane ? String(localized: "Close Split Pane") : String(localized: "Open Split Pane")) // Fork
                 }
                 .buttonStyle(.plain)
-                .help(showsSplitPane ? String(localized: "Close Split Pane") : String(localized: "Open Split Pane"))
             }
             if toolbarShowsTerminal && !PageToolbar.hidesFolderButtons(at: activeBrowser.currentURL) { // Fork: no en las páginas
                 Button {
                     TerminalService.open(at: activeBrowser.currentURL)
                 } label: {
-                    FreeloaderToolbarIcon(systemName: "terminal")
+                    TerminalToolbarIcon().toolbarTip(String(localized: "Open in Terminal")) // Fork
                 }
                 .buttonStyle(.plain)
-                .help("Open in Terminal")
             }
             WindowsCommandMenus(browser: activeBrowser) // Fork: «Ver», «Ordenar» y «Filtrar» como Windows 11
             HiddenFilesToolbarButton(browser: activeBrowser) // Fork: mostrar u ocultar archivos ocultos
@@ -273,6 +274,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help("File Operations")
             }
+            ToolbarEdgeSpacer() // Fork
     }
 
     private var detailPresented: Binding<Bool> {

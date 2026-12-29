@@ -3,6 +3,8 @@ import SwiftUI
 struct SearchBarView: View {
     @EnvironmentObject private var browser: BrowserModel
     @FocusState private var searchFocused: Bool
+    @AppStorage(SearchScopeSettings.showsMenuKey) private var showsScopeMenu = true // Fork
+    @AppStorage(SearchScopeSettings.folderOnlyKey) private var folderOnly = false // Fork
 
     var body: some View {
         HStack(spacing: 8) {
@@ -38,13 +40,14 @@ struct SearchBarView: View {
                 .help("Clear Search")
             }
 
-            scopeMenu
+            if showsScopeMenu { scopeMenu } // Fork
             optionsMenu
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .background(.bar)
         .accessibilityLabel("File search")
+        .onChange(of: folderOnly) { _, only in SearchScopeSettings.apply(only ? .folder : .subfolders, to: browser) } // Fork: todas las ventanas
         .onChange(of: browser.searchFocusToken) { _, _ in searchFocused = true }
         // Fork: un clic en esta barra ya no quita la selección (solo un clic en vacío u otro archivo)
     }

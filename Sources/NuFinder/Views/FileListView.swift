@@ -335,41 +335,47 @@ struct FileListView: View {
     }
 
     private func tile(for item: FileItem) -> some View {
-        tileLabel(for: item)
-            .padding(7)
-            .background(selectionColor(for: item.url), in: RoundedRectangle(cornerRadius: 7))
-            .background { HoverFill(tracker: hover, url: item.url, active: SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 7) } // Fork
-            .onRightMouseDown { selectForContextMenu(item.url) } // Fork
-            .onHover { trackHover(item.url, $0) } // Fork
-            .onMiddleClick { MiddleClick.itemClicked(item, in: browser) } // Fork: rueda = abrir en ventana nueva
-            .modifier(TileFrameReporter(url: item.url))
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(item.name), \(item.kind)")
-            .accessibilityAddTraits(browser.selection.contains(item.url) ? .isSelected : [])
-            .onTapGesture { select(item.url) }
-            .simultaneousGesture(TapGesture(count: 2).onEnded { activate(item) })
-            .onDrag { dragPayload(for: item.url).itemProvider() } // Fork: ruta original, sin copias en Caches
-            .instantFileDrop(enabled: item.isDirectory, destination: item.url) { urls in // Fork: todas las rutas al instante
-                moveDroppedItems(urls, to: item.url)
-            } isTargeted: { targeted in
-                scheduleSpringOpen(item, targeted: targeted)
-            }
-            .contextMenu { contextMenu(for: item) }
+        HitTile(enabled: compactHitArea, onParts: { tileFrameBox.parts[item.url] = $0 }) { area in // Fork
+            tileLabel(for: item)
+                .padding(7)
+                .background(selectionColor(for: item.url), in: RoundedRectangle(cornerRadius: 7))
+                .background { HoverFill(tracker: hover, url: item.url, active: SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 7) } // Fork
+                .onRightMouseDown(in: area) { selectForContextMenu(item.url) } // Fork
+                .onContinuousHover { phase in // Fork: preselección solo sobre icono y nombre
+                    if case .active(let point) = phase { trackHover(item.url, area.contains(point)) } else { trackHover(item.url, false) }
+                }
+                .onMiddleClick(in: area) { MiddleClick.itemClicked(item, in: browser) } // Fork: rueda = abrir en ventana nueva
+                .modifier(TileFrameReporter(url: item.url))
+                .contentShape(area) // Fork: la selección se dibuja en toda la celda; el clic, no
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(item.name), \(item.kind)")
+                .accessibilityAddTraits(browser.selection.contains(item.url) ? .isSelected : [])
+                .onTapGesture { select(item.url) }
+                .simultaneousGesture(TapGesture(count: 2).onEnded { activate(item) })
+                .onDrag { dragPayload(for: item.url).itemProvider() } // Fork: ruta original, sin copias en Caches
+                .instantFileDrop(enabled: item.isDirectory, destination: item.url) { urls in // Fork: todas las rutas al instante
+                    moveDroppedItems(urls, to: item.url)
+                } isTargeted: { targeted in
+                    scheduleSpringOpen(item, targeted: targeted)
+                }
+                .contextMenu { contextMenu(for: item) }
+        }
     }
 
     @ViewBuilder
     private func tileLabel(for item: FileItem) -> some View {
         if browser.viewMode == .icons {
             VStack(spacing: 7) {
-                FileThumbnailView(item: item, size: iconSize)
+                FileThumbnailView(item: item, size: iconSize).hitPart() // Fork
                 if browser.renameTarget == item.url {
                     RenameField(item: item, wraps: RenameBox.isOn()) // Fork: nombre entero, en varias líneas
                         .multilineTextAlignment(.center)
+                        .hitPart()
                 } else {
                     Text(item.name)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
+                        .hitPart() // Fork
                 }
                 GitStatusBadge(url: item.url)
                 CloudStatusBadge(url: item.url) // Fork
@@ -377,11 +383,11 @@ struct FileListView: View {
             .frame(maxWidth: compactHitArea ? iconSize + 36 : .infinity, minHeight: iconSize + 26)
         } else {
             HStack(spacing: 8) {
-                FileThumbnailView(item: item, size: 24)
+                FileThumbnailView(item: item, size: 24).hitPart() // Fork
                 if browser.renameTarget == item.url {
-                    RenameField(item: item)
+                    RenameField(item: item).hitPart()
                 } else {
-                    Text(item.name).lineLimit(1)
+                    Text(item.name).lineLimit(1).hitPart()
                 }
                 GitStatusBadge(url: item.url)
                 CloudStatusBadge(url: item.url) // Fork
@@ -435,9 +441,7 @@ struct FileListView: View {
                 if !isMarqueeSelecting {
                     // A drag that begins on a file belongs to that file's existing
                     // drag-and-drop gesture. Marquee selection starts in empty space.
-                    guard !tileFrames.values.contains(where: {
-                        $0.insetBy(dx: -2, dy: -2).contains(value.startLocation)
-                    }) else {
+                    guard !isOnItem(value.startLocation) else { // Fork
                         return
                     }
                     isMarqueeSelecting = true
@@ -475,7 +479,8 @@ struct FileListView: View {
     private func rememberContentFrames(_ frames: [URL: CGRect]) {
         let offset = autoScroller.offsetY
         for (url, frame) in frames {
-            contentTileFrames[url] = frame.offsetBy(dx: 0, dy: offset)
+            let hit = hitRects(url, tile: frame) // Fork: el recuadro toca el icono o el nombre
+            contentTileFrames[url] = (compactHitArea ? hit.reduce(hit[0]) { $0.union($1) } : frame).offsetBy(dx: 0, dy: offset)
         }
     }
 
@@ -506,13 +511,22 @@ struct FileListView: View {
             : enclosed
     }
 
+    // Fork: lo que ocupa cada elemento para el ratón, en coordenadas del panel.
+    private func hitRects(_ url: URL, tile: CGRect) -> [CGRect] {
+        guard compactHitArea, let parts = tileFrameBox.parts[url], !parts.isEmpty else { return [tile.insetBy(dx: -2, dy: -2)] }
+        let margin = TightHitArea.margin
+        return parts.map { $0.offsetBy(dx: tile.minX, dy: tile.minY).insetBy(dx: -margin, dy: -margin) }
+    }
+
+    private func isOnItem(_ point: CGPoint) -> Bool {
+        tileFrames.contains { url, tile in hitRects(url, tile: tile).contains { $0.contains(point) } }
+    }
+
     private var blankAreaTapGesture: some Gesture {
         SpatialTapGesture(coordinateSpace: .named("fileTilePane"))
             .onEnded { value in
                 guard NSApp.currentEvent?.modifierFlags.intersection([.command, .shift]).isEmpty != false,
-                      !tileFrames.values.contains(where: {
-                          $0.insetBy(dx: -2, dy: -2).contains(value.location)
-                      }) else {
+                      !isOnItem(value.location) else { // Fork
                     return
                 }
                 browser.clearSelection()

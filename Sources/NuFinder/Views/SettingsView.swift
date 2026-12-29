@@ -19,7 +19,7 @@ struct SettingsView: View {
             SettingsPagesView(tab: "general", pages: [
                 SettingsPage("terminal", "Terminal application", "terminal") { terminalSection },
                 SettingsPage("fileViewer", "Default File Viewer", "folder.badge.gearshape") { DefaultFileViewerSection() }, // Fork
-                SettingsPage("toolbar", "Toolbar", "menubar.rectangle") { toolbarSection },
+                SettingsPage("toolbar", "Toolbar", "menubar.rectangle") { toolbarSection; ToolbarExtrasSection() },
                 SettingsPage("shortcuts", "Keyboard Shortcuts", "command") { shortcutsSection },
                 SettingsPage("git", "Git", "arrow.triangle.branch") { gitSection },
                 SettingsPage("menubar", "Menu Bar", "menubar.rectangle") { MenuBarSection() },
@@ -30,7 +30,7 @@ struct SettingsView: View {
                 SettingsPage("opens", "When Explorer Opens", "power") { StartupSection(part: "opens") },
                 SettingsPage("tabs", "Tabs", "rectangle.stack") { StartupSection(part: "tabs"); MissingFolderSection(); TabMemorySection(); CacheCleanupSection() },
                 SettingsPage("home", "This Mac", "desktopcomputer") { HomePageSection(); WindowsHomeSection() }, // Fork
-                SettingsPage("view", "Default View", "eye") { StartupSection(part: "view") }
+                SettingsPage("view", "Default View", "eye") { StartupSection(part: "view"); SearchScopeSection() }
             ])
             .settingsTab("Startup", systemImage: "power").tag("startup")
             SettingsPagesView(tab: "files", pages: [

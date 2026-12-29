@@ -1636,3 +1636,15 @@
 "Not granted" = "No concedido";
 "Waiting…" = "Esperando…";
 "Latest published version: %@" = "Última versión publicada: %@";
+"Margin around icon and name" = "Margen alrededor del icono y el nombre";
+"Search in subfolders" = "Buscar en subcarpetas";
+"Search only in the open folder" = "Buscar solo en la carpeta abierta";
+"Subfolders are searched when you turn on “Search in subfolders” in the View menu." = "Se busca en subcarpetas cuando activas «Buscar en subcarpetas» en el menú Visualización.";
+"Show the scope menu in the search bar" = "Mostrar el menú de alcance en la barra de búsqueda";
+"Close search" = "Cerrar búsqueda";
+"Search in this tab" = "Buscar en esta pestaña";
+"Search button and look" = "Lupa y aspecto";
+"Magnifier button that opens search" = "Botón de lupa que abre la búsqueda";
+"The search bar stays hidden and opens only in the tab where you press it." = "La barra de búsqueda queda oculta y se abre solo en la pestaña donde la pulses.";
+"Use your terminal’s icon on the Terminal button" = "Usar el icono de tu terminal en el botón de Terminal";
+"Space at both ends of the buttons" = "Espacio en los extremos de los botones";

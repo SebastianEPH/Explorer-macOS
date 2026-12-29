@@ -32,9 +32,9 @@ struct HiddenFilesToolbarButton: View {
                 HiddenFilesButton.press(from: browser)
             } label: {
                 FreeloaderToolbarIcon(systemName: browser.showsHiddenFiles ? "eye" : "eye.slash")
+                    .toolbarTip(browser.showsHiddenFiles ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files"))
             }
             .buttonStyle(.plain)
-            .help(browser.showsHiddenFiles ? "Hide Hidden Files" : "Show Hidden Files")
         }
     }
 }

@@ -62,12 +62,13 @@ final class BrowserModel: ObservableObject {
     @Published private(set) var recentLocations: [URL] = []
     @Published var addressFocusToken = UUID()
     @Published var searchFocusToken = UUID()
+    @Published var searchOpenTabs: Set<UUID> = [] // Fork: pestañas con la búsqueda abierta con la lupa
     @Published var addressBlurToken = UUID()
     @Published private(set) var isEditingAddress = false
     @Published private(set) var isLoading = false
     @Published var searchText = ""
-    @Published var searchSubfolders = true
-    @Published var searchScope: SearchScope = .subfolders
+    @Published var searchSubfolders = SearchScopeSettings.initialScope() != .folder // Fork
+    @Published var searchScope: SearchScope = SearchScopeSettings.initialScope() // Fork
     @Published var searchContents = false
     @Published var searchMatchMode: SearchMatchMode = .contains
     @Published var searchKindFilter: SearchKindFilter = .all

@@ -119,8 +119,8 @@ extension View {
     }
 
     /// Fork: llama a `action` al soltar el botón central del ratón sobre esta vista.
-    func onMiddleClick(_ action: @escaping () -> Void) -> some View {
-        background(MiddleClickReader(action: action))
+    func onMiddleClick(in area: HitShape? = nil, _ action: @escaping () -> Void) -> some View {
+        background(MiddleClickReader(area: area, action: action))
     }
 
     /// Fork: clic central sobre una fila de la tabla (en cualquier columna). Recibe el índice de fila.
@@ -130,20 +130,24 @@ extension View {
 }
 
 struct MiddleClickReader: NSViewRepresentable {
+    var area: HitShape?
     let action: () -> Void
 
     func makeNSView(context: Context) -> ReaderView {
         let view = ReaderView()
         view.action = action
+        view.area = area
         return view
     }
 
     func updateNSView(_ view: ReaderView, context: Context) {
         view.action = action
+        view.area = area
     }
 
     final class ReaderView: NSView {
         var action: (() -> Void)?
+        var area: HitShape?
         nonisolated(unsafe) private var monitor: Any?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -167,6 +171,8 @@ struct MiddleClickReader: NSViewRepresentable {
         func handle(_ event: NSEvent) -> Bool {
             guard MiddleClick.isMiddle(event), event.window === window, !isHiddenOrHasHiddenAncestor,
                   bounds.contains(convert(event.locationInWindow, from: nil)) else { return false }
+            let point = convert(event.locationInWindow, from: nil)
+            guard area?.contains(CGPoint(x: point.x, y: isFlipped ? point.y : bounds.height - point.y)) ?? true else { return false }
             action?()
             return true
         }

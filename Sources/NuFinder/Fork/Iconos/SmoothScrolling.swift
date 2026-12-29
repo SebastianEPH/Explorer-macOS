@@ -18,6 +18,8 @@ enum SmoothScrolling {
 /// Posiciones de las celdas: se leen solo al arrastrar el recuadro, nunca al dibujar.
 final class TileFrameBox {
     var frames: [URL: CGRect] = [:]
+    /// Icono y nombre de cada celda, en coordenadas de la celda (`TightHitArea`).
+    var parts: [URL: [CGRect]] = [:]
 }
 
 /// Archivo bajo el puntero. Solo lo observa el fondo de cada celda.

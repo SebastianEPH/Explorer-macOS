@@ -22,10 +22,9 @@ struct NewWindowToolbarButton: View {
             Button {
                 NewWindowButton.press(from: browser)
             } label: {
-                FreeloaderToolbarIcon(systemName: "macwindow.badge.plus")
+                FreeloaderToolbarIcon(systemName: "macwindow.badge.plus").toolbarTip(String(localized: "New Window"))
             }
             .buttonStyle(.plain)
-            .help("New Window")
         }
     }
 }

@@ -123,7 +123,9 @@ struct OrganizedMenuCommands: Commands {
             Toggle("Preview Pane", isOn: $previewVisible).keyboardShortcut("p", modifiers: [.command, .option])
             Toggle("Split Pane", isOn: splitPanes.keyWindowBinding).keyboardShortcut("s", modifiers: [.command, .option])
             Toggle("Status Bar", isOn: $statusBar)
-            Toggle("Search bar", isOn: $showsSearch)
+            Toggle("Search bar", isOn: SearchButton.isOn
+                ? Binding(get: { SearchButton.isOpen(in: browser()) }, set: { SearchButton.setOpen($0, in: browser()) }) : $showsSearch)
+            SearchSubfoldersMenuItem(browser: browser)
             Button { browser().toggleHiddenFiles() } label: {
                 Text(browser().showsHiddenFiles ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files"))
             }

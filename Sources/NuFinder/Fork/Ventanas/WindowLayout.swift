@@ -60,9 +60,10 @@ struct CompactTabs: View {
 
     private var buttonsWidth: CGFloat {
         let folderOnly = !PageToolbar.hidesFolderButtons(at: browser.currentURL) // Fork: en las páginas no salen
-        return Self.buttonsWidth(visible: Self.visibleButtons(fixed: [showsSplit, showsTerminal && folderOnly, showsNewWindow, showsRefresh && folderOnly, showsHidden && folderOnly, showsOperations],
+        return Self.buttonsWidth(visible: Self.visibleButtons(fixed: [SearchButton.isOn && !HomePage.isHome(browser.currentURL), showsSplit, showsTerminal && folderOnly, showsNewWindow, showsRefresh && folderOnly, showsHidden && folderOnly, showsOperations],
                                                        windowsMenus: showsWindowsMenus, viewButton: showsViewButton,
                                                        filter: showsFilterMenu, onPage: HomePage.isHome(browser.currentURL)))
+            + 2 * UserDefaults.standard.double(forKey: ToolbarEdgeMargin.key)
     }
 
     /// Botones que se ven de verdad. «Ver/Ordenar/Filtrar» no salen en las páginas (Este Mac, Red, AirDrop)
@@ -167,15 +168,17 @@ struct LayoutSearchBar: View {
     @EnvironmentObject private var browser: BrowserModel
     @AppStorage(LayoutSettings.showsSearchKey) private var shows = true
     @State private var revealed = false
+    @AppStorage(SearchButton.key) private var button = false
 
     var body: some View {
         Group {
-            if shows || revealed || !browser.searchText.isEmpty {
+            if (button ? SearchButton.isOpen(in: browser) : shows || revealed) || !browser.searchText.isEmpty {
                 SearchBarView()
                 Divider()
             }
         }
         .onChange(of: browser.searchFocusToken) { _, _ in
+            if button { if !SearchButton.isOpen(in: browser) { SearchButton.setOpen(true, in: browser) }; return } // ⌘F
             guard !shows, !revealed else { return }
             revealed = true
             // La barra recién creada necesita recibir el aviso de foco después de aparecer.

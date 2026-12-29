@@ -168,6 +168,8 @@ struct WindowsViewMenuItems: View {
         Divider()
         Button { browser.toggleHiddenFiles() } label: { item(browser.showsHiddenFiles, "Hidden items", "eye") }
         Button { SystemFiles.toggleShown() } label: { item(!SystemFiles.isOn(), "Protected system files", "gearshape") }
+        Divider()
+        SearchSubfoldersMenuItem(browser: { browser })
     }
 
     /// Icono de lo que hace; la opción activa lleva la marca.

@@ -128,7 +128,12 @@ struct HitAreaPreview: View {
     let compact: Bool
     let spacing: Double
     let iconSize: Double
+    var margin = TightHitArea.defaultMargin
     private let items = [("Fotos", "folder.fill"), ("Informe.pdf", "doc.fill"), ("Vacaciones.jpg", "photo.fill"), ("Música", "folder.fill")]
+
+    private var dashed: some View {
+        RoundedRectangle(cornerRadius: 5).strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+    }
 
     var body: some View {
         SettingsPreviewBox(title: "Preview: Icons view · dashed line = click area · blue = selected") {
@@ -139,12 +144,14 @@ struct HitAreaPreview: View {
                             .font(.system(size: iconSize * 0.8))
                             .foregroundStyle(item.1 == "folder.fill" ? Color.accentColor : .secondary)
                             .frame(width: iconSize, height: iconSize)
+                            .overlay { if compact { dashed.padding(-margin) } }
                         Text(verbatim: item.0).font(.callout).lineLimit(2).multilineTextAlignment(.center)
+                            .overlay { if compact { dashed.padding(-margin) } }
                     }
                     .frame(maxWidth: compact ? iconSize + 36 : .infinity, minHeight: iconSize + 26)
                     .padding(7)
                     .background(index == 1 ? Color.accentColor.opacity(0.22) : .clear, in: RoundedRectangle(cornerRadius: 7))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                    .overlay { if !compact { dashed } }
                 }
             }
             .animation(.default, value: compact)
