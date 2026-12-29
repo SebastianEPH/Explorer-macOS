@@ -160,6 +160,10 @@ final class PermissionGuide: ObservableObject {
     /// Desde cualquier sitio de la app (p. ej. la Papelera sin permiso): abre Ajustes con los pasos.
     func startFromAnywhere(_ kind: PermissionKind) {
         SettingsOpener.open(tab: "system", page: "permissions")
+        guard UserDefaults.standard.bool(forKey: PermissionRunnerSection.guideKey) else { // sin pasos: directo
+            Task.detached { PermissionRunner.openByHand(kind) }
+            return
+        }
         Task {
             for _ in 0..<30 where window?.isVisible != true { try? await Task.sleep(for: .milliseconds(100)) }
             start(kind)

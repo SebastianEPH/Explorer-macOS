@@ -1621,3 +1621,13 @@
 "Preview: double-click on “install.command”" = "Vista previa: doble clic en «instalar.command»";
 "Asks, then runs in Terminal" = "Pregunta y se ejecuta en Terminal";
 "Terminal: you don’t have access privileges" = "Terminal: no tienes privilegios de acceso";
+"Permission %lld of %lld" = "Permiso %lld de %lld";
+"In “%@”, open that list and turn on Explorer (press + if it isn’t there)." = "En «%@», entra en esa lista y activa Explorer (pulsa + si no está).";
+"Answer the macOS window." = "Responde la ventana de macOS.";
+"Open Again" = "Abrir otra vez";
+"Opens the window of each missing permission, one after another." = "Abre la ventana de cada permiso que falta, uno tras otro.";
+"Show the steps inside Explorer for permissions without a window" = "Mostrar los pasos dentro de Explorer en los permisos sin ventana";
+"Off: Request opens System Settings directly." = "Apagado: «Solicitar» abre Configuración del Sistema directamente.";
+"All at once" = "Todos seguidos";
+"macOS doesn’t let any app grant these. Request opens the macOS window where you turn them on." = "macOS no deja que ninguna app los conceda. «Solicitar» abre la ventana de macOS donde se activan.";
+"It isn’t on yet. Press Request to try again." = "Aún no está activado. Pulsa «Solicitar» para volver a intentarlo.";

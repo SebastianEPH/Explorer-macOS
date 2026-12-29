@@ -366,6 +366,7 @@ struct PermissionsSection: View {
     private static let direct = PermissionKind.allCases.filter { !$0.needsGuide }
 
     var body: some View {
+        PermissionRunnerSection() // Fork: «Solicitar todos», uno por uno
         Section {
             ForEach(Self.direct) { kind in
                 row(kind) { ask([kind]) }
@@ -373,7 +374,6 @@ struct PermissionsSection: View {
             AdminPermissionRow() // Fork: permiso de administrador con Touch ID, recordado
             KeychainPermissionRow() // Fork: contraseñas de FTP en el Llavero, sin avisos sueltos
             HStack {
-                Button("Request All") { ask(Self.direct.filter { states[$0] != .granted }) }.disabled(asking)
                 Button("Check Again") { refresh() }
             }
         } header: {
@@ -382,11 +382,11 @@ struct PermissionsSection: View {
         }
         Section {
             ForEach(PermissionKind.allCases.filter(\.needsGuide)) { kind in
-                row(kind) { results[kind] = nil; guide.start(kind) }
+                row(kind) { results[kind] = nil; byHand(kind) }
             }
         } header: {
             Text("By hand")
-            Text("macOS doesn’t let any app ask for these with a prompt. Request opens the right place with the steps next to it, and Explorer comes back by itself.")
+            Text("macOS doesn’t let any app grant these. Request opens the macOS window where you turn them on.")
         }
         .onAppear { refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -418,7 +418,13 @@ struct PermissionsSection: View {
 
     private func outcome(_ kind: PermissionKind) -> String? {
         guard let outcome = guide.outcome, outcome.kind == kind else { return nil }
-        return outcome.state == .granted ? String(localized: "Granted.") : String(localized: "It isn’t on yet. Press Request to see the steps again.")
+        return outcome.state == .granted ? String(localized: "Granted.") : String(localized: "It isn’t on yet. Press Request to try again.")
+    }
+
+    /// Sin aviso propio: abre directamente lo que toca (o, si se elige, los pasos dentro de Explorer).
+    private func byHand(_ kind: PermissionKind) {
+        if UserDefaults.standard.bool(forKey: PermissionRunnerSection.guideKey) { guide.start(kind); return }
+        Task.detached { PermissionRunner.openByHand(kind) }
     }
 
     /// De uno en uno: si no, los avisos de macOS se amontonan.
@@ -435,7 +441,7 @@ struct PermissionsSection: View {
                 case .unknown: String(localized: "macOS hasn’t answered. Press Request to try again.")
                 case .denied: String(localized: "Not allowed. Press Request and macOS will ask you again.")
                 }
-                if state == .denied && kind == .localNetwork { results[kind] = nil; guide.start(kind) } // este no se puede volver a preguntar
+                if state == .denied && kind == .localNetwork { results[kind] = nil; byHand(kind) } // este no se puede volver a preguntar
             }
             asking = false
             refresh()
