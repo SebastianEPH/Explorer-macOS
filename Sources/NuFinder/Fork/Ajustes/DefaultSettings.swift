@@ -36,7 +36,7 @@ enum DefaultSettings {
             "volumes.openWithSpinner": true,
             "dockMenu.newWindow": true,
             "dockMenu.home": true,
-            "dockMenu.favorites": true,
+            "dockMenu.favorites": false,
             "dockMenu.disks": true,
             "statusBar.hideWhenNarrow": true,
             "toolbar.showsOperations": false,
