@@ -1649,3 +1649,6 @@
 "Use your terminal’s icon on the Terminal button" = "Usar el icono de tu terminal en el botón de Terminal";
 "Space at both ends of the buttons" = "Espacio en los extremos de los botones";
 "Narrow “Size” column" = "Columna «Tamaño» estrecha";
+"List columns" = "Columnas de la lista";
+"Name takes all the free space" = "El nombre ocupa todo el espacio libre";
+"Kind, size and dates stay against the right edge, also when you widen the window." = "Tipo, tamaño y fechas van pegadas a la derecha, también al ensanchar la ventana.";

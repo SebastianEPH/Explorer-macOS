@@ -22,6 +22,7 @@ enum DefaultSettings {
             "toolbar.terminalAppIcon": true,
             "toolbar.edgeMargin": 6.0,
             "files.narrowSizeColumn": true,
+            "list.columnsToRight": true,
             "search.showsScopeMenu": false,
             "files.gridSpacing": 18.0,
             "layout.compactTop": true,

@@ -152,7 +152,7 @@ struct FileListView: View {
                 TableColumn("Kind", sortUsing: ColumnSortComparator(field: .kind)) { item in
                     Text(KindColumn.text(for: item)) // Fork: con la extensión delante
                         .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                         .contentShape(Rectangle())
                         .contextMenu { contextMenu(for: item) }
                 }
@@ -173,7 +173,7 @@ struct FileListView: View {
                         .contentShape(Rectangle())
                         .contextMenu { contextMenu(for: item) }
                 }
-                .width(min: SizeColumn.current.min, ideal: SizeColumn.current.ideal, max: SizeColumn.current.max) // Fork
+                .width(min: ColumnsToRight.sizeWidth.min, ideal: ColumnsToRight.sizeWidth.ideal, max: ColumnsToRight.sizeWidth.max) // Fork
             }
 
             if browser.showsModifiedColumn {
@@ -181,18 +181,18 @@ struct FileListView: View {
                     if let modified = item.modified {
                         Text(modified, format: .dateTime.year().month().day().hour().minute())
                             .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                             .contentShape(Rectangle())
                             .contextMenu { contextMenu(for: item) }
                     } else {
                         Text("—")
                             .foregroundStyle(.tertiary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                             .contentShape(Rectangle())
                             .contextMenu { contextMenu(for: item) }
                     }
                 }
-                .width(min: 140, ideal: 170)
+                .width(min: ColumnsToRight.dateWidth.min, ideal: ColumnsToRight.dateWidth.ideal, max: ColumnsToRight.dateWidth.max) // Fork
             }
 
             // Fork: columna «Fecha de creación» (Ver → Columnas)
@@ -206,15 +206,16 @@ struct FileListView: View {
                             Text("—").foregroundStyle(.tertiary)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                     .contentShape(Rectangle())
                     .contextMenu { contextMenu(for: item) }
                 }
-                .width(min: 140, ideal: 170)
+                .width(min: ColumnsToRight.dateWidth.min, ideal: ColumnsToRight.dateWidth.ideal, max: ColumnsToRight.dateWidth.max) // Fork
             }
         }
         .tableMiddleClick { row in if browser.displayedItems.indices.contains(row) { MiddleClick.itemClicked(browser.displayedItems[row], in: browser) } } // Fork: rueda
         .tableSelectionSync(browser) // Fork: una sola selección (toda la fila)
+        .columnsToRight() // Fork: el nombre ocupa lo que sobra
         // Fork: recuadro de selección al arrastrar desde una zona vacía, como en Windows.
         .tableMarquee(onSelect: { rows in
             let items = browser.displayedItems
