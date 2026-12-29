@@ -105,10 +105,23 @@ enum PermissionsService {
         case .appManagement:
             return answers(of: kind).map { combined($0, all: true) } ?? appManagementState()
         case .localNetwork:
-            return localNetworkState()
+            return remembering(kind, localNetworkState())
         case .finder, .systemEvents, .iTerm:
-            return automationState(bundleIDs[kind]!, ask: false)
+            return remembering(kind, automationState(bundleIDs[kind]!, ask: false))
         }
+    }
+
+    static func rememberKey(_ kind: PermissionKind) -> String { "permissions.granted.\(kind.rawValue)" }
+
+    /// La automatización solo se puede comprobar con la otra app abierta (y la red, con algún equipo que
+    /// responda): lo ya visto concedido sigue concedido hasta que macOS diga que no.
+    static func remembering(_ kind: PermissionKind, _ state: PermissionState, defaults: UserDefaults = .standard) -> PermissionState {
+        switch state {
+        case .granted: defaults.set(true, forKey: rememberKey(kind))
+        case .denied: defaults.removeObject(forKey: rememberKey(kind))
+        case .unknown: return defaults.bool(forKey: rememberKey(kind)) ? .granted : .unknown
+        }
+        return state
     }
 
     /// Lo que macOS tiene apuntado, sin preguntar nada: leer las carpetas para comprobarlo lanzaba el aviso solo con
@@ -153,6 +166,7 @@ enum PermissionsService {
     /// firmada de otra forma, macOS ya no volvía a preguntar.
     static func reset(_ kind: PermissionKind) {
         guard let id = Bundle.main.bundleIdentifier, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return } // nunca en pruebas
+        UserDefaults.standard.removeObject(forKey: rememberKey(kind))
         for service in services(of: kind) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")

@@ -1625,9 +1625,13 @@
 "In “%@”, open that list and turn on Explorer (press + if it isn’t there)." = "En «%@», entra en esa lista y activa Explorer (pulsa + si no está).";
 "Answer the macOS window." = "Responde la ventana de macOS.";
 "Open Again" = "Abrir otra vez";
-"Opens the window of each missing permission, one after another." = "Abre la ventana de cada permiso que falta, uno tras otro.";
 "Show the steps inside Explorer for permissions without a window" = "Mostrar los pasos dentro de Explorer en los permisos sin ventana";
 "Off: Request opens System Settings directly." = "Apagado: «Solicitar» abre Configuración del Sistema directamente.";
 "All at once" = "Todos seguidos";
 "macOS doesn’t let any app grant these. Request opens the macOS window where you turn them on." = "macOS no deja que ninguna app los conceda. «Solicitar» abre la ventana de macOS donde se activan.";
 "It isn’t on yet. Press Request to try again." = "Aún no está activado. Pulsa «Solicitar» para volver a intentarlo.";
+"You have every permission." = "Tienes todos los permisos.";
+"Missing: %lld" = "Faltan: %lld";
+"Only what is missing is requested, one after another." = "Solo se pide lo que falta, uno tras otro.";
+"Not granted" = "No concedido";
+"Waiting…" = "Esperando…";

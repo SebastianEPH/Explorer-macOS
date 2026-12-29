@@ -12,6 +12,7 @@ struct PermissionRunnerTests {
         func grant(_ step: PermissionRunner.Step) { lock.withLock { granted.append(step) } }
         var system: PermissionRunner.System {
             .init(isGranted: { step in self.lock.withLock { self.granted.contains(step) } },
+                  applies: { _ in true },
                   ask: { step in self.lock.withLock { self._calls.append("ask \(step)") } },
                   open: { kind in self.lock.withLock { self._calls.append("open \(kind.rawValue)") } },
                   interval: .milliseconds(20))
@@ -45,5 +46,31 @@ struct PermissionRunnerTests {
         runner.stop()
         try await Task.sleep(for: .milliseconds(200))
         #expect(runner.current == nil && fake.calls.last == "open accessibility")
+    }
+
+    // Lo concedido no se pide, cada paso dice cómo quedó y con todo concedido no hay nada que pedir.
+    @Test func showsWhatWasGrantedAndSkipsIt() async throws {
+        let fake = Fake(), runner = PermissionRunner(system: fake.system)
+        fake.grant(.permission(.volumes))
+        runner.check()
+        #expect(try await wait { runner.missing?.count == 8 })
+        #expect(runner.missing?.contains(.permission(.volumes)) == false && fake.calls.isEmpty)
+        runner.start()
+        #expect(try await wait { runner.current == .permission(.accessibility) })
+        #expect(runner.results[.permission(.finder)] == false) // se pidió y no se concedió
+        #expect(!fake.calls.contains("ask \(PermissionRunner.Step.permission(.volumes))"))
+        fake.grant(.permission(.accessibility))
+        #expect(try await wait { runner.results[.permission(.accessibility)] == true })
+        for step in PermissionRunner.order { fake.grant(step) }
+        #expect(try await wait { runner.current == nil && runner.missing?.isEmpty == true })
+    }
+
+    @Test func automationStaysGrantedWithTheOtherAppClosed() throws {
+        let defaults = try #require(UserDefaults(suiteName: TestDefaults.name("Automation")))
+        #expect(PermissionsService.remembering(.iTerm, .unknown, defaults: defaults) == .unknown)
+        #expect(PermissionsService.remembering(.iTerm, .granted, defaults: defaults) == .granted)
+        #expect(PermissionsService.remembering(.iTerm, .unknown, defaults: defaults) == .granted)
+        #expect(PermissionsService.remembering(.iTerm, .denied, defaults: defaults) == .denied)
+        #expect(PermissionsService.remembering(.iTerm, .unknown, defaults: defaults) == .unknown)
     }
 }
