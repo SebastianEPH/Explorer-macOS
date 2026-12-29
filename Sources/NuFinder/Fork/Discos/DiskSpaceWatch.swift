@@ -15,7 +15,7 @@ final class DiskSpaceWatch {
     nonisolated static func read() -> [String: Int64] {
         let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
         return volumes.reduce(into: [:]) { result, url in
-            if MountedDisks.isMounted(url), let free = VolumeSpace.available(at: url) {
+            if MountedDisks.isMounted(url), let free = VolumeSpace.available(at: url, fresh: true) {
                 result[url.path] = free >> 20 // por MB: el disco del sistema cambia unos bytes sin parar
             }
         }
@@ -30,6 +30,7 @@ final class DiskSpaceWatch {
                 let now = await Task.detached { Self.read() }.value
                 guard let self, Self.changed(self.last, now) else { continue }
                 self.last = now
+                VolumeSpace.forget()
                 NotificationCenter.default.post(name: Self.didChange, object: nil)
             }
         }

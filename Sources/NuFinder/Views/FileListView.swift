@@ -13,13 +13,13 @@ struct FileListView: View {
         get { SmoothScrolling.isEnabled ? tileFrameBox.frames : tileFramesState }
         nonmutating set { if SmoothScrolling.isEnabled { tileFrameBox.frames = newValue } else { tileFramesState = newValue } }
     }
-    @State private var marqueeRect: CGRect?
+    @State private var marquee = MarqueeBox() // Fork: moverlo no redibuja los archivos
+    @State private var marqueeShown: Set<URL> = []
     @State private var marqueeBaseSelection: Set<URL> = []
     @State private var isMarqueeSelecting = false
     @State private var marqueeAddsToSelection = false
     // Fork: desplazamiento automático al seleccionar arrastrando
     @State private var autoScroller = MarqueeAutoScroller()
-    @State private var contentTileFrames: [URL: CGRect] = [:]
     @State private var marqueeStartInContent: CGPoint = .zero
     @State private var marqueePointer: CGPoint = .zero
     @State private var imageResizeURLs: [URL] = []
@@ -144,7 +144,7 @@ struct FileListView: View {
                         activate(item)
                     }
                 )
-                .contextMenu { contextMenu(for: item) }
+                .contextMenu { DeferredMenu { contextMenu(for: item) } }
             }
             .width(min: 220, ideal: 360)
 
@@ -154,7 +154,7 @@ struct FileListView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                         .contentShape(Rectangle())
-                        .contextMenu { contextMenu(for: item) }
+                        .contextMenu { DeferredMenu { contextMenu(for: item) } }
                 }
                 .width(min: KindColumn.width().min, ideal: KindColumn.width().ideal, max: KindColumn.width().max) // Fork: estrecha si solo es la extensión
             }
@@ -171,7 +171,7 @@ struct FileListView: View {
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .contentShape(Rectangle())
-                        .contextMenu { contextMenu(for: item) }
+                        .contextMenu { DeferredMenu { contextMenu(for: item) } }
                 }
                 .width(min: ColumnsToRight.sizeWidth.min, ideal: ColumnsToRight.sizeWidth.ideal, max: ColumnsToRight.sizeWidth.max) // Fork
             }
@@ -183,13 +183,13 @@ struct FileListView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                             .contentShape(Rectangle())
-                            .contextMenu { contextMenu(for: item) }
+                            .contextMenu { DeferredMenu { contextMenu(for: item) } }
                     } else {
                         Text("—")
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                             .contentShape(Rectangle())
-                            .contextMenu { contextMenu(for: item) }
+                            .contextMenu { DeferredMenu { contextMenu(for: item) } }
                     }
                 }
                 .width(min: ColumnsToRight.dateWidth.min, ideal: ColumnsToRight.dateWidth.ideal, max: ColumnsToRight.dateWidth.max) // Fork
@@ -208,7 +208,7 @@ struct FileListView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
                     .contentShape(Rectangle())
-                    .contextMenu { contextMenu(for: item) }
+                    .contextMenu { DeferredMenu { contextMenu(for: item) } }
                 }
                 .width(min: ColumnsToRight.dateWidth.min, ideal: ColumnsToRight.dateWidth.ideal, max: ColumnsToRight.dateWidth.max) // Fork
             }
@@ -292,16 +292,7 @@ struct FileListView: View {
         }
         .simultaneousGesture(blankAreaTapGesture)
         .simultaneousGesture(marqueeSelectionGesture)
-        .overlay(alignment: .topLeading) {
-            if let marqueeRect {
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.accentColor.opacity(0.12))
-                    .stroke(Color.accentColor.opacity(0.75), lineWidth: 1)
-                    .frame(width: marqueeRect.width, height: marqueeRect.height)
-                    .offset(x: marqueeRect.minX, y: marqueeRect.minY)
-                    .allowsHitTesting(false)
-            }
-        }
+        .overlay(alignment: .topLeading) { MarqueeRectangle(box: marquee) } // Fork
         .instantFileDrop(destination: browser.currentURL) { urls in moveDroppedItems(urls, to: browser.currentURL) } // Fork: todas las rutas al instante
         .contextMenu {
             // Fork: el orden y lo visible vienen de Ajustes → Menú contextual.
@@ -359,7 +350,7 @@ struct FileListView: View {
                 } isTargeted: { targeted in
                     scheduleSpringOpen(item, targeted: targeted)
                 }
-                .contextMenu { contextMenu(for: item) }
+                .contextMenu { DeferredMenu { contextMenu(for: item) } }
         }
     }
 
@@ -453,7 +444,8 @@ struct FileListView: View {
                         NSApp.currentEvent?.modifierFlags.contains(.command) == true
                     // Fork: la selección se calcula en coordenadas del contenido para seguir
                     // funcionando mientras la vista se desplaza sola.
-                    contentTileFrames = [:]
+                    marquee.contentFrames = [:]
+                    marqueeShown = Set(browser.displayedItems.map(\.url)) // Fork: una vez, no en cada movimiento
                     rememberContentFrames(tileFrames)
                     marqueeStartInContent = CGPoint(x: value.startLocation.x,
                                                     y: value.startLocation.y + autoScroller.offsetY)
@@ -467,8 +459,8 @@ struct FileListView: View {
             .onEnded { _ in
                 autoScroller.stop()
                 autoScroller.onScroll = nil
-                contentTileFrames = [:]
-                marqueeRect = nil
+                marquee.contentFrames = [:]
+                marquee.rect = nil
                 marqueeBaseSelection.removeAll()
                 isMarqueeSelecting = false
                 marqueeAddsToSelection = false
@@ -481,7 +473,7 @@ struct FileListView: View {
         let offset = autoScroller.offsetY
         for (url, frame) in frames {
             let hit = hitRects(url, tile: frame) // Fork: el recuadro toca el icono o el nombre
-            contentTileFrames[url] = (compactHitArea ? hit.reduce(hit[0]) { $0.union($1) } : frame).offsetBy(dx: 0, dy: offset)
+            marquee.contentFrames[url] = (compactHitArea ? hit.reduce(hit[0]) { $0.union($1) } : frame).offsetBy(dx: 0, dy: offset)
         }
     }
 
@@ -502,14 +494,12 @@ struct FileListView: View {
         let clipped = height > 0
             ? visible.intersection(CGRect(x: -10_000, y: 0, width: 20_000, height: height))
             : visible
-        marqueeRect = clipped.isNull ? .zero : clipped
-        let shown = Set(browser.displayedItems.map(\.url))
-        let enclosed = Set(contentTileFrames.compactMap { url, frame in
-            shown.contains(url) && frame.intersects(rect) ? url : nil
+        marquee.rect = clipped.isNull ? .zero : clipped
+        let enclosed = Set(marquee.contentFrames.compactMap { url, frame in
+            marqueeShown.contains(url) && frame.intersects(rect) ? url : nil
         })
-        browser.selection = marqueeAddsToSelection
-            ? marqueeBaseSelection.union(enclosed)
-            : enclosed
+        let next = marqueeAddsToSelection ? marqueeBaseSelection.union(enclosed) : enclosed
+        if next != browser.selection { browser.selection = next } // Fork: avisar sin cambios redibujaba todo
     }
 
     // Fork: lo que ocupa cada elemento para el ratón, en coordenadas del panel.

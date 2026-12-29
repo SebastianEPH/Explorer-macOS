@@ -112,8 +112,19 @@ enum ContextMenuScope: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Se pregunta por cada opción del menú: el tipo de cada extensión se calcula una vez.
+    nonisolated(unsafe) private static var byKind: [String: ContextMenuScope] = [:]
+
     static func of(_ item: FileItem) -> ContextMenuScope {
         if item.isDirectory { return .folder }
+        let key = "\(item.url.pathExtension.lowercased())|\(item.contentType?.identifier ?? "")|\(ArchiveFormats.isOn)"
+        if let known = byKind[key] { return known }
+        let scope = classify(item)
+        byKind[key] = scope
+        return scope
+    }
+
+    private static func classify(_ item: FileItem) -> ContextMenuScope {
         if item.isImage { return .image }
         if ArchiveService.isArchive(item.url) { return .archive }
         return .file
