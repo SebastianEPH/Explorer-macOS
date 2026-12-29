@@ -6,6 +6,7 @@ enum WindowService {
     private static let closedWindowsKey = "recentlyClosedWindowPaths"
 
     static func open(at url: URL, topLeft: NSPoint? = nil) {
+        DefaultSettings.useMineInTests() // Fork: las pruebas, con mi configuración
         let browser = BrowserModel(initialURL: url, restoresSession: false)
         let operations = FileOperationManager()
         let paneFocus = PaneFocusCoordinator()

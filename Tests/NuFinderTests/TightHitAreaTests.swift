@@ -94,4 +94,11 @@ struct TightHitAreaTests {
         }
         #expect(SizeColumn.width(narrow: false).ideal == 90 && SizeColumn.width(narrow: true).ideal < 90)
     }
+
+    // En las pruebas ningún aviso espera un clic.
+    @Test func alertsNeverWaitInTests() {
+        #expect(CenteredAlerts.isUnattended() && !CenteredAlerts.isUnattended([:], program: "Explorer"))
+        let alert = NSAlert(); alert.addButton(withTitle: "Sí"); alert.addButton(withTitle: "No")
+        #expect(alert.runCentered() == .alertSecondButtonReturn)
+    }
 }

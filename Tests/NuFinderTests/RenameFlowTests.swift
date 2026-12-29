@@ -173,6 +173,9 @@ struct RenameFlowTests {
     /// (la búsqueda por teclado de la lista se quedaba las letras) y el nombre no cambiaba.
     @Test(arguments: [FileViewMode.list, .icons, .compact])
     func typingWithTheKeyboardGoesToTheField(mode: FileViewMode) async throws {
+        // Aquí se prueba que las teclas llegan al campo, con un nombre que cambia de extensión.
+        UserDefaults.standard.set(false, forKey: WindowsExplorer.extensionWarningKey)
+        defer { UserDefaults.standard.removeObject(forKey: WindowsExplorer.extensionWarningKey) }
         let dir = try folder(["viejo.txt", "abc.txt", "explorer-otro.txt"])
         let (window, browser) = try await open(dir)
         defer { window.close() }

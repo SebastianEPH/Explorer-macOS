@@ -147,6 +147,21 @@ enum DefaultSettings {
         if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); PackageOpen.migrate(defaults); startSaving() }
     }
 
+    /// Las ventanas de las pruebas arrancan con mi configuración (la de `mine` y lo que tengo guardado), para
+    /// que se vean y se comporten como mi app. Solo lee el archivo: una prueba nunca lo cambia. Lo que la
+    /// prueba fije por su cuenta manda. `Scripts/test.sh` lo activa con `EXPLORER_MY_SETTINGS=1`.
+    static func useMineInTests(_ defaults: UserDefaults = .standard, file: URL = snapshotFile,
+                               asked: Bool = ProcessInfo.processInfo.environment["EXPLORER_MY_SETTINGS"] == "1") {
+        guard asked, !isInstalledApp else { return }
+        let chosen = defaults.volatileDomain(forName: UserDefaults.registrationDomain)
+        var values = mine
+        if let data = try? Data(contentsOf: file),
+           let saved = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+            values.merge(saved) { _, new in new }
+        }
+        defaults.register(defaults: values.filter { chosen[$0.key] == nil })
+    }
+
     /// Escribe en el archivo lo guardado ahora (solo ajustes).
     static func saveSnapshot(_ defaults: UserDefaults = .standard,
                              domain: String = Bundle.main.bundleIdentifier ?? "Explorer", file: URL = snapshotFile) {

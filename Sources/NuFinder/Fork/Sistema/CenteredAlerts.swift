@@ -7,6 +7,12 @@ import SwiftUI
 /// como los diálogos de Windows. Apagado = posición de macOS (original).
 enum CenteredAlerts {
     static let key = "alerts.centered"
+    /// En las pruebas no hay quien pulse: ningún aviso se muestra ni se queda esperando; se responde el
+    /// segundo botón (en las confirmaciones, el de no hacer nada).
+    nonisolated static func isUnattended(_ environment: [String: String] = ProcessInfo.processInfo.environment,
+                                         program: String = ProcessInfo.processInfo.processName) -> Bool {
+        environment["EXPLORER_TESTS"] == "1" || program.hasPrefix("swiftpm-testing") || program.hasPrefix("explorer-pruebas")
+    }
     static func isOn(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
 
     /// Origen para que `size` quede centrado en `area` (función pura, para pruebas).
@@ -34,6 +40,7 @@ extension NSAlert {
     /// Como `runModal()`, pero centrado si `alerts.centered` está encendido.
     @MainActor @discardableResult
     func runCentered() -> NSApplication.ModalResponse {
+        if CenteredAlerts.isUnattended() { return .alertSecondButtonReturn }
         guard CenteredAlerts.isOn() else { return runModal() }
         let area = CenteredAlerts.area(excluding: window)
         layout()

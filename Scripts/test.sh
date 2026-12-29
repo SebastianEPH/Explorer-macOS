@@ -26,6 +26,11 @@ if ! swift build --build-tests >"$LOGS/build" 2>&1; then
   sed 's/\x1b\[[0-9;]*m//g' "$LOGS/build" | grep -E "error:" | sort -u; exit 1
 fi
 
+# Las ventanas de las pruebas, como la app instalada: mi configuración y en español.
+# `EXPLORER_MY_SETTINGS=0 Scripts/test.sh` las corre con los valores de fábrica.
+export EXPLORER_MY_SETTINGS="${EXPLORER_MY_SETTINGS:-1}"
+export EXPLORER_TESTS=1 # ningún aviso se queda esperando un clic
+
 PLATFORM=$(xcrun --show-sdk-platform-path)
 HELPER=$(find "$(xcode-select -p)/Toolchains" -name swiftpm-testing-helper 2>/dev/null | head -1)
 BUNDLE="$(swift build --show-bin-path)/NuFinderTests.xctest/Contents/MacOS/NuFinderTests"
@@ -35,7 +40,9 @@ if [ ! -x "$HELPER" ] || [ ! -f "$BUNDLE" ]; then echo "No encuentro el binario 
 testing() { # nombre del programa, argumentos…
   local program="$LOGS/$PREFIX-$1"; shift
   [ -f "$program" ] || cp "$HELPER" "$program" # macOS guarda los ajustes por nombre de programa
+  [ "$EXPLORER_MY_SETTINGS" = 1 ] && [ ! -d "$LOGS/es.lproj" ] && cp -R Localization/*.lproj "$LOGS/" 2>/dev/null
   export DYLD_FRAMEWORK_PATH="$PLATFORM/Developer/Library/Frameworks" DYLD_LIBRARY_PATH="$PLATFORM/Developer/usr/lib"
+  if [ "$EXPLORER_MY_SETTINGS" = 1 ]; then set -- "$@" -AppleLanguages "(es)"; fi
   exec "$program" --test-bundle-path "$BUNDLE" "$BUNDLE" --testing-library swift-testing "$@"
 }
 
