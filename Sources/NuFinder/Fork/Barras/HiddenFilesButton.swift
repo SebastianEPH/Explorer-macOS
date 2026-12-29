@@ -10,7 +10,9 @@ enum HiddenFilesButton {
     @MainActor
     static func press(from browser: BrowserModel) {
         let show = !browser.showsHiddenFiles
-        UserDefaults.standard.set(show, forKey: BehaviorSettings.hiddenByDefaultKey)
+        if !UserDefaults.standard.bool(forKey: WindowSplitPanes.cleanKey) { // ventanas independientes: solo esta
+            UserDefaults.standard.set(show, forKey: BehaviorSettings.hiddenByDefaultKey)
+        }
         apply(show, to: browser)
     }
 

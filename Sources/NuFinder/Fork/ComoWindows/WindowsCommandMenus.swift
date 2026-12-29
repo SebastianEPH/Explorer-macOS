@@ -8,7 +8,7 @@ struct WindowsCommandMenus: View {
     @AppStorage("toolbar.windowsViewButton") private var showsViewButton = true
     @AppStorage(WindowsFilter.key) private var filtersOn = false
     @ObservedObject private var store = FolderViewStore.shared
-    @AppStorage("previewPane.visible") private var previewVisible = true
+    @ObservedObject private var previewPanes = WindowPreview.shared
 
     var body: some View {
         if shows && !HomePage.isHome(browser.currentURL) {
@@ -34,7 +34,7 @@ struct WindowsCommandMenus: View {
             Section("Show") {
                 Button { browser.toggleHiddenFiles() } label: { check(browser.showsHiddenFiles, "Hidden items") }
                 Button { SystemFiles.toggleShown() } label: { check(!SystemFiles.isOn(), "Protected system files") } // Fork: como Windows
-                Button { previewVisible.toggle() } label: { check(previewVisible, "Preview pane") }
+                Button { previewPanes.set(!previewPanes.isOn(browser), for: browser) } label: { check(previewPanes.isOn(browser), "Preview pane") }
                 Menu("Columns") {
                     Toggle("Kind", isOn: $browser.showsKindColumn)
                     Toggle("Size", isOn: $browser.showsSizeColumn)

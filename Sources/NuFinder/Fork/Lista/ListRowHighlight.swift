@@ -111,6 +111,12 @@ private struct RowHighlightInstaller: NSViewRepresentable {
 final class RowHighlightView: NSView {
     weak var table: NSTableView?
     var isSelected: (Int) -> Bool = { _ in false }
+    private(set) var previewRows: Set<Int>? // recuadro en marcha: manda sobre la selección
+
+    func preview(_ rows: Set<Int>?) {
+        previewRows = rows
+        paint()
+    }
     nonisolated(unsafe) private var observer: NSObjectProtocol?
 
     init(table: NSTableView) {
@@ -144,7 +150,7 @@ final class RowHighlightView: NSView {
     func paint() {
         let hovered = hoveredRow
         table?.enumerateAvailableRowViews { rowView, row in
-            let selected = self.isSelected(row)
+            let selected = self.previewRows?.contains(row) ?? self.isSelected(row)
             let found = rowView.subviews.lazy.compactMap { $0 as? RowFill }.first
             guard selected || row == hovered else { found?.isHidden = true; return }
             let fill = found ?? RowFill(frame: .zero)

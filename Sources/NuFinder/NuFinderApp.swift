@@ -78,7 +78,7 @@ struct FreeloaderApp: App {
     @StateObject private var paneFocus = PaneFocusCoordinator()
     @AppStorage("shortcut.commandPalette") private var commandPaletteKey = "p"
     @AppStorage("shortcut.terminal") private var terminalKey = "t"
-    @AppStorage("previewPane.visible") private var previewVisible = true // Fork
+    @ObservedObject private var previewPanes = WindowPreview.shared // Fork
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreatedColumn = false // Fork
     @AppStorage(MenuBarSettings.showsGoKey) private var showsGoMenu = false // Fork
     @AppStorage(MenuExtras.view.key) private var viewMenuExtras = true // Fork
@@ -198,7 +198,7 @@ struct FreeloaderApp: App {
             if !organizedMenus { // Fork: con `menu.organized`, Visualización lo arma OrganizedMenuCommands
             CommandGroup(after: .toolbar) {
                 Toggle("Folder Tree in Sidebar", isOn: bind(\.showsTree))
-                Toggle("Preview Pane", isOn: $previewVisible)
+                Toggle("Preview Pane", isOn: previewPanes.keyWindowBinding)
                     .keyboardShortcut("p", modifiers: [.command, .option])
                 if !viewMenuExtras { // Fork: con los añadidos de Visualización ya están «Como lista/compacta/iconos» (⌘1–3)
                 Picker("View Mode", selection: bind(\.viewMode)) {

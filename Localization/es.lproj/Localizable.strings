@@ -1670,5 +1670,13 @@
 "Reopen hidden copies from the bottom bar" = "Volver a abrir las copias ocultas desde la barra de abajo";
 "After “Hide”, the progress stays at the bottom of the window; click it to see the copy again." = "Tras «Ocultar», el progreso queda abajo en la ventana; haz clic para volver a ver la copia.";
 "New windows start clean" = "Las ventanas nuevas empiezan limpias";
-"A new window opens with one panel, even if another window has two." = "La ventana nueva abre con un solo panel, aunque otra tenga dos.";
 "Preview: the new window, when the other one has two panels" = "Vista previa: la ventana nueva, cuando la otra tiene dos paneles";
+"Opening “%@”…" = "Abriendo «%@»…";
+"Don’t freeze while a disk wakes up" = "No congelarse mientras un disco despierta";
+"Entering a disk answers at once and shows “Opening…” until the disk replies." = "Al entrar a un disco la ventana responde al instante y muestra «Abriendo…» hasta que el disco contesta.";
+"Preview: entering a sleeping disk" = "Vista previa: entrar a un disco dormido";
+"The window doesn’t respond until the disk does." = "La ventana no responde hasta que el disco contesta.";
+"Hide what doesn’t fit in a narrow window" = "Quitar lo que no cabe en una ventana estrecha";
+"The size bar goes first, then the free space and the rest, instead of cutting every text." = "Primero la barra de tamaño, luego el espacio libre y lo demás, en vez de cortar todos los textos.";
+"Preview: narrow window" = "Vista previa: ventana estrecha";
+"Each window has its own two panels, preview and hidden files: what you turn on in one doesn’t appear in the others." = "Cada ventana tiene sus dos paneles, vista previa y archivos ocultos: lo que actives en una no aparece en las demás.";

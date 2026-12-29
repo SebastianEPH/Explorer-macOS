@@ -5,7 +5,9 @@ struct ContentView: View {
     @EnvironmentObject private var browser: BrowserModel
     @EnvironmentObject private var operations: FileOperationManager
     @EnvironmentObject private var paneFocus: PaneFocusCoordinator
-    @AppStorage("previewPane.visible") private var previewVisible = true // Fork
+    @AppStorage("previewPane.visible") private var previewDefault = true // Fork: redibujar si cambia en Ajustes
+    @ObservedObject private var previewPanes = WindowPreview.shared // Fork: vista previa de cada ventana
+    private var previewVisible: Bool { previewPanes.isOn(browser) }
     @AppStorage(LayoutSettings.compactTopKey) private var compactTop = false // Fork
     @StateObject private var secondaryBrowser = BrowserModel(
         initialURL: BehaviorSettings.startURL() ?? FileManager.default.homeDirectoryForCurrentUser, // Fork: carpeta de inicio
@@ -169,6 +171,7 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.16), value: previewItem(in: model)?.url)
+            .diskOpeningOverlay(model) // Fork
             if !HomePage.isHome(model.currentURL) || !model.searchText.isEmpty { StatusBarView() } // Fork: barra de estado
         }
         .background {

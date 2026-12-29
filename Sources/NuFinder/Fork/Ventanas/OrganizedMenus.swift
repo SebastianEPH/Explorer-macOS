@@ -24,7 +24,7 @@ struct OrganizedMenuCommands: Commands {
     let operations: () -> FileOperationManager
     let terminalKey: String
     @AppStorage(OrganizedMenus.key) private var on = false
-    @AppStorage("previewPane.visible") private var previewVisible = true
+    @ObservedObject private var previewPanes = WindowPreview.shared
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreated = false
     @AppStorage(LayoutSettings.showsSearchKey) private var showsSearch = true
     @AppStorage(StatusBarSettings.visibleKey) private var statusBar = true
@@ -120,7 +120,7 @@ struct OrganizedMenuCommands: Commands {
         Divider()
         Group {
             Toggle("Folder Tree in Sidebar", isOn: bind(\.showsTree))
-            Toggle("Preview Pane", isOn: $previewVisible).keyboardShortcut("p", modifiers: [.command, .option])
+            Toggle("Preview Pane", isOn: previewPanes.keyWindowBinding).keyboardShortcut("p", modifiers: [.command, .option])
             Toggle("Split Pane", isOn: splitPanes.keyWindowBinding).keyboardShortcut("s", modifiers: [.command, .option])
             Toggle("Status Bar", isOn: $statusBar)
             Toggle("Search bar", isOn: SearchButton.isOn

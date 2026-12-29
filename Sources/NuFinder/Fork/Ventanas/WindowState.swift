@@ -52,13 +52,51 @@ final class WindowSplitPanes: ObservableObject {
     }
 }
 
+/// Panel de vista previa. Con «ventanas nuevas limpias» cada ventana tiene el suyo (el de Ajustes es
+/// con el que empiezan); apagado = uno para todas, como el original.
+@MainActor
+final class WindowPreview: ObservableObject {
+    static let shared = WindowPreview()
+    static let key = "previewPane.visible"
+
+    private let states = NSMapTable<BrowserModel, NSNumber>.weakToStrongObjects()
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    private var usual: Bool { defaults.object(forKey: Self.key) == nil || defaults.bool(forKey: Self.key) }
+    private var perWindow: Bool { defaults.bool(forKey: WindowSplitPanes.cleanKey) }
+
+    func isOn(_ window: BrowserModel) -> Bool {
+        perWindow ? states.object(forKey: window)?.boolValue ?? usual : usual
+    }
+
+    func set(_ value: Bool, for window: BrowserModel) {
+        objectWillChange.send()
+        if perWindow { states.setObject(NSNumber(value: value), forKey: window) }
+        else { defaults.set(value, forKey: Self.key) }
+    }
+
+    func binding(_ window: BrowserModel) -> Binding<Bool> {
+        Binding(get: { self.isOn(window) }, set: { self.set($0, for: window) })
+    }
+
+    /// El de la ventana activa (menús y la X del panel).
+    var keyWindowBinding: Binding<Bool> {
+        Binding(
+            get: { KeyWindowFocus.shared.windowBrowser.map(self.isOn) ?? self.usual },
+            set: { value in KeyWindowFocus.shared.windowBrowser.map { self.set(value, for: $0) } }
+        )
+    }
+}
+
 struct CleanWindowsToggle: View {
     @AppStorage(WindowSplitPanes.cleanKey) private var clean = false
 
     var body: some View {
         Toggle(isOn: $clean) {
             Label("New windows start clean", systemImage: "macwindow.badge.plus")
-            Text("A new window opens with one panel, even if another window has two.")
+            Text("Each window has its own two panels, preview and hidden files: what you turn on in one doesn’t appear in the others.")
         }
         SettingsPreviewBox(title: "Preview: the new window, when the other one has two panels") {
             HStack(spacing: 1) {

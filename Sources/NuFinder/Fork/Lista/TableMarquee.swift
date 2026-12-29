@@ -72,6 +72,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
         private var additive = false
         private var dragging = false
         private var startRow = -1
+        private var pending: Set<Int>? // lo que toca el recuadro, aún sin pasar al modelo
         private var overlay: NSView?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -124,6 +125,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                 additive = event.modifierFlags.contains(.command) || event.modifierFlags.contains(.shift)
                 base = current?() ?? []
                 dragging = false
+                pending = nil
                 window?.makeFirstResponder(table)
                 return nil
             case .leftMouseDragged:
@@ -138,7 +140,15 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                 showOverlay(rect, in: table)
                 let range = table.rows(in: rect)
                 let rows = range.length > 0 ? Array(range.location..<(range.location + range.length)) : []
-                onSelect?(TableMarquee.selection(rows: rows, base: base, additive: additive))
+                let next = TableMarquee.selection(rows: rows, base: base, additive: additive)
+                // Cambiar la selección del modelo redibuja la ventana entera (~100 ms por fila): mientras se
+                // arrastra solo se pintan las filas y se aplica al soltar.
+                if let painter = table.subviews.lazy.compactMap({ $0 as? RowHighlightView }).first {
+                    pending = next
+                    painter.preview(next)
+                } else {
+                    onSelect?(next)
+                }
                 return nil
             case .leftMouseUp:
                 guard table != nil else { return event }
@@ -150,6 +160,13 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                         onSelect?([])
                     }
                 }
+                if let pending {
+                    onSelect?(pending)
+                    // El dibujo vuelve a la selección de verdad cuando el modelo ya la tiene.
+                    let painter = table?.subviews.lazy.compactMap({ $0 as? RowHighlightView }).first
+                    DispatchQueue.main.async { painter?.preview(nil) }
+                }
+                pending = nil
                 overlay?.removeFromSuperview()
                 overlay = nil
                 table = nil

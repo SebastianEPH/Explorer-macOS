@@ -4,6 +4,7 @@ import SwiftUI
 /// cantidad de elementos, selección, tamaño de lo seleccionado, espacio libre y botones de vista.
 enum StatusBarSettings {
     static let visibleKey = "statusBar.visible"
+    static let narrowKey = "statusBar.hideWhenNarrow"
     static let countKey = "statusBar.count"
     static let kindsKey = "statusBar.kinds"
     static let selectionKey = "statusBar.selection"
@@ -49,6 +50,7 @@ struct StatusBarData: Equatable {
 struct StatusBarContent: View {
     let data: StatusBarData
     var viewMode: Binding<FileViewMode>?
+    var hidden = 0 // ventana estrecha: cuántas cosas se quitan (ver `NarrowStatusBar`)
 
     @AppStorage(StatusBarSettings.countKey) private var showsCount = true
     @AppStorage(StatusBarSettings.kindsKey) private var showsKinds = false
@@ -59,28 +61,28 @@ struct StatusBarContent: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if showsCount {
+            if showsCount && hidden < 7 {
                 Text("\(data.total) items")
             }
-            if showsKinds {
+            if showsKinds && hidden < 4 {
                 separator
                 Text("\(data.folders) folders, \(data.total - data.folders) files")
             }
-            if showsSelection && data.selected > 0 {
+            if showsSelection && data.selected > 0 && hidden < 6 {
                 separator
                 Text("\(data.selected) selected")
             }
-            if showsSize && data.selected > 0 && (data.selectedBytes > 0 || data.pendingFolders == 0) {
+            if hidden < 3 && showsSize && data.selected > 0 && (data.selectedBytes > 0 || data.pendingFolders == 0) {
                 separator
                 Text(StatusBarSettings.formatter.string(fromByteCount: data.selectedBytes))
                     + Text(data.pendingFolders > 0 ? " + " : "")
                     + (data.pendingFolders > 0 ? Text("\(data.pendingFolders) folders") : Text(verbatim: ""))
             }
             Spacer(minLength: 8)
-            if showsFreeSpace, let free = data.freeBytes {
+            if hidden < 2, showsFreeSpace, let free = data.freeBytes {
                 Text("\(StatusBarSettings.formatter.string(fromByteCount: free)) available")
             }
-            if showsViewButtons, let viewMode {
+            if hidden < 5, showsViewButtons, let viewMode {
                 HStack(spacing: 2) {
                     viewButton(.list, "list.bullet", viewMode)
                     viewButton(.compact, "square.grid.3x1.below.line.grid.1x2", viewMode)
@@ -119,23 +121,38 @@ struct StatusBarView: View {
     @AppStorage(StatusBarSettings.visibleKey) private var visible = true
     @AppStorage(IconSizeSlider.key) private var showsSlider = false // Fork
     @AppStorage(TransferLogSettings.badgeKey) private var showsBadge = false // Fork
+    @AppStorage(StatusBarSettings.narrowKey) private var hidesWhenNarrow = false
     @State private var diskChanges = 0 // Fork: redibujar cuando cambia el espacio libre
 
     var body: some View {
         if visible {
             VStack(spacing: 0) {
                 Divider()
-                HStack(spacing: 0) {
-                    StatusBarContent(data: data, viewMode: $browser.viewMode)
-                    ForEach(browser.archiveJobs) { job in ArchiveJobBadge(job: job) { job.isShown = true; browser.objectWillChange.send() } } // descomprimiendo en segundo plano
-                    OperationsBadge() // copia oculta: clic para verla
-                    if showsSlider { IconSizeSliderView(browser: browser).padding(.trailing, 10) } // Fork: tamaño de iconos, abajo a la derecha
+                if hidesWhenNarrow {
+                    // Lo que no cabe se quita entero, por orden: barra de tamaño, espacio libre, tamaño,
+                    // carpetas y archivos, botones de vista, seleccionados y cantidad. Nada cortado con «…».
+                    let data = data
+                    ViewThatFits(in: .horizontal) {
+                        row(data, 0); row(data, 1); row(data, 2); row(data, 3)
+                        row(data, 4); row(data, 5); row(data, 6); row(data, 7)
+                    }
+                } else {
+                    row(data, 0)
                 }
             }
             .background(.bar)
             .onReceive(NotificationCenter.default.publisher(for: DiskSpaceWatch.didChange)) { _ in diskChanges += 1 }
         } else if showsBadge {
             HStack { Spacer(); OperationsBadge() } // sin barra de estado, el aviso sale igual
+        }
+    }
+
+    private func row(_ data: StatusBarData, _ hidden: Int) -> some View {
+        HStack(spacing: 0) {
+            StatusBarContent(data: data, viewMode: $browser.viewMode, hidden: hidden)
+            ForEach(browser.archiveJobs) { job in ArchiveJobBadge(job: job) { job.isShown = true; browser.objectWillChange.send() } } // descomprimiendo en segundo plano
+            OperationsBadge() // copia oculta: clic para verla
+            if showsSlider && hidden < 1 { IconSizeSliderView(browser: browser).padding(.trailing, 10) } // Fork: tamaño de iconos, abajo a la derecha
         }
     }
 
@@ -165,6 +182,7 @@ struct StatusBarSection: View {
     @AppStorage(StatusBarSettings.freeSpaceKey) private var showsFreeSpace = true
     @AppStorage(StatusBarSettings.viewButtonsKey) private var showsViewButtons = true
     @State private var previewMode: FileViewMode = .list
+    @AppStorage(StatusBarSettings.narrowKey) private var hidesWhenNarrow = false
 
     var body: some View {
         Section("Status Bar") {
@@ -211,6 +229,14 @@ struct StatusBarSection: View {
                 Toggle(isOn: $showsFreeSpace) { Label("Free space on the disk", systemImage: "internaldrive") }
                 Toggle(isOn: $showsViewButtons) { Label("View buttons (List, Compact, Icons)", systemImage: "square.grid.2x2") }
                 IconSizeSliderToggle() // Fork
+                Toggle(isOn: $hidesWhenNarrow) {
+                    Label("Hide what doesn’t fit in a narrow window", systemImage: "arrow.right.and.line.vertical.and.arrow.left")
+                    Text("The size bar goes first, then the free space and the rest, instead of cutting every text.")
+                }
+                SettingsPreviewBox(title: "Preview: narrow window") {
+                    Text(verbatim: hidesWhenNarrow ? "60 · 5" : "60 el… | 5 sele… | 20.27… 188.4…")
+                        .font(.caption).frame(maxWidth: .infinity).padding(6)
+                }
             }
             .lockedSetting(!visible)
             if !visible {

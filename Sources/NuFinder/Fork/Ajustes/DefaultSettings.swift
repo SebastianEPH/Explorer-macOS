@@ -33,6 +33,8 @@ enum DefaultSettings {
             "previewPane.visible": false,
             "showsSplitPane": false,
             "windows.newWindowsClean": true,
+            "volumes.openWithSpinner": true,
+            "statusBar.hideWhenNarrow": true,
             "toolbar.showsOperations": false,
             "toolbar.showsSplit": true,
             "view.default": "Icons",

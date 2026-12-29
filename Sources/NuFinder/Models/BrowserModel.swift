@@ -182,6 +182,7 @@ final class BrowserModel: ObservableObject {
     var canPaste: Bool { !clipboard.isEmpty }
 
     func navigate(to rawURL: URL, addingHistory: Bool = true) {
+        if DiskOpening.hold(rawURL, in: self, addingHistory: addingHistory) { return } // Fork: disco dormido, sin congelar
         // Foundation can identify a symlink-to-folder but still reject
         // contentsOfDirectory(at:) when handed the link URL. Browse the
         // canonical target so loading, watching, breadcrumbs, and Go Up all
