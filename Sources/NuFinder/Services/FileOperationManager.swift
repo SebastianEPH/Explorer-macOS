@@ -47,6 +47,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
     @Published var showsDetails = false
     @Published var conflictPolicy: ConflictPolicy = .ask
     @Published var maxConcurrentOperations = 2
+    var logs: [UUID: TransferLog] = [:] // Fork
 
     private var cancelled: Set<UUID> = []
     private var paused: Set<UUID> = []
@@ -96,6 +97,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
         queuedIDs.append(id)
         let control = TransferControl()
         controls[id] = control
+        logs[id] = control.log // Fork
         Task { [weak self] in // Fork: QuickTransfer
             let total = await Task.detached { QuickTransfer.totalBytes(of: sources, destination: destination, move: move) { control.wasCancelled } }.value
             self?.update(id) { if $0.finishedAt == nil { $0.totalBytes = max($0.totalBytes, total) } }
@@ -135,6 +137,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                 }
 
                 update(id) { $0.currentItem = source.lastPathComponent }
+                control.log.setRoot(source.deletingLastPathComponent()) // Fork
                 var policy = overridePolicy ?? conflictPolicy
                 if policy == .ask && !WindowsCopyName.isSameFolderCopy(source, into: destination, move: move) { // Fork: en la misma carpeta, «- copia» sin preguntar
                     if let answeredPolicy {
@@ -259,6 +262,7 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
 
     func clearCompleted() {
         operations.removeAll { $0.finishedAt != nil }
+        logs = logs.filter { id, _ in operations.contains { $0.id == id } } // Fork
         persistHistory()
     }
 

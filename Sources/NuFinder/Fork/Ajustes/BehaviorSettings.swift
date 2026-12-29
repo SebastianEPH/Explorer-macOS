@@ -231,6 +231,7 @@ struct FileBehaviorSection: View {
                 CenteredAlertsToggle() // Fork: avisos en el centro
                 TrashBarToggle() // Fork
                 WindowsReplaceToggle() // Fork
+                TransferLogToggles()
                 ArchiveFormatsToggle() // Fork
                 ArchiveProgressToggle()
                 FileContentToggle() // Fork

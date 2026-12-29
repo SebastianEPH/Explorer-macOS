@@ -118,6 +118,7 @@ struct StatusBarView: View {
     @ObservedObject private var folderSizes = FolderSizeService.shared
     @AppStorage(StatusBarSettings.visibleKey) private var visible = true
     @AppStorage(IconSizeSlider.key) private var showsSlider = false // Fork
+    @AppStorage(TransferLogSettings.badgeKey) private var showsBadge = false // Fork
     @State private var diskChanges = 0 // Fork: redibujar cuando cambia el espacio libre
 
     var body: some View {
@@ -127,11 +128,14 @@ struct StatusBarView: View {
                 HStack(spacing: 0) {
                     StatusBarContent(data: data, viewMode: $browser.viewMode)
                     ForEach(browser.archiveJobs) { job in ArchiveJobBadge(job: job) { job.isShown = true; browser.objectWillChange.send() } } // descomprimiendo en segundo plano
+                    OperationsBadge() // copia oculta: clic para verla
                     if showsSlider { IconSizeSliderView(browser: browser).padding(.trailing, 10) } // Fork: tamaño de iconos, abajo a la derecha
                 }
             }
             .background(.bar)
             .onReceive(NotificationCenter.default.publisher(for: DiskSpaceWatch.didChange)) { _ in diskChanges += 1 }
+        } else if showsBadge {
+            HStack { Spacer(); OperationsBadge() } // sin barra de estado, el aviso sale igual
         }
     }
 

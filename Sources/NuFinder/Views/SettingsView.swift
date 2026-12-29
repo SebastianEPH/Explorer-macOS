@@ -85,6 +85,7 @@ struct SettingsView: View {
         Section("Toolbar") {
             ToolbarPreview(split: toolbarShowsSplit, terminal: toolbarShowsTerminal, newWindow: toolbarShowsNewWindow, refresh: toolbarShowsRefresh, hidden: toolbarShowsHidden, operations: toolbarShowsOperations) // Fork
             Toggle(isOn: $toolbarShowsSplit) { Label("Split Pane", systemImage: "rectangle.split.2x1"); Text("Shows two folders side by side.") }
+            CleanWindowsToggle() // Fork
             Toggle(isOn: $toolbarShowsTerminal) { Label("Terminal", systemImage: "terminal"); Text("Opens the current folder in the terminal.") }
             Toggle(isOn: $toolbarShowsHidden) { Label("Hidden Files", systemImage: "eye"); Text("Shows or hides files that start with a dot (.github, .gitignore) and remembers it in every window.") } // Fork
             Toggle(isOn: $toolbarShowsRefresh) { Label("Refresh", systemImage: "arrow.clockwise"); Text("Reads the folder again and recalculates the size of every folder in it.") } // Fork

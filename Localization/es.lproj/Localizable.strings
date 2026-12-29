@@ -1660,3 +1660,15 @@
 "In every view: hovering marks in gray; what is selected keeps the gray and adds an outline." = "En todas las vistas: al pasar el ratón se marca en gris; lo seleccionado mantiene el gris y añade un contorno.";
 "Outline intensity" = "Intensidad del contorno";
 "Selection box darkness" = "Oscuridad del recuadro de selección";
+"Hide" = "Ocultar";
+"Show Log" = "Ver registro";
+"Hide Log" = "Ocultar registro";
+"%lld files done" = "%lld archivos hechos";
+"Show File Operations" = "Ver operaciones de archivos";
+"Log of copied files" = "Registro de archivos copiados";
+"Each copy or move can show the files it has already done and the one in progress." = "Cada copia o movimiento puede mostrar los archivos ya hechos y el que va en curso.";
+"Reopen hidden copies from the bottom bar" = "Volver a abrir las copias ocultas desde la barra de abajo";
+"After “Hide”, the progress stays at the bottom of the window; click it to see the copy again." = "Tras «Ocultar», el progreso queda abajo en la ventana; haz clic para volver a ver la copia.";
+"New windows start clean" = "Las ventanas nuevas empiezan limpias";
+"A new window opens with one panel, even if another window has two." = "La ventana nueva abre con un solo panel, aunque otra tenga dos.";
+"Preview: the new window, when the other one has two panels" = "Vista previa: la ventana nueva, cuando la otra tiene dos paneles";

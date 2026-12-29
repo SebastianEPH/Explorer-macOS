@@ -9,6 +9,11 @@ final class WindowSplitPanes: ObservableObject {
     static let shared = WindowSplitPanes()
     static let lastUsedKey = "showsSplitPane" // la ventana nueva empieza como la última que se usó
 
+    /// Ajustes → General → Barra de herramientas. Apagado = la ventana nueva copia a la última.
+    static let cleanKey = "windows.newWindowsClean"
+
+    var startValue: Bool { !defaults.bool(forKey: Self.cleanKey) && defaults.bool(forKey: Self.lastUsedKey) }
+
     /// Por ventana y sin retenerla. Con `ObjectIdentifier` como clave, una ventana nueva podía reutilizar el
     /// de otra ya cerrada y abrirse con su panel dividido.
     private let states = NSMapTable<BrowserModel, NSNumber>.weakToStrongObjects()
@@ -21,7 +26,7 @@ final class WindowSplitPanes: ObservableObject {
 
     func isOn(_ window: BrowserModel) -> Bool {
         if let value = states.object(forKey: window) ?? initial.object(forKey: window) { return value.boolValue }
-        let value = defaults.bool(forKey: Self.lastUsedKey) // se fija una vez: luego no cambia con las otras ventanas
+        let value = startValue // se fija una vez: luego no cambia con las otras ventanas
         initial.setObject(NSNumber(value: value), forKey: window)
         return value
     }
@@ -44,6 +49,30 @@ final class WindowSplitPanes: ObservableObject {
             get: { KeyWindowFocus.shared.windowBrowser.map(self.isOn) ?? false },
             set: { value in KeyWindowFocus.shared.windowBrowser.map { self.set(value, for: $0) } }
         )
+    }
+}
+
+struct CleanWindowsToggle: View {
+    @AppStorage(WindowSplitPanes.cleanKey) private var clean = false
+
+    var body: some View {
+        Toggle(isOn: $clean) {
+            Label("New windows start clean", systemImage: "macwindow.badge.plus")
+            Text("A new window opens with one panel, even if another window has two.")
+        }
+        SettingsPreviewBox(title: "Preview: the new window, when the other one has two panels") {
+            HStack(spacing: 1) {
+                ForEach(0..<(clean ? 1 : 2), id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(0..<3, id: \.self) { _ in Label { Text(verbatim: "—") } icon: { Image(systemName: "folder.fill") } }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .background(Color(nsColor: .textBackgroundColor))
+                }
+            }
+            .font(.caption)
+        }
     }
 }
 

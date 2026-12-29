@@ -5,6 +5,7 @@ final class TransferControl: @unchecked Sendable {
     private let condition = NSCondition()
     private var paused = false
     private var cancelled = false
+    let log = TransferLog() // Fork
 
     func setPaused(_ value: Bool) {
         condition.lock()
@@ -46,6 +47,7 @@ enum ChunkedFileCopier {
         if move && sameVolume(source, target.deletingLastPathComponent()) {
             let bytes: Int64 = 0 // Fork: QuickTransfer, mover en el mismo disco no cuenta archivos
             try QuickTransfer.unlocking([source], relock: target) { try FileManager.default.moveItem(at: source, to: target) } // Fork: bloqueados (exFAT)
+            control.log.finished(source) // Fork
             progress(bytes)
             return
         }
@@ -86,6 +88,7 @@ enum ChunkedFileCopier {
             let destination = try FileManager.default.destinationOfSymbolicLink(atPath: source.path)
             try FileManager.default.createSymbolicLink(atPath: target.path, withDestinationPath: destination)
             if moving { try? FileManager.default.removeItem(at: source) } // Fork: también los enlaces rotos
+            control.log.finished(source) // Fork
             return
         }
 
@@ -116,6 +119,7 @@ enum ChunkedFileCopier {
             var finished = false // Fork: un archivo a medias nunca se queda (cancelar, disco lleno, error de lectura)
             defer { if !finished { try? FileManager.default.removeItem(at: target) } }
             let output = try FileHandle(forWritingTo: target)
+            control.log.started(source) // Fork
             defer {
                 try? input.close()
                 try? output.close()
@@ -130,12 +134,14 @@ enum ChunkedFileCopier {
             }) {}
             try output.synchronize()
             finished = true // Fork
+            control.log.finished(source) // Fork
             copyMetadata(from: source, to: target)
             if moving { try? QuickTransfer.removeEvenIfLocked(source) } // Fork: QuickTransfer
             return
         }
 
         try FileManager.default.copyItem(at: source, to: target)
+        control.log.finished(source) // Fork
     }
 
     private static func copyMetadata(from source: URL, to target: URL) {

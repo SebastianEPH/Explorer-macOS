@@ -6,6 +6,8 @@ import SwiftUI
 struct OperationsPanelView: View {
     @EnvironmentObject private var operations: FileOperationManager
     @AppStorage("operations.autoClose") private var autoClose = true
+    @AppStorage(TransferLogSettings.logKey) private var showsLog = false
+    @AppStorage(TransferLogSettings.badgeKey) private var showsBadge = false
     @State private var wasRunning = false
     private let formatter = ByteCountFormatter()
 
@@ -60,7 +62,7 @@ struct OperationsPanelView: View {
                 Text("File Operations").font(.title2.bold())
                 Spacer()
                 Button("Clear Completed") { operations.clearCompleted() }
-                Button("Done") { operations.showsDetails = false }
+                Button(showsBadge && isRunning ? LocalizedStringKey("Hide") : LocalizedStringKey("Done")) { operations.showsDetails = false }
                     .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 20) {
@@ -127,6 +129,9 @@ struct OperationsPanelView: View {
                     .font(.caption)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if showsLog, let log = operations.logs[operation.id] {
+                OperationLogView(log: log, isRunning: operation.finishedAt == nil)
             }
             actions(operation)
         }

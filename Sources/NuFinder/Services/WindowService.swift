@@ -18,7 +18,7 @@ enum WindowService {
             .background(KeyWindowReader(focus: paneFocus, browser: browser, operations: operations))
         let controller = NSHostingController(rootView: root)
         let window = NSWindow(contentViewController: controller)
-        let splitPane = UserDefaults.standard.bool(forKey: WindowSplitPanes.lastUsedKey)
+        let splitPane = WindowSplitPanes.shared.startValue // Fork
         window.setContentSize(NSSize(width: splitPane ? 1180 : 1040, height: 680))
         window.title = "Explorer"
         window.representedURL = url
