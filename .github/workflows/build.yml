@@ -1,8 +1,8 @@
 name: Compilar
 
+# Las versiones se publican desde el Mac (Scripts/publish_release.sh), firmadas con su certificado.
+# Aquí no se publica solo: con otro certificado la app instalada rechazaría la actualización.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 

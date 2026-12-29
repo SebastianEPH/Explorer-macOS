@@ -20,6 +20,7 @@ final class UpdateService {
     }
 
     private(set) var state: State = .idle
+    private(set) var latestPublished = ""
 
     /// Número de compilación que el pipeline escribe en `FLBuildNumber` (0 si se compiló a mano).
     var currentBuild: Int {
@@ -60,6 +61,7 @@ final class UpdateService {
                 state = .failed(String(localized: "The latest release has no valid .zip file."))
                 return
             }
+            latestPublished = version
             state = Self.isNewer(version, than: currentVersion) ? .available(version: version, url: url) : .upToDate
         } catch {
             state = .failed(String(localized: "Could not reach GitHub: \(error.localizedDescription)"))
@@ -119,7 +121,8 @@ final class UpdateService {
             if alert.runCentered() == .alertFirstButtonReturn { await install(from: url) }
         case .upToDate:
             alert.messageText = String(localized: "You have the latest version")
-            alert.informativeText = String(localized: "Installed version: \(currentVersion)")
+            alert.informativeText = String(localized: "Installed version: \(currentVersion)") + "\n"
+                + String(localized: "Latest published version: \(latestPublished)")
             alert.runCentered()
         case .failed(let message):
             alert.alertStyle = .warning

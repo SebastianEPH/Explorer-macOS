@@ -2,17 +2,19 @@
 # Compila, prueba, firma e instala Explorer en este Mac (sin GitHub).
 # Uso: sh Scripts/install_local.sh            (sin pruebas, rápido)
 #      sh Scripts/install_local.sh --tests    (con todas las pruebas antes)
+#      sh Scripts/install_local.sh --sin-publicar   (no la sube a GitHub)
 #      sh Scripts/install_local.sh --sin-certificado   (firma suelta: macOS olvida los permisos)
 # Firma con «Explorer Firma» si está en el llavero y, si no, con el certificado propio de este Mac
 # (Scripts/local_signing.sh, lo crea la primera vez): los permisos de macOS se dan una sola vez.
 set -e
 cd "$(dirname "$0")/.."
 
-TESTS=0; SIGN="Explorer Firma"; KEYCHAIN=""
+TESTS=0; PUBLISH=1; SIGN="Explorer Firma"; KEYCHAIN=""
 for option in "$@"; do
   case "$option" in
     --tests) TESTS=1 ;;
-    --sin-certificado) SIGN="-" ;;
+    --sin-certificado) SIGN="-"; PUBLISH=0 ;;
+    --sin-publicar) PUBLISH=0 ;;
     *) echo "No conozco la opción «${option}»"; exit 1 ;;
   esac
 done
@@ -86,3 +88,6 @@ fi
 open /Applications/Explorer.app
 for _ in $(seq 1 20); do pgrep -f "$RUNNING" >/dev/null && break; sleep 0.5; done
 echo "Listo: Explorer $VERSION instalado y abierto"
+
+# Sin esto «Buscar actualizaciones…» dice que ya está al día: GitHub no consigue Macs para compilar.
+if [ "$PUBLISH" = 1 ]; then sh Scripts/publish_release.sh "$APP" || echo "AVISO: instalada, pero no publicada."; fi
