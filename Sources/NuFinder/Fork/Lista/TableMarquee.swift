@@ -18,6 +18,13 @@ enum TableMarquee {
         return compact && x > 41 + ceil(text) + 14 // 41 = margen e icono antes del texto
     }
 
+    /// El recuadro entre dos puntos. Nunca sin ancho ni alto: arrastrando recto hacia abajo quedaba de
+    /// ancho 0, macOS decía que no tocaba ninguna fila y la selección se perdía a ratos.
+    static func box(from start: CGPoint, to point: CGPoint) -> CGRect {
+        CGRect(x: min(start.x, point.x), y: min(start.y, point.y),
+               width: max(abs(point.x - start.x), 1), height: max(abs(point.y - start.y), 1))
+    }
+
     /// Donde empieza el icono dentro de la columna Nombre.
     static let iconStart: CGFloat = 10
 
@@ -149,9 +156,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                 let point = table.convert(event.locationInWindow, from: nil)
                 if !dragging, hypot(point.x - start.x, point.y - start.y) < 3 { return nil }
                 dragging = true
-                let rect = NSRect(x: min(start.x, point.x), y: min(start.y, point.y),
-                                  width: abs(point.x - start.x), height: abs(point.y - start.y))
-                    .intersection(table.bounds)
+                let rect = TableMarquee.box(from: start, to: point).intersection(table.bounds)
                 showOverlay(rect, in: table)
                 let range = table.rows(in: rect)
                 let rows = range.length > 0 ? Array(range.location..<(range.location + range.length)) : []

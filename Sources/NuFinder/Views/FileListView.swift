@@ -487,12 +487,7 @@ struct FileListView: View {
         let offset = autoScroller.offsetY
         rememberContentFrames(tileFrames)
         let current = CGPoint(x: marquee.pointer.x, y: marquee.pointer.y + offset)
-        let rect = CGRect(
-            x: min(marquee.start.x, current.x),
-            y: min(marquee.start.y, current.y),
-            width: abs(current.x - marquee.start.x),
-            height: abs(current.y - marquee.start.y)
-        )
+        let rect = TableMarquee.box(from: marquee.start, to: current) // Fork: recto en vertical también toca
         let visible = rect.offsetBy(dx: 0, dy: -offset)
         let height = autoScroller.viewportHeight
         let clipped = height > 0
