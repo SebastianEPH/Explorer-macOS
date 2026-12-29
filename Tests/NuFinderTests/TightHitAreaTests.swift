@@ -90,7 +90,7 @@ struct TightHitAreaTests {
         for word in ["Carpeta", "Folder"] {
             let needed = (word as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
             let width = KindColumn.width(mode: "extension", folder: word)
-            #expect(width.min >= needed + 12 && width.ideal >= width.min && width.max! >= width.ideal)
+            #expect(width.min >= needed + 12 && width.ideal == width.min && width.max == width.min && width.min <= needed + 16)
         }
         #expect(SizeColumn.width(narrow: false).ideal == 90 && SizeColumn.width(narrow: true).ideal < 90)
     }

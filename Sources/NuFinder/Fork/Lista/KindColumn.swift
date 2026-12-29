@@ -21,7 +21,7 @@ enum KindColumn {
     nonisolated static func width(mode: String?, folder: String = folderWord) -> (min: CGFloat, ideal: CGFloat, max: CGFloat?) {
         guard mode == "extension" else { return (90, 130, nil) }
         let fits = ceil((folder as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width) + 14
-        return (fits, fits + 4, fits + 12)
+        return (fits, fits, fits) // fijo: con margen para crecer, la tabla lo estiraba hasta el máximo
     }
 
     nonisolated static var folderWord: String { UTType.folder.localizedDescription?.capitalized ?? "Folder" }
