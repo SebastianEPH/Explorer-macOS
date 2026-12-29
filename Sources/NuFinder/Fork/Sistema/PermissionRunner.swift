@@ -105,7 +105,7 @@ final class PermissionRunner: ObservableObject {
 
     /// Abre lo que toca para activar un permiso que no tiene aviso propio.
     nonisolated static func openByHand(_ kind: PermissionKind) {
-        PermissionsService.reset(kind) // la respuesta dada a una versión anterior ya no vale y confunde
+        // Fork: aquí no se borra nada: «Abrir otra vez» quitaba el interruptor recién activado.
         PermissionReopener.arm(kind) // si macOS cierra Explorer, se vuelve a abrir en Permisos
         if kind == .accessibility { // este sí tiene ventana del sistema
             _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)

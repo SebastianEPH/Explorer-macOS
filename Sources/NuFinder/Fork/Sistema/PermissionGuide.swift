@@ -135,7 +135,7 @@ final class PermissionGuide: ObservableObject {
 
     /// Lo que toca macOS, sustituible en las pruebas (nunca abrir Configuración del Sistema ni borrar permisos desde una).
     struct System: Sendable {
-        var prepare: @Sendable (PermissionKind) -> Void = { PermissionsService.reset($0) }
+        var prepare: @Sendable (PermissionKind) -> Void = { _ in } // no borrar permisos: podía quitar uno recién activado
         var open: @Sendable (PermissionKind) -> Void = { PermissionsService.open($0) }
         var state: @Sendable (PermissionKind) -> PermissionState = { PermissionsService.state(of: $0) }
         var grantedAfterRestart: @Sendable (PermissionKind) -> Bool = { PermissionsService.isGrantedForNewProcesses($0) }

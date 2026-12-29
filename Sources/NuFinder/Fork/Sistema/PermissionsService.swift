@@ -174,13 +174,20 @@ enum PermissionsService {
     static func reset(_ kind: PermissionKind) {
         guard let id = Bundle.main.bundleIdentifier, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return } // nunca en pruebas
         UserDefaults.standard.removeObject(forKey: rememberKey(kind))
-        for service in services(of: kind) {
+        for service in servicesToReset(services(of: kind), answers: answers(of: kind)) {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
             process.arguments = ["reset", service, id]
             process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
             if (try? process.run()) != nil { process.waitUntilExit() }
         }
+    }
+
+    /// Solo se olvida lo rechazado: borrar la fila entera quitaba también lo ya concedido (con
+    /// Descargas rechazada se perdían Documentos y Escritorio, y macOS volvía a preguntar por ellas).
+    static func servicesToReset(_ services: [String], answers: [PermissionState]?) -> [String] {
+        guard let answers, answers.count == services.count else { return services }
+        return zip(services, answers).filter { $0.1 == .denied }.map(\.0)
     }
 
     /// Pide con el aviso de macOS los que lo tienen. Tarda lo que se tarde en responder: fuera del hilo principal.

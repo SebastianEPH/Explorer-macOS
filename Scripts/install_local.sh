@@ -54,6 +54,15 @@ if [ -n "$KEYCHAIN" ]; then codesign --force --deep --keychain "$KEYCHAIN" --sig
 else codesign --force --deep --sign "$SIGN" "$APP"; fi
 codesign --verify --deep --strict "$APP"
 
+# macOS ata los permisos a esta identidad: si cambia, se pierden todos. No se instala sin avisar.
+requirement() { codesign -d -r- "$1" 2>/dev/null | grep '^designated'; }
+if [ -d /Applications/Explorer.app ] && [ "$SIGN" != "-" ] && [ "$(requirement /Applications/Explorer.app)" != "$(requirement "$APP")" ]; then
+  echo "No se instala nada: la firma no es la de la app instalada y macOS volvería a pedir todos los permisos."
+  echo "  · Instalada: $(requirement /Applications/Explorer.app)"
+  echo "  · Nueva:     $(requirement "$APP")"
+  exit 4
+fi
+
 echo "==> Instalando Explorer $VERSION"
 RUNNING="/Applications/Explorer.app/Contents/MacOS/Explorer"
 rm -f "$(getconf DARWIN_USER_TEMP_DIR)com.explorer.permission" # si se estaba activando un permiso, que no se abra la versión vieja

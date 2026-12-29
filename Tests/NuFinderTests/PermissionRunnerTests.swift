@@ -82,4 +82,10 @@ struct PermissionRunnerTests {
         PermissionsService.rememberIfReadable(.folders, [real], defaults: defaults)
         #expect(PermissionsService.remembering(.folders, .unknown, defaults: defaults) == .granted)
     }
+
+    @Test func neverForgetsWhatIsGranted() {
+        let services = PermissionsService.services(of: .folders)
+        #expect(PermissionsService.servicesToReset(services, answers: [.granted, .granted, .denied]) == [services[2]])
+        #expect(PermissionsService.servicesToReset(services, answers: [.granted, .unknown, .granted]).isEmpty)
+    }
 }
