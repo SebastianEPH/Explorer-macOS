@@ -173,7 +173,7 @@ struct FileListView: View {
                         .contentShape(Rectangle())
                         .contextMenu { contextMenu(for: item) }
                 }
-                .width(min: 70, ideal: 90)
+                .width(min: SizeColumn.current.min, ideal: SizeColumn.current.ideal, max: SizeColumn.current.max) // Fork
             }
 
             if browser.showsModifiedColumn {

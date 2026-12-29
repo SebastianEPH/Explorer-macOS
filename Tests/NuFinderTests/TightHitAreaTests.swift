@@ -84,4 +84,14 @@ struct TightHitAreaTests {
         SearchButton.setOpen(false, in: browser)
         #expect(!SearchButton.isOpen(in: browser))
     }
+
+    // La columna «Tipo» estrecha nunca corta «Carpeta».
+    @Test func kindColumnFitsTheWordFolder() {
+        for word in ["Carpeta", "Folder"] {
+            let needed = (word as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+            let width = KindColumn.width(mode: "extension", folder: word)
+            #expect(width.min >= needed + 12 && width.ideal >= width.min && width.max! >= width.ideal)
+        }
+        #expect(SizeColumn.width(narrow: false).ideal == 90 && SizeColumn.width(narrow: true).ideal < 90)
+    }
 }
