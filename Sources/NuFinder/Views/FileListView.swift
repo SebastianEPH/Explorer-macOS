@@ -217,11 +217,12 @@ struct FileListView: View {
         // Fork: recuadro de selección al arrastrar desde una zona vacía, como en Windows.
         .tableMarquee(onSelect: { rows in
             let items = browser.displayedItems
-            browser.selection = Set(rows.filter(items.indices.contains).map { items[$0].url })
+            let next = Set(rows.filter(items.indices.contains).map { items[$0].url })
+            if next != browser.selection { browser.selection = next } // Fork: avisar sin cambios redibujaba todo
         }, current: {
             let items = browser.displayedItems
             return Set(items.indices.filter { browser.selection.contains(items[$0].url) })
-        })
+        }, name: { row in browser.displayedItems.indices.contains(row) ? browser.displayedItems[row].name : nil }) // Fork: junto al nombre también es vacío
         .onKeyPress(.return) {
             guard browser.renameTarget == nil else { return .ignored } // Fork: Intro termina el renombrado
             guard let selectedURL = browser.selection.first,

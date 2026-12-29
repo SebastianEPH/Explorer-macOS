@@ -11,6 +11,13 @@ enum TableMarquee {
         additive ? base.union(rows) : Set(rows)
     }
 
+    /// En la columna Nombre, lo que queda a la derecha del icono y el nombre es zona vacía: desde ahí
+    /// empieza el recuadro. `x` se mide desde el borde de la columna. Con la zona de clic ancha, todo es nombre.
+    static func isBlankBesideName(x: CGFloat, name: String, compact: Bool) -> Bool {
+        let text = (name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+        return compact && x > 41 + ceil(text) + 14 // 41 = margen e icono antes del texto
+    }
+
     /// Margen (pt) junto a los bordes izquierdo, derecho e inferior donde macOS redimensiona la ventana.
     static let resizeMargin: CGFloat = 8
 
@@ -24,30 +31,35 @@ enum TableMarquee {
 
 extension View {
     /// `onSelect(filas, sumar)` recibe los índices de fila de la tabla (= `displayedItems`).
-    func tableMarquee(onSelect: @escaping (_ rows: Set<Int>) -> Void, current: @escaping () -> Set<Int>) -> some View {
-        background(TableMarqueeInstaller(onSelect: onSelect, current: current))
+    func tableMarquee(onSelect: @escaping (_ rows: Set<Int>) -> Void, current: @escaping () -> Set<Int>,
+                      name: @escaping (Int) -> String? = { _ in nil }) -> some View {
+        background(TableMarqueeInstaller(onSelect: onSelect, current: current, name: name))
     }
 }
 
 struct TableMarqueeInstaller: NSViewRepresentable {
     let onSelect: (Set<Int>) -> Void
     let current: () -> Set<Int>
+    var name: (Int) -> String? = { _ in nil }
 
     func makeNSView(context: Context) -> InstallerView {
         let view = InstallerView()
         view.onSelect = onSelect
         view.current = current
+        view.name = name
         return view
     }
 
     func updateNSView(_ view: InstallerView, context: Context) {
         view.onSelect = onSelect
         view.current = current
+        view.name = name
     }
 
     final class InstallerView: NSView {
         var onSelect: ((Set<Int>) -> Void)?
         var current: (() -> Set<Int>)?
+        var name: ((Int) -> String?)?
         nonisolated(unsafe) private var monitor: Any?
         private weak var table: NSTableView?
         private var start: NSPoint = .zero
@@ -89,7 +101,12 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                 // (columnas Tipo, Tamaño, Fecha…). Sobre el nombre se sigue arrastrando el archivo.
                 guard table.bounds.contains(point) else { return event }
                 let row = table.row(at: point)
-                guard row == -1 || table.column(at: point) > 0 else { return event }
+                let besideName = row >= 0 && table.column(at: point) == 0 && name?(row).map {
+                    TableMarquee.isBlankBesideName(x: point.x - table.rect(ofColumn: 0).minX, name: $0,
+                                                   compact: UserDefaults.standard.object(forKey: ItemHitAreaSettings.compactKey) == nil
+                                                       || UserDefaults.standard.bool(forKey: ItemHitAreaSettings.compactKey))
+                } == true
+                guard row == -1 || table.column(at: point) > 0 || besideName else { return event }
                 // Doble clic en una fila (fuera del nombre): es para abrirla, se deja pasar a la tabla.
                 // Antes el recuadro se quedaba también el segundo clic y la carpeta no se abría.
                 guard !(row >= 0 && event.clickCount >= 2) else { return event }

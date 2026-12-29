@@ -55,7 +55,9 @@ private struct ColumnFiller: NSViewRepresentable {
             guard on, let table = table ?? find(), let clip = table.enclosingScrollView?.contentView,
                   let name = table.tableColumns.first, table.numberOfColumns > 1 else { return }
             table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
-            let free = clip.bounds.width - table.rect(ofColumn: table.numberOfColumns - 1).maxX - table.rect(ofColumn: 0).minX
+            // La tabla sigue por debajo de la barra lateral: ese trozo no se ve y no es sitio libre.
+            let visible = clip.bounds.width - clip.contentInsets.left - clip.contentInsets.right
+            let free = visible - table.rect(ofColumn: table.numberOfColumns - 1).maxX - table.rect(ofColumn: 0).minX
             if abs(free) > 1 { name.width = max(name.minWidth, name.width + free) }
             for column in table.tableColumns.dropFirst() { column.headerCell.alignment = .right }
             table.headerView?.needsDisplay = true
