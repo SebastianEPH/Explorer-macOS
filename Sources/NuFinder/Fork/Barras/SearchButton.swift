@@ -32,6 +32,7 @@ struct SearchToolbarButton: View {
             Button { SearchButton.setOpen(!open, in: browser) } label: {
                 FreeloaderToolbarIcon(systemName: "magnifyingglass", isActive: open)
                     .toolbarTip(open ? String(localized: "Close search") : String(localized: "Search in this tab"))
+                    .toolbarEdge(.leading)
             }
             .buttonStyle(.plain)
         }
@@ -84,12 +85,18 @@ enum ToolbarEdgeMargin {
     static let key = "toolbar.edgeMargin"
 }
 
-struct ToolbarEdgeSpacer: View {
+/// El margen va dentro del primer y el último botón: como elementos aparte, macOS les daba el hueco de un
+/// botón entero y los últimos acababan escondidos en «»».
+private struct ToolbarEdge: ViewModifier {
+    let edge: Edge.Set
+    let active: Bool
     @AppStorage(ToolbarEdgeMargin.key) private var margin = 0.0
 
-    var body: some View {
-        if margin > 0 { Color.clear.frame(width: margin, height: 1).accessibilityHidden(true) }
-    }
+    func body(content: Content) -> some View { content.padding(edge, active ? margin : 0) }
+}
+
+extension View {
+    func toolbarEdge(_ edge: Edge.Set, when active: Bool = true) -> some View { modifier(ToolbarEdge(edge: edge, active: active)) }
 }
 
 struct ToolbarExtrasSection: View {
@@ -100,12 +107,11 @@ struct ToolbarExtrasSection: View {
     var body: some View {
         Section("Search button and look") {
             HStack(spacing: 10) {
-                ToolbarEdgeSpacer()
                 if search { FreeloaderToolbarIcon(systemName: "magnifyingglass") }
                 TerminalToolbarIcon()
                 FreeloaderToolbarIcon(systemName: "arrow.clockwise")
-                ToolbarEdgeSpacer()
             }
+            .padding(.horizontal, margin)
             .padding(.vertical, 4)
             .background(.quaternary, in: Capsule())
             .accessibilityHidden(true)

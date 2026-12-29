@@ -27,7 +27,7 @@ struct RefreshToolbarButton: View {
             Button {
                 RefreshButton.press(from: browser)
             } label: {
-                FreeloaderToolbarIcon(systemName: "arrow.clockwise").toolbarTip(String(localized: "Refresh Folder and Folder Sizes"))
+                FreeloaderToolbarIcon(systemName: "arrow.clockwise").toolbarTip(String(localized: "Refresh Folder and Folder Sizes")).toolbarEdge(.trailing, when: !NewWindowButton.isOn)
             }
             .buttonStyle(.plain)
         }

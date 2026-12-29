@@ -236,7 +236,6 @@ struct ContentView: View {
     // Fork: botones de la barra en una vista aparte para poder ponerlos también junto a las pestañas.
     @ViewBuilder
     private var toolbarButtons: some View {
-            ToolbarEdgeSpacer() // Fork
             SearchToolbarButton(browser: activeBrowser) // Fork: lupa, búsqueda solo en esta pestaña
             if toolbarShowsSplit {
                 Button {
@@ -247,6 +246,7 @@ struct ContentView: View {
                         isActive: showsSplitPane
                     )
                     .toolbarTip(showsSplitPane ? String(localized: "Close Split Pane") : String(localized: "Open Split Pane")) // Fork
+                    .toolbarEdge(.leading, when: !SearchButton.isOn) // Fork
                 }
                 .buttonStyle(.plain)
             }
@@ -274,7 +274,6 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help("File Operations")
             }
-            ToolbarEdgeSpacer() // Fork
     }
 
     private var detailPresented: Binding<Bool> {

@@ -63,7 +63,7 @@ struct CompactTabs: View {
         return Self.buttonsWidth(visible: Self.visibleButtons(fixed: [SearchButton.isOn && !HomePage.isHome(browser.currentURL), showsSplit, showsTerminal && folderOnly, showsNewWindow, showsRefresh && folderOnly, showsHidden && folderOnly, showsOperations],
                                                        windowsMenus: showsWindowsMenus, viewButton: showsViewButton,
                                                        filter: showsFilterMenu, onPage: HomePage.isHome(browser.currentURL)))
-            + 2 * UserDefaults.standard.double(forKey: ToolbarEdgeMargin.key)
+            + 2 * CGFloat(UserDefaults.standard.double(forKey: ToolbarEdgeMargin.key))
     }
 
     /// Botones que se ven de verdad. «Ver/Ordenar/Filtrar» no salen en las páginas (Este Mac, Red, AirDrop)
