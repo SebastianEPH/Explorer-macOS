@@ -63,8 +63,8 @@ struct MarqueeRectangle: View {
     var body: some View {
         if let rect = box.rect {
             RoundedRectangle(cornerRadius: 3)
-                .fill(Color(nsColor: ListRowHighlight.marqueeColor).opacity(0.12))
-                .stroke(Color(nsColor: ListRowHighlight.marqueeColor).opacity(0.75), lineWidth: 1)
+                .fill(Color(nsColor: ListRowHighlight.marqueeColor).opacity(ListRowHighlight.marqueeFill))
+                .stroke(Color(nsColor: ListRowHighlight.marqueeColor).opacity(ListRowHighlight.marqueeStroke), lineWidth: 1)
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
                 .allowsHitTesting(false)

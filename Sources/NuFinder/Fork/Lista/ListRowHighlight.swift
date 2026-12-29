@@ -8,14 +8,23 @@ enum ListRowHighlight {
     static let key = "list.grayOutline"
     static let colorKey = "list.outlineColor"
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
-    static let fillOpacity = 0.09
+    /// Un solo gris, sólido: con transparencia salía distinto según lo de debajo (las rayas de la lista).
+    static let fill = NSColor(name: nil) { appearance in
+        NSColor(white: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? 0.2 : 0.915, alpha: 1)
+    }
     static let strengthKey = "list.outlineOpacity"
     static let defaultStrength = 0.3
     static var strength: Double { UserDefaults.standard.object(forKey: strengthKey) as? Double ?? defaultStrength }
     /// Color de la preselección: el mismo en lista, iconos y compacta.
-    static var hover: Color { isOn ? Color.primary.opacity(fillOpacity) : Color.accentColor.opacity(0.08) }
+    static var hover: Color { isOn ? Color(nsColor: fill) : Color.accentColor.opacity(0.08) }
     /// Color del recuadro que se estira.
-    static var marqueeColor: NSColor { isOn ? .secondaryLabelColor : .controlAccentColor }
+    static var marqueeColor: NSColor { isOn ? .labelColor : .controlAccentColor }
+    static let marqueeKey = "list.marqueeOpacity"
+    /// Oscuridad del relleno del recuadro que se estira; el borde va con el doble y medio.
+    static var marqueeFill: Double {
+        UserDefaults.standard.object(forKey: marqueeKey) as? Double ?? (isOn ? 0.2 : 0.14)
+    }
+    static var marqueeStroke: Double { min(marqueeFill * 2.5 + 0.1, 0.9) }
     static var outline: NSColor {
         UserDefaults.standard.string(forKey: colorKey) == "accent" ? .controlAccentColor : NSColor.labelColor.withAlphaComponent(strength)
     }
@@ -29,7 +38,7 @@ struct SelectedTileShape: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 7)
         if ListRowHighlight.isOn && selected {
-            shape.fill(Color.primary.opacity(ListRowHighlight.fillOpacity))
+            shape.fill(Color(nsColor: ListRowHighlight.fill))
                 .overlay { shape.strokeBorder(Color(nsColor: ListRowHighlight.outline)) }
         } else {
             shape.fill(normal)
@@ -79,10 +88,10 @@ private struct RowHighlightInstaller: NSViewRepresentable {
                 table.addSubview(view)
                 overlay = view
             }
-            if !on { overlay?.removeFromSuperview(); overlay = nil; return }
+            if !on { overlay?.clear(); overlay?.removeFromSuperview(); overlay = nil; return }
             overlay?.isSelected = isSelected
             overlay?.frame = table.bounds
-            overlay?.needsDisplay = true
+            overlay?.paint()
         }
 
         private func find() -> NSTableView? {
@@ -97,7 +106,8 @@ private struct RowHighlightInstaller: NSViewRepresentable {
     }
 }
 
-/// Dibuja la preselección y la selección sobre las filas. No recibe clics.
+/// Sigue al ratón y al desplazamiento y pone el fondo de cada fila. No dibuja nada encima: antes
+/// pintaba sobre las filas y oscurecía el icono y el nombre, como si estuvieran cortados.
 final class RowHighlightView: NSView {
     weak var table: NSTableView?
     var isSelected: (Int) -> Bool = { _ in false }
@@ -107,13 +117,12 @@ final class RowHighlightView: NSView {
         self.table = table
         super.init(frame: table.bounds)
         autoresizingMask = [.width, .height]
-        wantsLayer = true
-        layer?.zPosition = 1
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
         if let clip = table.enclosingScrollView?.contentView {
             clip.postsBoundsChangedNotifications = true
             observer = NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.needsDisplay = true }
+                MainActor.assumeIsolated { self?.paint() }
+                DispatchQueue.main.async { self?.paint() } // las filas nuevas aparecen después
             }
         }
     }
@@ -121,11 +130,10 @@ final class RowHighlightView: NSView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 
-    override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    override func mouseMoved(with event: NSEvent) { needsDisplay = true }
-    override func mouseEntered(with event: NSEvent) { needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { needsDisplay = true }
+    override func mouseMoved(with event: NSEvent) { paint() }
+    override func mouseEntered(with event: NSEvent) { paint() }
+    override func mouseExited(with event: NSEvent) { paint() }
 
     private var hoveredRow: Int {
         guard let table, let window else { return -1 }
@@ -133,22 +141,42 @@ final class RowHighlightView: NSView {
         return table.visibleRect.contains(point) ? table.row(at: point) : -1
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let table else { return }
-        let range = table.rows(in: table.visibleRect)
+    func paint() {
         let hovered = hoveredRow
-        for row in range.location..<(range.location + range.length) {
-            let selected = isSelected(row)
-            guard selected || row == hovered else { continue }
-            let rect = convert(table.rect(ofRow: row), from: table).insetBy(dx: 8, dy: 1)
-            let path = NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6)
-            NSColor.labelColor.withAlphaComponent(ListRowHighlight.fillOpacity).setFill()
-            path.fill()
-            if selected {
-                ListRowHighlight.outline.setStroke()
-                path.lineWidth = 1
-                path.stroke()
-            }
+        table?.enumerateAvailableRowViews { rowView, row in
+            let selected = self.isSelected(row)
+            let found = rowView.subviews.lazy.compactMap { $0 as? RowFill }.first
+            guard selected || row == hovered else { found?.isHidden = true; return }
+            let fill = found ?? RowFill(frame: .zero)
+            if found == nil { rowView.addSubview(fill, positioned: .below, relativeTo: nil) }
+            fill.frame = rowView.bounds.insetBy(dx: 8, dy: 1)
+            fill.autoresizingMask = [.width, .height]
+            fill.outlined = selected
+            fill.isHidden = false
+            fill.needsDisplay = true
+        }
+    }
+
+    func clear() {
+        table?.enumerateAvailableRowViews { rowView, _ in
+            rowView.subviews.filter { $0 is RowFill }.forEach { $0.removeFromSuperview() }
+        }
+    }
+}
+
+/// Fondo gris de una fila, detrás de sus celdas.
+final class RowFill: NSView {
+    var outlined = false
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+        ListRowHighlight.fill.setFill()
+        path.fill()
+        if outlined {
+            ListRowHighlight.outline.setStroke()
+            path.lineWidth = 1
+            path.stroke()
         }
     }
 }
@@ -157,6 +185,7 @@ struct ListRowHighlightSection: View {
     @AppStorage(ListRowHighlight.key) private var on = false
     @AppStorage(ListRowHighlight.colorKey) private var color = "gray"
     @AppStorage(ListRowHighlight.strengthKey) private var strength = ListRowHighlight.defaultStrength
+    @AppStorage(ListRowHighlight.marqueeKey) private var marquee = 0.2
 
     var body: some View {
         Section("Selection color") {
@@ -165,7 +194,7 @@ struct ListRowHighlightSection: View {
                     HStack { Image(systemName: "folder.fill"); Text(verbatim: ["Roms", "vms", "ISOS"][row]); Spacer() }
                         .font(.caption)
                         .padding(5)
-                        .background(row == 0 ? Color.clear : on ? Color.primary.opacity(0.09) : Color.accentColor.opacity(row == 2 ? 0.8 : 0.08),
+                        .background(row == 0 ? Color.clear : on ? Color(nsColor: ListRowHighlight.fill) : Color.accentColor.opacity(row == 2 ? 0.8 : 0.08),
                                     in: RoundedRectangle(cornerRadius: 6))
                         .overlay {
                             if on && row == 2 { RoundedRectangle(cornerRadius: 6).strokeBorder(color == "accent" ? Color.accentColor : Color.primary.opacity(strength)) }
@@ -185,6 +214,7 @@ struct ListRowHighlightSection: View {
                 if color == "gray" {
                     Slider(value: $strength, in: 0.15...0.7) { Text("Outline intensity") }
                 }
+                Slider(value: $marquee, in: 0.08...0.4) { Text("Selection box darkness") }
             }
         }
     }

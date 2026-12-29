@@ -16,6 +16,12 @@ struct ListRowHighlightTests {
                     .first(where: { $0.tableColumns.count >= 3 }) else { exit(3) }
                 guard table.selectionHighlightStyle == .none,
                       table.subviews.contains(where: { $0 is RowHighlightView }) else { exit(1) }
+                // El gris va detrás de las celdas: encima oscurecía el icono y el nombre.
+                var behind = 0
+                table.enumerateAvailableRowViews { rowView, _ in
+                    if let fill = rowView.subviews.first as? RowFill, !fill.isHidden { behind += 1 }
+                }
+                guard behind == 1 else { exit(2) }
                 if let path = ProcessInfo.processInfo.environment["EXPLORER_CAPTURE"] {
                     let capture = Process()
                     capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")

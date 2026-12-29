@@ -168,8 +168,8 @@ struct TableMarqueeInstaller: NSViewRepresentable {
             let overlay = self.overlay ?? {
                 let view = NSView()
                 view.wantsLayer = true
-                view.layer?.backgroundColor = ListRowHighlight.marqueeColor.withAlphaComponent(0.15).cgColor
-                view.layer?.borderColor = ListRowHighlight.marqueeColor.withAlphaComponent(0.8).cgColor
+                view.layer?.backgroundColor = ListRowHighlight.marqueeColor.withAlphaComponent(ListRowHighlight.marqueeFill).cgColor
+                view.layer?.borderColor = ListRowHighlight.marqueeColor.withAlphaComponent(ListRowHighlight.marqueeStroke).cgColor
                 view.layer?.borderWidth = 1
                 view.layer?.cornerRadius = 2
                 table.addSubview(view)
