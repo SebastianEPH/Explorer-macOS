@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FileListView: View {
     @EnvironmentObject private var browser: BrowserModel
+    @EnvironmentObject private var paneFocus: PaneFocusCoordinator // Fork
     @State private var activatingURL: URL?
     @State private var springOpenTask: Task<Void, Never>?
     @State private var typeSelectionBuffer = ""
@@ -224,7 +225,8 @@ struct FileListView: View {
             let items = browser.displayedItems
             return Set(items.indices.filter { browser.selection.contains(items[$0].url) })
         }, name: { row in browser.displayedItems.indices.contains(row) ? browser.displayedItems[row].name : nil }, // Fork: junto al nombre también es vacío
-           onOpen: { row in if browser.displayedItems.indices.contains(row) { activate(browser.displayedItems[row]) } }) // Fork: doble clic en el hueco
+           onOpen: { row in if browser.displayedItems.indices.contains(row) { activate(browser.displayedItems[row]) } }, // Fork: doble clic en el hueco
+           onPress: { paneFocus.activate(browser) }) // Fork: este panel pasa a ser el activo
         .onKeyPress(.return) {
             guard browser.renameTarget == nil else { return .ignored } // Fork: Intro termina el renombrado
             guard let selectedURL = browser.selection.first,

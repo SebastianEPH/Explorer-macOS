@@ -36,8 +36,9 @@ extension View {
     /// `onSelect(filas, sumar)` recibe los índices de fila de la tabla (= `displayedItems`).
     func tableMarquee(onSelect: @escaping (_ rows: Set<Int>) -> Void, current: @escaping () -> Set<Int>,
                       name: @escaping (Int) -> String? = { _ in nil },
-                      onOpen: @escaping (Int) -> Void = { _ in }) -> some View {
-        background(TableMarqueeInstaller(onSelect: onSelect, current: current, name: name, onOpen: onOpen))
+                      onOpen: @escaping (Int) -> Void = { _ in },
+                      onPress: @escaping () -> Void = {}) -> some View {
+        background(TableMarqueeInstaller(onSelect: onSelect, current: current, name: name, onOpen: onOpen, onPress: onPress))
     }
 }
 
@@ -46,6 +47,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
     let current: () -> Set<Int>
     var name: (Int) -> String? = { _ in nil }
     var onOpen: (Int) -> Void = { _ in }
+    var onPress: () -> Void = {}
 
     func makeNSView(context: Context) -> InstallerView {
         let view = InstallerView()
@@ -53,6 +55,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
         view.current = current
         view.name = name
         view.onOpen = onOpen
+        view.onPress = onPress
         return view
     }
 
@@ -61,6 +64,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
         view.current = current
         view.name = name
         view.onOpen = onOpen
+        view.onPress = onPress
     }
 
     final class InstallerView: NSView {
@@ -68,6 +72,7 @@ struct TableMarqueeInstaller: NSViewRepresentable {
         var current: (() -> Set<Int>)?
         var name: ((Int) -> String?)?
         var onOpen: ((Int) -> Void)?
+        var onPress: (() -> Void)?
         nonisolated(unsafe) private var monitor: Any?
         private weak var table: NSTableView?
         private var start: NSPoint = .zero
@@ -120,6 +125,9 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                 let column = table.column(at: point) // -1 en los márgenes de la tabla
                 let beforeIcon = table.numberOfColumns > 0 && point.x < table.rect(ofColumn: 0).minX + TableMarquee.iconStart
                 guard row == -1 || column != 0 || beforeIcon || besideName else { return event }
+                // El clic se queda aquí: sin avisar, el panel dividido no se enteraba de que ahora es el activo
+                // y ⌘C, ⌘X y ⌘V actuaban sobre el otro.
+                onPress?()
                 // Doble clic en una fila fuera del nombre: abrirla. Se hace aquí porque solo el icono y el
                 // nombre tienen acción propia; dejarlo pasar a la tabla no abría nada.
                 if row >= 0 && event.clickCount >= 2 {

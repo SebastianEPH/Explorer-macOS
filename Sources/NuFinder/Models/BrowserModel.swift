@@ -913,12 +913,14 @@ final class BrowserModel: ObservableObject {
     }
 
     func cutSelection() {
+        guard !selection.isEmpty else { return } // Fork: sin nada elegido no se vacía el portapapeles
         clipboard = Array(selection)
         clipboardIsCut = true
         cutItems = selection
     }
 
     func copySelection() {
+        guard !selection.isEmpty else { return } // Fork: sin nada elegido no se vacía el portapapeles
         clipboard = Array(selection)
         clipboardIsCut = false
         cutItems.removeAll()
