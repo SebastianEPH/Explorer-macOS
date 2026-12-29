@@ -18,6 +18,9 @@ enum TableMarquee {
         return compact && x > 41 + ceil(text) + 14 // 41 = margen e icono antes del texto
     }
 
+    /// Donde empieza el icono dentro de la columna Nombre.
+    static let iconStart: CGFloat = 10
+
     /// Margen (pt) junto a los bordes izquierdo, derecho e inferior donde macOS redimensiona la ventana.
     static let resizeMargin: CGFloat = 8
 
@@ -112,7 +115,11 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                                                    compact: UserDefaults.standard.object(forKey: ItemHitAreaSettings.compactKey) == nil
                                                        || UserDefaults.standard.bool(forKey: ItemHitAreaSettings.compactKey))
                 } == true
-                guard row == -1 || table.column(at: point) > 0 || besideName else { return event }
+                // El margen antes del icono también es vacío: si lo coge la tabla, selecciona fila a fila
+                // cambiando el modelo y redibuja toda la ventana en cada una.
+                let column = table.column(at: point) // -1 en los márgenes de la tabla
+                let beforeIcon = table.numberOfColumns > 0 && point.x < table.rect(ofColumn: 0).minX + TableMarquee.iconStart
+                guard row == -1 || column != 0 || beforeIcon || besideName else { return event }
                 // Doble clic en una fila fuera del nombre: abrirla. Se hace aquí porque solo el icono y el
                 // nombre tienen acción propia; dejarlo pasar a la tabla no abría nada.
                 if row >= 0 && event.clickCount >= 2 {
