@@ -32,8 +32,9 @@ enum TableMarquee {
 extension View {
     /// `onSelect(filas, sumar)` recibe los índices de fila de la tabla (= `displayedItems`).
     func tableMarquee(onSelect: @escaping (_ rows: Set<Int>) -> Void, current: @escaping () -> Set<Int>,
-                      name: @escaping (Int) -> String? = { _ in nil }) -> some View {
-        background(TableMarqueeInstaller(onSelect: onSelect, current: current, name: name))
+                      name: @escaping (Int) -> String? = { _ in nil },
+                      onOpen: @escaping (Int) -> Void = { _ in }) -> some View {
+        background(TableMarqueeInstaller(onSelect: onSelect, current: current, name: name, onOpen: onOpen))
     }
 }
 
@@ -41,12 +42,14 @@ struct TableMarqueeInstaller: NSViewRepresentable {
     let onSelect: (Set<Int>) -> Void
     let current: () -> Set<Int>
     var name: (Int) -> String? = { _ in nil }
+    var onOpen: (Int) -> Void = { _ in }
 
     func makeNSView(context: Context) -> InstallerView {
         let view = InstallerView()
         view.onSelect = onSelect
         view.current = current
         view.name = name
+        view.onOpen = onOpen
         return view
     }
 
@@ -54,12 +57,14 @@ struct TableMarqueeInstaller: NSViewRepresentable {
         view.onSelect = onSelect
         view.current = current
         view.name = name
+        view.onOpen = onOpen
     }
 
     final class InstallerView: NSView {
         var onSelect: ((Set<Int>) -> Void)?
         var current: (() -> Set<Int>)?
         var name: ((Int) -> String?)?
+        var onOpen: ((Int) -> Void)?
         nonisolated(unsafe) private var monitor: Any?
         private weak var table: NSTableView?
         private var start: NSPoint = .zero
@@ -107,9 +112,12 @@ struct TableMarqueeInstaller: NSViewRepresentable {
                                                        || UserDefaults.standard.bool(forKey: ItemHitAreaSettings.compactKey))
                 } == true
                 guard row == -1 || table.column(at: point) > 0 || besideName else { return event }
-                // Doble clic en una fila (fuera del nombre): es para abrirla, se deja pasar a la tabla.
-                // Antes el recuadro se quedaba también el segundo clic y la carpeta no se abría.
-                guard !(row >= 0 && event.clickCount >= 2) else { return event }
+                // Doble clic en una fila fuera del nombre: abrirla. Se hace aquí porque solo el icono y el
+                // nombre tienen acción propia; dejarlo pasar a la tabla no abría nada.
+                if row >= 0 && event.clickCount >= 2 {
+                    if event.clickCount == 2 { onOpen?(row) }
+                    return nil
+                }
                 startRow = row
                 self.table = table
                 start = point

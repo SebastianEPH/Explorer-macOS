@@ -125,21 +125,23 @@ struct WindowEdgeAndEjectTests {
         func tableView(_ t: NSTableView, objectValueFor c: NSTableColumn?, row: Int) -> Any? { "fila \(row)" }
     }
 
-    // Completa (el fallo): doble clic en una fila fuera de la columna Nombre (Tipo, Tamaño, Fecha)
-    // tiene que llegar a la tabla para abrir la carpeta; antes el recuadro se lo quedaba.
-    @Test func doubleClickOnRowReachesTable() async throws {
+    // Completa: doble clic en una fila fuera de la columna Nombre abre esa fila, una sola vez.
+    @Test func doubleClickOnRowOpensIt() async throws {
         let (window, installer, table) = try await tableWindow()
         defer { window.close() }
         let rows = Rows()
         table.dataSource = rows
         table.reloadData()
         try await spin()
+        var opened: [Int] = []
+        installer.onOpen = { opened.append($0) }
         let rect = table.rect(ofRow: 1)
         let point = table.convert(NSPoint(x: 300, y: rect.midY), to: nil)
         #expect(table.row(at: table.convert(point, from: nil)) == 1)
         let double = try #require(NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
             context: nil, eventNumber: 0, clickCount: 2, pressure: 1))
-        #expect(installer.handle(double) != nil, "el doble clic llega a la tabla (doubleAction = abrir)")
+        _ = installer.handle(double)
+        #expect(opened == [1])
     }
 }
