@@ -41,21 +41,27 @@ enum FileActionService {
         switch algorithm {
         case .md5:
             var hash = Insecure.MD5()
-            while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
+            while try autoreleasepool(invoking: { // Fork: sin esto, el archivo entero se quedaba en RAM
+                guard let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty else { return false }
                 hash.update(data: data)
-            }
+                return true
+            }) {}
             return hash.finalize().map { String(format: "%02x", $0) }.joined()
         case .sha1:
             var hash = Insecure.SHA1()
-            while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
+            while try autoreleasepool(invoking: { // Fork: sin esto, el archivo entero se quedaba en RAM
+                guard let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty else { return false }
                 hash.update(data: data)
-            }
+                return true
+            }) {}
             return hash.finalize().map { String(format: "%02x", $0) }.joined()
         case .sha256:
             var hash = SHA256()
-            while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
+            while try autoreleasepool(invoking: { // Fork: sin esto, el archivo entero se quedaba en RAM
+                guard let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty else { return false }
                 hash.update(data: data)
-            }
+                return true
+            }) {}
             return hash.finalize().map { String(format: "%02x", $0) }.joined()
         }
     }

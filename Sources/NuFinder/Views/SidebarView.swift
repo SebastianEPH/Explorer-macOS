@@ -113,6 +113,7 @@ struct SidebarView: View {
         .task {
             refreshVolumes()
         }
+        .onReceive(NotificationCenter.default.publisher(for: DiskSpaceWatch.didChange)) { _ in refreshVolumes() } // Fork
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(
             for: NSWorkspace.didMountNotification
         )) { _ in

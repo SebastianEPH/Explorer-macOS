@@ -118,6 +118,7 @@ struct StatusBarView: View {
     @ObservedObject private var folderSizes = FolderSizeService.shared
     @AppStorage(StatusBarSettings.visibleKey) private var visible = true
     @AppStorage(IconSizeSlider.key) private var showsSlider = false // Fork
+    @State private var diskChanges = 0 // Fork: redibujar cuando cambia el espacio libre
 
     var body: some View {
         if visible {
@@ -130,10 +131,12 @@ struct StatusBarView: View {
                 }
             }
             .background(.bar)
+            .onReceive(NotificationCenter.default.publisher(for: DiskSpaceWatch.didChange)) { _ in diskChanges += 1 }
         }
     }
 
     private var data: StatusBarData {
+        _ = diskChanges
         let items = browser.displayedItems
         let selected = items.filter { browser.selection.contains($0.url) }
         let sizes = StatusBarSettings.selectionBytes(selected) { folderSizes.size(for: $0) }

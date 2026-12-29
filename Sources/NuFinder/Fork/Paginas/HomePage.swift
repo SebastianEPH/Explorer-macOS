@@ -193,6 +193,7 @@ struct HomePageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { disks.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: DiskSpaceWatch.didChange)) { _ in disks.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             disks.refresh() // el espacio libre pudo cambiar
         }

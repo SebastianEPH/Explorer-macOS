@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PermissionGuide.shared.resume() // Fork: vuelve a Permisos si macOS cerró Explorer para aplicar uno
         DiskCaches.start() // Fork: al retirar un disco se sueltan sus iconos y miniaturas
         WindowsKeyboard.start() // Fork: teclas del Explorador de Windows
+        SearchFocusRelease.start() // Fork: un clic fuera le quita el cursor al buscador
+        DiskSpaceWatch.shared.start() // Fork: espacio libre al día
         DispatchQueue.main.async { MenuBarSettings.startCleaning() } // Fork: sin «Autorrelleno» en Edición
         // A SwiftPM executable reaches didFinishLaunching before SwiftUI has
         // necessarily installed its WindowGroup. Activate on the next run-loop

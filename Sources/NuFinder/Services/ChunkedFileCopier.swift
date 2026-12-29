@@ -120,11 +120,14 @@ enum ChunkedFileCopier {
                 try? input.close()
                 try? output.close()
             }
-            while let data = try input.read(upToCount: chunkSize), !data.isEmpty {
+            // Fork: sin `autoreleasepool` cada trozo leído se quedaba en RAM hasta acabar (copiar 60 GB ocupaba 60 GB).
+            while try autoreleasepool(invoking: {
+                guard let data = try input.read(upToCount: chunkSize), !data.isEmpty else { return false }
                 try control.checkpoint()
                 try output.write(contentsOf: data)
                 progress(Int64(data.count))
-            }
+                return true
+            }) {}
             try output.synchronize()
             finished = true // Fork
             copyMetadata(from: source, to: target)

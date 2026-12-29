@@ -164,18 +164,22 @@ final class FileOperationManager: ObservableObject, @unchecked Sendable {
                     move: move
                 )
                 do {
+                    let throttle = ProgressThrottle() // Fork: la interfaz, 10 veces por segundo y no por cada MB
                     try await Task.detached {
                         try QuickTransfer.transfer( // Fork: «Reemplazar» como Windows
                             source: source,
                             target: target,
                             move: shouldMove,
                             control: control
-                        ) { bytes in
+                        ) { chunk in
+                            guard let bytes = throttle.add(chunk) else { return }
                             Task { @MainActor in
                                 manager.update(id) { $0.completedBytes += bytes }
                             }
                         }
                     }.value
+                    let rest = throttle.flush()
+                    update(id) { $0.completedBytes += rest }
                     OperationJournal.shared.complete(journalID)
                 } catch {
                     // Fork: aquí no se borra el destino: `ChunkedFileCopier` ya quita lo suyo, y lo que haya con ese nombre
