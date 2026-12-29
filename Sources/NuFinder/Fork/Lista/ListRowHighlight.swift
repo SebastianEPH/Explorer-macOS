@@ -9,12 +9,15 @@ enum ListRowHighlight {
     static let colorKey = "list.outlineColor"
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
     static let fillOpacity = 0.09
+    static let strengthKey = "list.outlineOpacity"
+    static let defaultStrength = 0.3
+    static var strength: Double { UserDefaults.standard.object(forKey: strengthKey) as? Double ?? defaultStrength }
     /// Color de la preselección: el mismo en lista, iconos y compacta.
     static var hover: Color { isOn ? Color.primary.opacity(fillOpacity) : Color.accentColor.opacity(0.08) }
     /// Color del recuadro que se estira.
     static var marqueeColor: NSColor { isOn ? .secondaryLabelColor : .controlAccentColor }
     static var outline: NSColor {
-        UserDefaults.standard.string(forKey: colorKey) == "accent" ? .controlAccentColor : NSColor.labelColor.withAlphaComponent(0.45)
+        UserDefaults.standard.string(forKey: colorKey) == "accent" ? .controlAccentColor : NSColor.labelColor.withAlphaComponent(strength)
     }
 }
 
@@ -153,6 +156,7 @@ final class RowHighlightView: NSView {
 struct ListRowHighlightSection: View {
     @AppStorage(ListRowHighlight.key) private var on = false
     @AppStorage(ListRowHighlight.colorKey) private var color = "gray"
+    @AppStorage(ListRowHighlight.strengthKey) private var strength = ListRowHighlight.defaultStrength
 
     var body: some View {
         Section("Selection color") {
@@ -164,7 +168,7 @@ struct ListRowHighlightSection: View {
                         .background(row == 0 ? Color.clear : on ? Color.primary.opacity(0.09) : Color.accentColor.opacity(row == 2 ? 0.8 : 0.08),
                                     in: RoundedRectangle(cornerRadius: 6))
                         .overlay {
-                            if on && row == 2 { RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: color == "accent" ? .controlAccentColor : .secondaryLabelColor)) }
+                            if on && row == 2 { RoundedRectangle(cornerRadius: 6).strokeBorder(color == "accent" ? Color.accentColor : Color.primary.opacity(strength)) }
                         }
                 }
             }
@@ -177,6 +181,9 @@ struct ListRowHighlightSection: View {
                 Picker("Outline color", selection: $color) {
                     Text("Gray outline").tag("gray")
                     Text("Accent color outline").tag("accent")
+                }
+                if color == "gray" {
+                    Slider(value: $strength, in: 0.15...0.7) { Text("Outline intensity") }
                 }
             }
         }

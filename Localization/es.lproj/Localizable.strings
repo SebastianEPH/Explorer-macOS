@@ -1658,3 +1658,4 @@
 "Accent color outline" = "Contorno de color";
 "Selection color" = "Color de selección";
 "In every view: hovering marks in gray; what is selected keeps the gray and adds an outline." = "En todas las vistas: al pasar el ratón se marca en gris; lo seleccionado mantiene el gris y añade un contorno.";
+"Outline intensity" = "Intensidad del contorno";
