@@ -1652,9 +1652,9 @@
 "List columns" = "Columnas de la lista";
 "Name takes all the free space" = "El nombre ocupa todo el espacio libre";
 "Kind, size and dates stay against the right edge, also when you widen the window." = "Tipo, tamaño y fechas van pegadas a la derecha, también al ensanchar la ventana.";
-"Selection in the list" = "Selección en la lista";
 "Gray highlight and outline, like Windows" = "Gris y contorno, como Windows";
-"Hovering marks the row in gray; a selected row keeps the gray and adds an outline." = "Al pasar el ratón la fila se marca en gris; la seleccionada mantiene el gris y añade un contorno.";
 "Outline color" = "Color del contorno";
 "Gray outline" = "Contorno gris";
 "Accent color outline" = "Contorno de color";
+"Selection color" = "Color de selección";
+"In every view: hovering marks in gray; what is selected keeps the gray and adds an outline." = "En todas las vistas: al pasar el ratón se marca en gris; lo seleccionado mantiene el gris y añade un contorno.";

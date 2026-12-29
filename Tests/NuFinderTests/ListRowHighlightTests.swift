@@ -22,6 +22,14 @@ struct ListRowHighlightTests {
                     capture.arguments = ["-x", "-o", "-l\(window.windowNumber)", path]
                     try capture.run(); capture.waitUntilExit()
                 }
+                browser.viewMode = .icons
+                try await Task.sleep(for: .seconds(1.5))
+                if let path = ProcessInfo.processInfo.environment["EXPLORER_CAPTURE"] {
+                    let capture = Process()
+                    capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                    capture.arguments = ["-x", "-o", "-l\(window.windowNumber)", path + ".icons.png"]
+                    try capture.run(); capture.waitUntilExit()
+                }
                 exit(0)
             }.value
         }

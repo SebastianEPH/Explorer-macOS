@@ -330,7 +330,7 @@ struct FileListView: View {
         HitTile(enabled: compactHitArea, onParts: { tileFrameBox.parts[item.url] = $0 }) { area in // Fork
             tileLabel(for: item)
                 .padding(7)
-                .background { SelectionFill(marquee: MarqueeSelection.of(browser), url: item.url, normal: selectionColor(for: item.url)) } // Fork
+                .background { SelectionFill(marquee: MarqueeSelection.of(browser), url: item.url, selected: browser.selection.contains(item.url), normal: selectionColor(for: item.url)) } // Fork
                 .background { HoverFill(tracker: hover, url: item.url, active: SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 7) } // Fork
                 .onRightMouseDown(in: area) { selectForContextMenu(item.url) } // Fork
                 .onContinuousHover { phase in // Fork: preselección solo sobre icono y nombre
@@ -402,7 +402,7 @@ struct FileListView: View {
         if browser.selection.contains(url) {
             return Color.accentColor.opacity(0.22)
         }
-        if hoveredURL == url && !SmoothScrolling.isEnabled { return Color.accentColor.opacity(0.08) } // Fork: preselección
+        if hoveredURL == url && !SmoothScrolling.isEnabled { return ListRowHighlight.hover } // Fork: preselección
         return .clear
     }
 

@@ -1,15 +1,36 @@
 import AppKit
 import SwiftUI
 
-/// Fork: en la lista, como el Explorador de Windows: al pasar el ratón la fila se marca en gris
-/// (preselección) y la seleccionada lleva el mismo gris con un contorno. `list.grayOutline`;
+/// Fork: como el Explorador de Windows, en todas las vistas: al pasar el ratón se marca en gris
+/// (preselección) y lo seleccionado lleva el mismo gris con un contorno. `list.grayOutline`;
 /// apagado = el azul de siempre. `list.outlineColor` = "gray" o "accent".
 enum ListRowHighlight {
     static let key = "list.grayOutline"
     static let colorKey = "list.outlineColor"
     static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+    static let fillOpacity = 0.09
+    /// Color de la preselección: el mismo en lista, iconos y compacta.
+    static var hover: Color { isOn ? Color.primary.opacity(fillOpacity) : Color.accentColor.opacity(0.08) }
+    /// Color del recuadro que se estira.
+    static var marqueeColor: NSColor { isOn ? .secondaryLabelColor : .controlAccentColor }
     static var outline: NSColor {
         UserDefaults.standard.string(forKey: colorKey) == "accent" ? .controlAccentColor : NSColor.labelColor.withAlphaComponent(0.45)
+    }
+}
+
+/// Fondo de un archivo en iconos y compacta: el mismo gris y contorno que una fila de la lista.
+struct SelectedTileShape: View {
+    let selected: Bool
+    let normal: Color
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7)
+        if ListRowHighlight.isOn && selected {
+            shape.fill(Color.primary.opacity(ListRowHighlight.fillOpacity))
+                .overlay { shape.strokeBorder(Color(nsColor: ListRowHighlight.outline)) }
+        } else {
+            shape.fill(normal)
+        }
     }
 }
 
@@ -118,7 +139,7 @@ final class RowHighlightView: NSView {
             guard selected || row == hovered else { continue }
             let rect = convert(table.rect(ofRow: row), from: table).insetBy(dx: 8, dy: 1)
             let path = NSBezierPath(roundedRect: rect, xRadius: 6, yRadius: 6)
-            NSColor.labelColor.withAlphaComponent(0.09).setFill()
+            NSColor.labelColor.withAlphaComponent(ListRowHighlight.fillOpacity).setFill()
             path.fill()
             if selected {
                 ListRowHighlight.outline.setStroke()
@@ -134,7 +155,7 @@ struct ListRowHighlightSection: View {
     @AppStorage(ListRowHighlight.colorKey) private var color = "gray"
 
     var body: some View {
-        Section("Selection in the list") {
+        Section("Selection color") {
             VStack(spacing: 4) { // vista previa: normal, ratón encima, seleccionada
                 ForEach(0..<3, id: \.self) { row in
                     HStack { Image(systemName: "folder.fill"); Text(verbatim: ["Roms", "vms", "ISOS"][row]); Spacer() }
@@ -150,7 +171,7 @@ struct ListRowHighlightSection: View {
             .accessibilityHidden(true)
             Toggle(isOn: $on) {
                 Label("Gray highlight and outline, like Windows", systemImage: "rectangle.dashed")
-                Text("Hovering marks the row in gray; a selected row keeps the gray and adds an outline.")
+                Text("In every view: hovering marks in gray; what is selected keeps the gray and adds an outline.")
             }
             if on {
                 Picker("Outline color", selection: $color) {

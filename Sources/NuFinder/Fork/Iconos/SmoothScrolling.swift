@@ -40,6 +40,6 @@ struct HoverFill: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius)
-            .fill(active && tracker.url == url ? Color.accentColor.opacity(0.08) : .clear)
+            .fill(active && tracker.url == url ? ListRowHighlight.hover : .clear)
     }
 }

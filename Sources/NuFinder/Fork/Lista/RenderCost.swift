@@ -47,11 +47,13 @@ final class MarqueeSelection: ObservableObject {
 struct SelectionFill: View {
     @ObservedObject var marquee: MarqueeSelection
     let url: URL
+    let selected: Bool
     let normal: Color
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 7)
-            .fill(marquee.urls.map { $0.contains(url) ? Color.accentColor.opacity(0.22) : .clear } ?? normal)
+        // `normal` ya dice si está seleccionado: cualquier color que no sea transparente ni la preselección.
+        SelectedTileShape(selected: marquee.urls?.contains(url) ?? selected,
+                          normal: marquee.urls.map { $0.contains(url) ? Color.accentColor.opacity(0.22) : .clear } ?? normal)
     }
 }
 
@@ -61,8 +63,8 @@ struct MarqueeRectangle: View {
     var body: some View {
         if let rect = box.rect {
             RoundedRectangle(cornerRadius: 3)
-                .fill(Color.accentColor.opacity(0.12))
-                .stroke(Color.accentColor.opacity(0.75), lineWidth: 1)
+                .fill(Color(nsColor: ListRowHighlight.marqueeColor).opacity(0.12))
+                .stroke(Color(nsColor: ListRowHighlight.marqueeColor).opacity(0.75), lineWidth: 1)
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
                 .allowsHitTesting(false)
