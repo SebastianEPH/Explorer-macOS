@@ -1680,3 +1680,9 @@
 "The size bar goes first, then the free space and the rest, instead of cutting every text." = "Primero la barra de tamaño, luego el espacio libre y lo demás, en vez de cortar todos los textos.";
 "Preview: narrow window" = "Vista previa: ventana estrecha";
 "Each window has its own two panels, preview and hidden files: what you turn on in one doesn’t appear in the others." = "Cada ventana tiene sus dos paneles, vista previa y archivos ocultos: lo que actives en una no aparece en las demás.";
+"Dock Menu" = "Menú del Dock";
+"Disks" = "Discos";
+"Recent Folders" = "Carpetas recientes";
+"Right-click the Explorer icon in the Dock. Each option opens a new window. The rest of that menu belongs to macOS." = "Clic derecho en el icono de Explorer en el Dock. Cada opción abre una ventana nueva. Lo demás de ese menú es de macOS.";
+"Options, Hide, Quit (macOS)" = "Opciones, Ocultar, Salir (macOS)";
+"Folder names can be seen when you share your screen." = "Los nombres de las carpetas se ven si compartes la pantalla.";

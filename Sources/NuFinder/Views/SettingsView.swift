@@ -19,6 +19,7 @@ struct SettingsView: View {
             SettingsPagesView(tab: "general", pages: [
                 SettingsPage("terminal", "Terminal application", "terminal") { terminalSection },
                 SettingsPage("fileViewer", "Default File Viewer", "folder.badge.gearshape") { DefaultFileViewerSection() }, // Fork
+                SettingsPage("dock", "Dock Menu", "dock.rectangle") { DockMenuSection() }, // Fork
                 SettingsPage("toolbar", "Toolbar", "menubar.rectangle") { toolbarSection; ToolbarExtrasSection() },
                 SettingsPage("shortcuts", "Keyboard Shortcuts", "command") { shortcutsSection },
                 SettingsPage("git", "Git", "arrow.triangle.branch") { gitSection },
