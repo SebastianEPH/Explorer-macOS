@@ -13,6 +13,46 @@ struct DeferredMenu<Content: View>: View {
 final class MarqueeBox: ObservableObject {
     @Published var rect: CGRect?
     var contentFrames: [URL: CGRect] = [:]
+    var pointer: CGPoint = .zero // no observado: cambia en cada movimiento
+    var start: CGPoint = .zero
+}
+
+/// Lo que el recuadro va tocando mientras se arrastra. Solo lo observa el fondo de cada archivo: la
+/// selección de verdad (barra de estado, menús, barra lateral) se entera al soltar. Cambiarla en cada
+/// archivo redibujaba la ventana entera y el recuadro iba a tirones.
+final class MarqueeSelection: ObservableObject {
+    @Published private(set) var urls: Set<URL>?
+
+    func show(_ next: Set<URL>?) { if next != urls { urls = next } }
+
+    /// Al soltar: lo tocado pasa a ser la selección.
+    @MainActor
+    func commit(to browser: BrowserModel) {
+        if let urls, urls != browser.selection { browser.selection = urls }
+        show(nil)
+    }
+
+    @MainActor private static let perWindow = NSMapTable<BrowserModel, MarqueeSelection>.weakToStrongObjects()
+
+    @MainActor
+    static func of(_ browser: BrowserModel) -> MarqueeSelection {
+        if let found = perWindow.object(forKey: browser) { return found }
+        let made = MarqueeSelection()
+        perWindow.setObject(made, forKey: browser)
+        return made
+    }
+}
+
+/// Fondo de selección de una celda.
+struct SelectionFill: View {
+    @ObservedObject var marquee: MarqueeSelection
+    let url: URL
+    let normal: Color
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7)
+            .fill(marquee.urls.map { $0.contains(url) ? Color.accentColor.opacity(0.22) : .clear } ?? normal)
+    }
 }
 
 struct MarqueeRectangle: View {

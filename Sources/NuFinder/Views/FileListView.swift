@@ -20,8 +20,6 @@ struct FileListView: View {
     @State private var marqueeAddsToSelection = false
     // Fork: desplazamiento automático al seleccionar arrastrando
     @State private var autoScroller = MarqueeAutoScroller()
-    @State private var marqueeStartInContent: CGPoint = .zero
-    @State private var marqueePointer: CGPoint = .zero
     @State private var imageResizeURLs: [URL] = []
     @State private var showsImageResize = false
     @AppStorage(ItemHitAreaSettings.compactKey) private var compactHitArea = true // Fork
@@ -330,7 +328,7 @@ struct FileListView: View {
         HitTile(enabled: compactHitArea, onParts: { tileFrameBox.parts[item.url] = $0 }) { area in // Fork
             tileLabel(for: item)
                 .padding(7)
-                .background(selectionColor(for: item.url), in: RoundedRectangle(cornerRadius: 7))
+                .background { SelectionFill(marquee: MarqueeSelection.of(browser), url: item.url, normal: selectionColor(for: item.url)) } // Fork
                 .background { HoverFill(tracker: hover, url: item.url, active: SmoothScrolling.isEnabled && selectionColor(for: item.url) == .clear, cornerRadius: 7) } // Fork
                 .onRightMouseDown(in: area) { selectForContextMenu(item.url) } // Fork
                 .onContinuousHover { phase in // Fork: preselección solo sobre icono y nombre
@@ -447,12 +445,12 @@ struct FileListView: View {
                     marquee.contentFrames = [:]
                     marqueeShown = Set(browser.displayedItems.map(\.url)) // Fork: una vez, no en cada movimiento
                     rememberContentFrames(tileFrames)
-                    marqueeStartInContent = CGPoint(x: value.startLocation.x,
+                    marquee.start = CGPoint(x: value.startLocation.x,
                                                     y: value.startLocation.y + autoScroller.offsetY)
                     autoScroller.onScroll = { updateMarquee() }
                 }
 
-                marqueePointer = value.location
+                marquee.pointer = value.location
                 updateMarquee()
                 autoScroller.update(pointerY: value.location.y)
             }
@@ -464,6 +462,7 @@ struct FileListView: View {
                 marqueeBaseSelection.removeAll()
                 isMarqueeSelecting = false
                 marqueeAddsToSelection = false
+                MarqueeSelection.of(browser).commit(to: browser) // Fork
                 browser.endMarqueeSelection()
             }
     }
@@ -482,12 +481,12 @@ struct FileListView: View {
         guard isMarqueeSelecting else { return }
         let offset = autoScroller.offsetY
         rememberContentFrames(tileFrames)
-        let current = CGPoint(x: marqueePointer.x, y: marqueePointer.y + offset)
+        let current = CGPoint(x: marquee.pointer.x, y: marquee.pointer.y + offset)
         let rect = CGRect(
-            x: min(marqueeStartInContent.x, current.x),
-            y: min(marqueeStartInContent.y, current.y),
-            width: abs(current.x - marqueeStartInContent.x),
-            height: abs(current.y - marqueeStartInContent.y)
+            x: min(marquee.start.x, current.x),
+            y: min(marquee.start.y, current.y),
+            width: abs(current.x - marquee.start.x),
+            height: abs(current.y - marquee.start.y)
         )
         let visible = rect.offsetBy(dx: 0, dy: -offset)
         let height = autoScroller.viewportHeight
@@ -498,8 +497,8 @@ struct FileListView: View {
         let enclosed = Set(marquee.contentFrames.compactMap { url, frame in
             marqueeShown.contains(url) && frame.intersects(rect) ? url : nil
         })
-        let next = marqueeAddsToSelection ? marqueeBaseSelection.union(enclosed) : enclosed
-        if next != browser.selection { browser.selection = next } // Fork: avisar sin cambios redibujaba todo
+        // Fork: mientras se arrastra solo se pintan los archivos; la selección se aplica al soltar.
+        MarqueeSelection.of(browser).show(marqueeAddsToSelection ? marqueeBaseSelection.union(enclosed) : enclosed)
     }
 
     // Fork: lo que ocupa cada elemento para el ratón, en coordenadas del panel.
