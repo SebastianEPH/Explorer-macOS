@@ -24,7 +24,6 @@ enum DefaultSettings {
             "files.narrowSizeColumn": true,
             "list.columnsToRight": true,
             "list.grayOutline": true,
-            "list.dimSelected": true,
             "search.showsScopeMenu": false,
             "files.gridSpacing": 18.0,
             "layout.compactTop": true,

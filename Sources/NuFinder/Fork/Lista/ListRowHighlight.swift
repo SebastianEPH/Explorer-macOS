@@ -18,38 +18,6 @@ enum ListRowHighlight {
     }
 }
 
-/// Icono y nombre de lo seleccionado, apagados (menos brillo y color), para que se note seleccionado.
-/// `list.dimSelected` y `list.dimAmount`; apagado = se ven como siempre.
-enum SelectionDim {
-    static let key = "list.dimSelected"
-    static let amountKey = "list.dimAmount"
-    static let defaultAmount = 0.3
-
-    static func amount(selected: Bool, on: Bool, strength: Double) -> Double {
-        on && selected ? min(max(strength, 0.1), 0.6) : 0
-    }
-}
-
-private struct SelectionDimModifier: ViewModifier {
-    @ObservedObject var marquee: MarqueeSelection // en iconos la selección se ve mientras se estira
-    let url: URL
-    let selected: Bool
-    @AppStorage(SelectionDim.key) private var on = false
-    @AppStorage(SelectionDim.amountKey) private var strength = SelectionDim.defaultAmount
-
-    func body(content: Content) -> some View {
-        let dim = SelectionDim.amount(selected: marquee.urls?.contains(url) ?? selected, on: on, strength: strength)
-        content.saturation(1 - dim).brightness(-dim * 0.5).opacity(1 - dim * 0.5)
-    }
-}
-
-extension View {
-    @MainActor
-    func selectionDim(_ browser: BrowserModel, _ url: URL) -> some View {
-        modifier(SelectionDimModifier(marquee: MarqueeSelection.of(browser), url: url, selected: browser.selection.contains(url)))
-    }
-}
-
 /// Fondo de un archivo en iconos y compacta: el mismo gris y contorno que una fila de la lista.
 struct SelectedTileShape: View {
     let selected: Bool
@@ -185,16 +153,12 @@ final class RowHighlightView: NSView {
 struct ListRowHighlightSection: View {
     @AppStorage(ListRowHighlight.key) private var on = false
     @AppStorage(ListRowHighlight.colorKey) private var color = "gray"
-    @AppStorage(SelectionDim.key) private var dims = false
-    @AppStorage(SelectionDim.amountKey) private var strength = SelectionDim.defaultAmount
 
     var body: some View {
         Section("Selection color") {
             VStack(spacing: 4) { // vista previa: normal, ratón encima, seleccionada
                 ForEach(0..<3, id: \.self) { row in
-                    HStack { Image(systemName: "folder.fill").foregroundStyle(.blue); Text(verbatim: ["Roms", "vms", "ISOS"][row]); Spacer() }
-                        .saturation(1 - SelectionDim.amount(selected: row == 2, on: dims, strength: strength))
-                        .opacity(1 - SelectionDim.amount(selected: row == 2, on: dims, strength: strength) * 0.5)
+                    HStack { Image(systemName: "folder.fill"); Text(verbatim: ["Roms", "vms", "ISOS"][row]); Spacer() }
                         .font(.caption)
                         .padding(5)
                         .background(row == 0 ? Color.clear : on ? Color.primary.opacity(0.09) : Color.accentColor.opacity(row == 2 ? 0.8 : 0.08),
@@ -214,13 +178,6 @@ struct ListRowHighlightSection: View {
                     Text("Gray outline").tag("gray")
                     Text("Accent color outline").tag("accent")
                 }
-            }
-            Toggle(isOn: $dims) {
-                Label("Dim what is selected", systemImage: "circle.lefthalf.filled")
-                Text("The icon and name of selected files look muted.")
-            }
-            if dims {
-                Slider(value: $strength, in: 0.1...0.6) { Text("Dim strength") }
             }
         }
     }

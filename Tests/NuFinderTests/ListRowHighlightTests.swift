@@ -35,9 +35,12 @@ struct ListRowHighlightTests {
         }
     }
 
-    @Test func onlyWhatIsSelectedIsDimmed() {
-        #expect(SelectionDim.amount(selected: true, on: true, strength: 0.3) == 0.3)
-        #expect(SelectionDim.amount(selected: false, on: true, strength: 0.3) == 0)
-        #expect(SelectionDim.amount(selected: true, on: false, strength: 0.3) == 0)
+    // Apagar lo seleccionado se quitó: se confundía con «Cortar».
+    @Test func dimmingSelectionWasRemoved() {
+        let defaults = UserDefaults(suiteName: TestDefaults.name("Dim"))!
+        defaults.set(true, forKey: "list.dimSelected")
+        RemovedFeatures.cleanDefaults(defaults)
+        #expect(defaults.object(forKey: "list.dimSelected") == nil)
+        #expect(DefaultSettings.mine["list.dimSelected"] == nil)
     }
 }
