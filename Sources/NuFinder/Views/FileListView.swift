@@ -83,12 +83,12 @@ struct FileListView: View {
         Table(browser.displayedItems, selection: $browser.selection, sortOrder: browser.columnSortOrder) { // Fork: ordenar con clic en la columna
             TableColumn("Name", sortUsing: ColumnSortComparator(field: .name)) { item in
                 HStack(spacing: 8) {
-                    FileThumbnailView(item: item, size: 22)
+                    FileThumbnailView(item: item, size: 22).selectionDim(browser, item.url) // Fork
                     if browser.renameTarget == item.url {
                         RenameField(item: item)
                     } else {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(item.name).lineLimit(1)
+                            Text(item.name).lineLimit(1).selectionDim(browser, item.url) // Fork
                             if !browser.searchText.isEmpty && browser.searchScope != .folder {
                                 Text(resultLocation(for: item.url))
                                     .font(.caption2)
@@ -358,7 +358,7 @@ struct FileListView: View {
     private func tileLabel(for item: FileItem) -> some View {
         if browser.viewMode == .icons {
             VStack(spacing: 7) {
-                FileThumbnailView(item: item, size: iconSize).hitPart() // Fork
+                FileThumbnailView(item: item, size: iconSize).selectionDim(browser, item.url).hitPart() // Fork
                 if browser.renameTarget == item.url {
                     RenameField(item: item, wraps: RenameBox.isOn()) // Fork: nombre entero, en varias líneas
                         .multilineTextAlignment(.center)
@@ -367,6 +367,7 @@ struct FileListView: View {
                     Text(item.name)
                         .lineLimit(2)
                         .multilineTextAlignment(.center)
+                        .selectionDim(browser, item.url) // Fork
                         .hitPart() // Fork
                 }
                 GitStatusBadge(url: item.url)
@@ -375,11 +376,11 @@ struct FileListView: View {
             .frame(maxWidth: compactHitArea ? iconSize + 36 : .infinity, minHeight: iconSize + 26)
         } else {
             HStack(spacing: 8) {
-                FileThumbnailView(item: item, size: 24).hitPart() // Fork
+                FileThumbnailView(item: item, size: 24).selectionDim(browser, item.url).hitPart() // Fork
                 if browser.renameTarget == item.url {
                     RenameField(item: item).hitPart()
                 } else {
-                    Text(item.name).lineLimit(1).hitPart()
+                    Text(item.name).lineLimit(1).selectionDim(browser, item.url).hitPart()
                 }
                 GitStatusBadge(url: item.url)
                 CloudStatusBadge(url: item.url) // Fork

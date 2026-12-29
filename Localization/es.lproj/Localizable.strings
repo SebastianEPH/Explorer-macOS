@@ -1658,3 +1658,6 @@
 "Accent color outline" = "Contorno de color";
 "Selection color" = "Color de selección";
 "In every view: hovering marks in gray; what is selected keeps the gray and adds an outline." = "En todas las vistas: al pasar el ratón se marca en gris; lo seleccionado mantiene el gris y añade un contorno.";
+"Dim what is selected" = "Apagar lo seleccionado";
+"The icon and name of selected files look muted." = "El icono y el nombre de lo seleccionado se ven apagados.";
+"Dim strength" = "Cuánto apagar";

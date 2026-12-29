@@ -34,4 +34,10 @@ struct ListRowHighlightTests {
             }.value
         }
     }
+
+    @Test func onlyWhatIsSelectedIsDimmed() {
+        #expect(SelectionDim.amount(selected: true, on: true, strength: 0.3) == 0.3)
+        #expect(SelectionDim.amount(selected: false, on: true, strength: 0.3) == 0)
+        #expect(SelectionDim.amount(selected: true, on: false, strength: 0.3) == 0)
+    }
 }
