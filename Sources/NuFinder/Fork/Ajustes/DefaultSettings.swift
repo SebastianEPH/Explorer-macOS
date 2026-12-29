@@ -35,7 +35,7 @@ enum DefaultSettings {
             "windows.newWindowsClean": true,
             "volumes.openWithSpinner": true,
             "dockMenu.newWindow": true,
-            "dockMenu.home": true,
+            "dockMenu.home": false,
             "dockMenu.favorites": false,
             "dockMenu.disks": true,
             "statusBar.hideWhenNarrow": true,
