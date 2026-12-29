@@ -73,4 +73,13 @@ struct PermissionRunnerTests {
         #expect(PermissionsService.remembering(.iTerm, .denied, defaults: defaults) == .denied)
         #expect(PermissionsService.remembering(.iTerm, .unknown, defaults: defaults) == .unknown)
     }
+
+    @Test func foldersThatOpenWithoutARecordCount() throws {
+        let defaults = try #require(UserDefaults(suiteName: TestDefaults.name("Folders")))
+        let real = FileManager.default.temporaryDirectory, gone = real.appendingPathComponent("no-\(UUID().uuidString)")
+        PermissionsService.rememberIfReadable(.folders, [real, gone], defaults: defaults)
+        #expect(PermissionsService.remembering(.folders, .unknown, defaults: defaults) == .unknown)
+        PermissionsService.rememberIfReadable(.folders, [real], defaults: defaults)
+        #expect(PermissionsService.remembering(.folders, .unknown, defaults: defaults) == .granted)
+    }
 }

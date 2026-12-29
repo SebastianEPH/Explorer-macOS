@@ -88,7 +88,7 @@ enum PermissionsService {
             return AXIsProcessTrusted() ? .granted : .denied
         case .folders:
             if state(of: .fullDisk) == .granted { return .granted }
-            if let answers = answers(of: kind) { return combined(answers, all: true) }
+            if let answers = answers(of: kind) { return remembering(kind, combined(answers, all: true)) }
             // Leer las tres carpetas no muestra avisos si ya se respondió; si alguna falla, falta permiso.
             let home = FileManager.default.homeDirectoryForCurrentUser
             let readable = ["Desktop", "Documents", "Downloads"].allSatisfy {
@@ -122,6 +122,13 @@ enum PermissionsService {
         case .unknown: return defaults.bool(forKey: rememberKey(kind)) ? .granted : .unknown
         }
         return state
+    }
+
+    /// Una carpeta puede abrirse sin que macOS apunte ningún permiso (p. ej. Descargas con la marca
+    /// `com.apple.macl`): no sale ventana y se pedía para siempre. Si todas se dejan leer, concedido.
+    static func rememberIfReadable(_ kind: PermissionKind, _ folders: [URL], defaults: UserDefaults = .standard) {
+        let readable = folders.map { (try? FileManager.default.contentsOfDirectory(atPath: $0.path)) != nil }
+        if !readable.contains(false) { defaults.set(true, forKey: rememberKey(kind)) }
     }
 
     /// Lo que macOS tiene apuntado, sin preguntar nada: leer las carpetas para comprobarlo lanzaba el aviso solo con
@@ -207,9 +214,7 @@ enum PermissionsService {
         case .folders:
             // Leer cada carpeta hace que macOS muestre su aviso la primera vez.
             let home = FileManager.default.homeDirectoryForCurrentUser
-            for name in ["Desktop", "Documents", "Downloads"] {
-                _ = try? FileManager.default.contentsOfDirectory(atPath: home.appendingPathComponent(name).path)
-            }
+            rememberIfReadable(kind, ["Desktop", "Documents", "Downloads"].map { home.appendingPathComponent($0) })
         case .finder, .systemEvents, .iTerm:
             let id = bundleIDs[kind]!
             if NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty,
