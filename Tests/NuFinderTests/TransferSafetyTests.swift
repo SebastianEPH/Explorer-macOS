@@ -145,7 +145,7 @@ extension WindowsReplaceTests { // en serie con las que cambian «Reemplazar com
             for destination in [folder, folder.appendingPathComponent("B")] {
                 let manager = FileOperationManager()
                 _ = await manager.perform(sources: [folder], destination: destination, move: false, policy: .keepBoth)
-                #expect(manager.operations.first?.error?.contains("itself") == true, "\(manager.operations.first?.error ?? "sin error")")
+                #expect(manager.operations.first?.error?.contains(String(localized: "A folder can’t be copied into itself or one of its subfolders.")) == true, "\(manager.operations.first?.error ?? "sin error")")
             }
             #expect(try fm.contentsOfDirectory(atPath: folder.path).sorted() == ["B", "x.txt"])
             #expect(try fm.contentsOfDirectory(atPath: folder.appendingPathComponent("B").path).isEmpty)

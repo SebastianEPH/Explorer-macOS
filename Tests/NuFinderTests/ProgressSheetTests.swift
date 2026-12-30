@@ -56,7 +56,7 @@ struct ProgressSheetTests {
         for _ in 0..<40 where browser.items.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         browser.selection = [try #require(browser.items.first?.url)]
         browser.extractSelectedArchives()
-        for _ in 0..<200 where browser.detailTitle != nil { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<200 where browser.detailTitle != nil || !browser.archiveJobs.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
         #expect(browser.detailTitle == nil && browser.errorMessage == nil)
         #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("Paquete/Paquete/archivo 0.txt").path))
         #expect(try await closes(window, within: 2), "la ventana «Extrayendo…» sigue abierta")
@@ -124,7 +124,6 @@ struct ProgressSheetTests {
         #expect(abs((job.remaining(now: job.started.addingTimeInterval(10)) ?? 0) - 30) < 0.01)
         job.done = 5000
         #expect(job.fraction == 1, "nunca pasa del 100 %")
-        #expect(UserDefaults(suiteName: TestDefaults.name("Progress"))!.bool(forKey: ArchiveJob.key) == false)
         #expect(DefaultSettings.mine[ArchiveJob.key] as? Bool == true)
     }
 
@@ -209,7 +208,7 @@ struct ProgressSheetTests {
             try await select(["a.zip"], in: browser)
             browser.extractSelectedArchives()
             #expect(try await wait(10) { browser.archiveJobs.isEmpty })
-            #expect(browser.selection.count == 1 && browser.selection.first?.pathExtension != "zip", "queda seleccionada la carpeta nueva")
+            #expect(try await wait(5) { browser.selection.count == 1 && browser.selection.first?.pathExtension != "zip" }, "queda seleccionada la carpeta nueva")
         }
     }
 

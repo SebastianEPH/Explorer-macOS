@@ -96,7 +96,7 @@ enum QuickTransfer {
         return values?.isDirectory == true && values?.isPackage != true && values?.isSymbolicLink != true
     }
 
-    private nonisolated static func merge(_ source: URL, into target: URL, move: Bool, control: TransferControl,
+    nonisolated static func merge(_ source: URL, into target: URL, move: Bool, control: TransferControl,
                                           progress: @escaping @Sendable (Int64) -> Void) throws {
         try control.checkpoint()
         let exists = FileManager.default.fileExists(atPath: target.path)

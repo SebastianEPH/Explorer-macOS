@@ -235,6 +235,7 @@ struct FileBehaviorSection: View {
                 DiskOpeningToggle()
                 ArchiveFormatsToggle() // Fork
                 ArchiveProgressToggle()
+                ArchiveConflictPicker()
                 FileContentToggle() // Fork
                 PackageOpenToggle() // Fork: las .app se ejecutan
             }

@@ -57,6 +57,7 @@ enum DefaultSettings {
             "trash.showBar": true,
             "archive.moreFormats": true,
             "archive.showsProgress": true,
+            "archive.existingFolder": "ask",
             "files.detectContent": true,
             "files.openPackages": true,
             "files.runCommandFiles": true,

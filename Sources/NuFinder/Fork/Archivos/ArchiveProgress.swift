@@ -122,24 +122,32 @@ enum ArchiveWork {
 
     /// Enganche de «Extraer aquí». `false` = apagado: sigue el original.
     static func extract(_ archives: [URL], in browser: BrowserModel) -> Bool {
-        guard ArchiveJob.isOn else { return false }
-        let folder = browser.currentURL, job = start(ArchiveJob(extracting: true), in: browser)
+        let mode = ArchiveConflict.mode()
+        guard ArchiveJob.isOn || mode != .keepBoth else { return false }
+        let folder = browser.currentURL
+        let steps = ArchiveConflict.plan(archives, in: folder, mode: mode, ask: ArchiveConflict.ask)
+        guard !steps.isEmpty else { return true }
+        let job = start(ArchiveJob(extracting: true), in: browser)
         Task {
-            var finished: [URL] = [], problem: String?
-            for (index, archive) in archives.enumerated() where problem == nil && !job.wasCancelled {
-                job.begin(archive.lastPathComponent, number: index + 1, of: archives.count)
-                let destination = FileOperationManager.uniqueDestination(for: folder.appendingPathComponent(ArchiveFormats.folderName(for: archive)), in: folder)
+            var created: [URL] = [], overwritten: [URL] = [], problem: String?
+            for (index, (archive, existing)) in steps.map({ ($0.archive, $0.existing) }).enumerated() where problem == nil && !job.wasCancelled {
+                job.begin(archive.lastPathComponent, number: index + 1, of: steps.count)
+                let destination = existing != nil ? folder.appendingPathComponent(".explorer-extract-\(UUID().uuidString)", isDirectory: true) : FileOperationManager.uniqueDestination(for: folder.appendingPathComponent(ArchiveFormats.folderName(for: archive)), in: folder)
                 let watcher = watch(archive, destination, job)
                 do {
-                    try await Task.detached { try ArchiveJob.$current.withValue(job) { try ArchiveService.extract(archive, to: destination) } }.value
-                    finished.append(destination)
+                    try await Task.detached {
+                        defer { if existing != nil { try? FileManager.default.removeItem(at: destination) } }
+                        try ArchiveJob.$current.withValue(job) { try ArchiveService.extract(archive, to: destination) }
+                        if let existing { try ArchiveConflict.overwrite(existing, with: destination) }
+                    }.value
+                    if let existing { overwritten.append(existing) } else { created.append(destination) }
                 } catch {
                     if !job.wasCancelled { problem = String(localized: "Couldn’t extract “\(archive.lastPathComponent)”: \(error.localizedDescription)") }
                 }
                 watcher.cancel()
             }
             // Los que ya salieron enteros se quedan, aunque otro falle o se cancele.
-            finish(job, created: finished, problem: problem, folder: folder, in: browser)
+            finish(job, created: created, overwritten: overwritten, problem: problem, folder: folder, in: browser)
         }
         return true
     }
@@ -163,6 +171,10 @@ enum ArchiveWork {
 
     private static func start(_ job: ArchiveJob, in browser: BrowserModel) -> ArchiveJob {
         browser.archiveJobs.append(job)
+        guard ArchiveJob.isOn else { // sin progreso: la ruedita del original
+            browser.detailTitle = String(localized: "Extracting Archive…"); browser.detailText = ""
+            return job
+        }
         Task {
             try? await Task.sleep(for: delay)
             if browser.archiveJobs.contains(where: { $0 === job }) { job.isShown = true; browser.objectWillChange.send() }
@@ -170,13 +182,16 @@ enum ArchiveWork {
         return job
     }
 
-    private static func finish(_ job: ArchiveJob, created: [URL], problem: String?, folder: URL, in browser: BrowserModel) {
+    private static func finish(_ job: ArchiveJob, created: [URL], overwritten: [URL] = [], problem: String?, folder: URL, in browser: BrowserModel) {
         browser.archiveJobs.removeAll { $0 === job }
-        created.forEach(FolderSizeService.shared.invalidate) // su tamaño se empezó a contar a medio extraer
+        if !ArchiveJob.isOn { browser.detailTitle = nil }
+        let ready = created + overwritten
+        ready.forEach(FolderSizeService.shared.invalidate) // su tamaño se empezó a contar a medio extraer
         if browser.currentURL == folder {
             browser.reload()
-            if !created.isEmpty && !job.inBackground { browser.selection = Set(created) }
+            if !ready.isEmpty && !job.inBackground { ArchiveConflict.select(ready, in: browser) }
         }
+        // Lo sobrescrito no se deshace: se llevaría también lo que ya había en la carpeta.
         if !created.isEmpty { browser.registerUndo { [weak browser] in browser?.undoCreation(created) } }
         if let problem { browser.errorMessage = problem }
     }
