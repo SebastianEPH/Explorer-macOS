@@ -12,6 +12,11 @@ git fetch -q origin main
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "No se publica: falta subir los commits (git push)."; exit 1; }
 [ "$VERSION" = "$(sh Scripts/version.sh)" ] || { echo "No se publica: la app es la $VERSION y el código es la $(sh Scripts/version.sh)."; exit 1; }
 codesign --verify --deep --strict "$APP"
+# Los demás Macs solo aceptan sin avisos la misma firma: publicar con otra los dejaría sin poder actualizar.
+CERT=$(sed -n 's/.*publishedCertificate = "\([0-9a-f]*\)".*/\1/p' Sources/NuFinder/Fork/Sistema/UpdateInstaller.swift)
+codesign -d -r- "$APP" 2>/dev/null | grep -q "certificate leaf = H\"$CERT\"" || {
+  echo "No se publica: esta app no lleva el certificado de las versiones publicadas."
+  echo "  Está en ~/.explorer/firma del Mac que publica: cópialo a este Mac o publica desde aquel."; exit 1; }
 if gh release view "v$VERSION" -R "$REPO" >/dev/null 2>&1; then echo "La $VERSION ya estaba publicada."; exit 0; fi
 
 WORK=$(mktemp -d)

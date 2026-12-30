@@ -1605,7 +1605,6 @@
 "Answer the macOS prompt…" = "Responde al aviso de macOS…";
 "macOS hasn’t answered. Press Request to try again." = "macOS no ha respondido. Pulsa Solicitar para repetir.";
 "Not allowed. Press Request and macOS will ask you again." = "No permitido. Pulsa Solicitar y macOS te lo volverá a preguntar.";
-"This Explorer was compiled on this Mac and signed with its own certificate. Update it from the project (Scripts/install_local.sh): with the downloaded one, macOS would forget your permissions." = "Este Explorer se compiló en este Mac y va firmado con su propio certificado. Actualízalo desde el proyecto (Scripts/install_local.sh): con el descargado, macOS olvidaría tus permisos.";
 "For the Trash, Mail, Safari and other folders macOS protects. Your folders and drives work with the prompts above." = "Para la Papelera, Mail, Safari y otras carpetas que macOS protege. Tus carpetas y discos funcionan con los avisos de arriba.";
 "macOS protects the Trash, and doesn’t let any app ask for this with a prompt. Explorer shows you the steps next to the right screen." = "macOS protege la Papelera y no deja que ninguna app lo pida con un aviso. Explorer te enseña los pasos al lado de la pantalla correcta.";
 "Show Steps" = "Ver los pasos";
@@ -1686,3 +1685,17 @@
 "Right-click the Explorer icon in the Dock. Each option opens a new window. The rest of that menu belongs to macOS." = "Clic derecho en el icono de Explorer en el Dock. Cada opción abre una ventana nueva. Lo demás de ese menú es de macOS.";
 "Options, Hide, Quit (macOS)" = "Opciones, Ocultar, Salir (macOS)";
 "Folder names can be seen when you share your screen." = "Los nombres de las carpetas se ven si compartes la pantalla.";
+
+/* Fork: ventana de actualización */
+"Explorer Update" = "Actualización de Explorer";
+"New version" = "Versión nueva";
+"%@ (local build)" = "%@ (compilación local)";
+"Checking for updates…" = "Buscando actualizaciones…";
+"Waiting for copies and archives to finish…" = "Esperando a que terminen las copias y los comprimidos…";
+"The new version is installed. If Explorer doesn’t restart by itself, quit it with ⌘Q and open it again." = "La versión nueva ya está instalada. Si Explorer no se reinicia solo, ciérralo con ⌘Q y vuelve a abrirlo.";
+"Download by Hand" = "Descargar a mano";
+"Try Again" = "Reintentar";
+"macOS doesn’t let Explorer replace itself. Turn on Explorer in “%@” and try again." = "macOS no deja que Explorer se reemplace. Activa Explorer en «%@» y vuelve a intentarlo.";
+"Your user can’t change the apps in “%@”. Download the new version and replace Explorer by hand." = "Tu usuario no puede cambiar las apps de «%@». Descarga la versión nueva y reemplaza Explorer a mano.";
+"macOS will ask for the permissions again" = "macOS volverá a pedir los permisos";
+"The Explorer on this Mac has a different signature from the published one (it was compiled here or is very old). You can install the update; afterwards, grant the permissions again in Settings → System → Permissions." = "El Explorer de este Mac lleva otra firma que el publicado (se compiló aquí o es muy antiguo). Puedes instalar la actualización; después, vuelve a dar los permisos en Ajustes → Sistema → Permisos.";

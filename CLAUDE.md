@@ -27,7 +27,9 @@ Fork personal de [Freeloader](https://github.com/KopitarFan/Freeloader) (reempla
 
 ## Actualizaciones dentro de la app
 
-- `Sources/NuFinder/Fork/Sistema/UpdateService.swift` + sección «Actualizaciones» en `SettingsView`: consulta `releases/latest` del fork, compara la versión de la Release (`vX.Y.Z`) con `CFBundleShortVersionString` (número a número), descarga el zip, y un script `sh` espera a que la app se cierre, reemplaza el `.app`, quita la cuarentena y la vuelve a abrir.
+- `Sources/NuFinder/Fork/Sistema/UpdateService.swift` (consulta `releases/latest`, compara `vX.Y.Z` número a número, descarga) + `UpdateInstaller.swift` (firma y cambio de la app). `UpdateStatusView` es la misma ficha en Ajustes → Actualizaciones y en la ventana del menú Ayuda (`UpdateWindow`): versión instalada, versión nueva, barra de descarga, Cancelar y errores.
+- **«Reconoce la versión pero no actualiza» en otros Macs** (2026-12-30): desde el menú, los errores se guardaban en `state` y no se enseñaban, y el guion que cambiaba la app corría con Explorer ya cerrado: si macOS no lo dejaba, volvía la vieja sin decir nada. Ahora `UpdateInstaller.replace` la intercambia de golpe (`renamex_np` + `RENAME_SWAP`) **con Explorer abierto**; si falla no se cierra y dice la causa: EPERM = falta «Administración de apps», otro = carpeta sin permiso. `realLocation` resuelve la copia de solo lectura de macOS (AppTranslocation), `trust` acepta con aviso una instalada con otro certificado (compilada en ese Mac o de antes de 1.55), y se espera a copias y comprimidos en marcha. No se pudo ver cuál de esas causas era la de sus laptops. Los Explorer ya instalados llevan el actualizador viejo: esa vez hay que poner la versión a mano.
+- **Todas las Releases llevan el mismo certificado** (`UpdateInstaller.publishedCertificate`, el de `~/.explorer/firma` de este Mac); `publish_release.sh` se niega a publicar con otro.
 - Si cambias el nombre de las Releases o del zip, cambia ambos lados (workflow y `UpdateService`).
 - Compilaciones locales no tienen `FLBuildNumber` (se muestran como «local», build 0): cualquier Release se ofrece como actualización.
 

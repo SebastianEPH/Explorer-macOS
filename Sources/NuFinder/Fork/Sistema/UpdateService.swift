@@ -14,12 +14,29 @@ final class UpdateService {
         case idle
         case checking
         case upToDate
-        case available(version: String, url: URL)
+        case available
+        case downloading
         case installing(String)
+        /// Ya está puesta, pero algo impidió que Explorer se cerrara.
+        case installed
         case failed(String)
     }
 
-    private(set) var state: State = .idle
+    /// La versión publicada que se va a instalar.
+    struct Update: Equatable {
+        let version: String
+        let url: URL
+        let size: Int64
+    }
+
+    var update: Update?
+    var received: Int64 = 0
+    /// El último fallo se arregla dando el permiso «Administración de apps».
+    var needsPermission = false
+    private var download: URLSessionDownloadTask?
+    private var isCancelled = false
+
+    var state: State = .idle
     private(set) var latestPublished = ""
 
     /// Número de compilación que el pipeline escribe en `FLBuildNumber` (0 si se compiló a mano).
@@ -30,6 +47,24 @@ final class UpdateService {
     /// Versión X.Y.Z que pone el pipeline; una compilación local no cuenta como publicada.
     var currentVersion: String {
         currentBuild > 0 ? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0") : "0"
+    }
+
+    /// La versión instalada, tal como se enseña a la persona.
+    var installedLabel: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        return currentBuild > 0 ? version : String(localized: "\(version) (local build)")
+    }
+
+    var isWorking: Bool {
+        switch state {
+        case .checking, .downloading, .installing, .installed: true
+        default: false
+        }
+    }
+
+    /// Avance de la descarga; nil si no se sabe cuánto ocupa.
+    nonisolated static func fraction(received: Int64, size: Int64) -> Double? {
+        size > 0 ? min(1, Double(received) / Double(size)) : nil
     }
 
     /// Compara versiones número a número (1.0.10 > 1.0.9).
@@ -44,7 +79,9 @@ final class UpdateService {
     }
 
     func check() async {
+        if isWorking { return }
         state = .checking
+        update = nil; needsPermission = false
         do {
             var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -62,79 +99,116 @@ final class UpdateService {
                 return
             }
             latestPublished = version
-            state = Self.isNewer(version, than: currentVersion) ? .available(version: version, url: url) : .upToDate
+            guard Self.isNewer(version, than: currentVersion) else { state = .upToDate; return }
+            update = Update(version: version, url: url, size: asset.size ?? 0)
+            state = .available
         } catch {
             state = .failed(String(localized: "Could not reach GitHub: \(error.localizedDescription)"))
         }
     }
 
-    func install(from url: URL) async {
+    func install() async {
+        guard let update, !isWorking else { return }
+        needsPermission = false; isCancelled = false; received = 0
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("ExplorerUpdate-\(UUID().uuidString)")
         do {
-            state = .installing(String(localized: "Downloading…"))
-            let (zip, response) = try await URLSession.shared.download(from: url)
-            if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
-                throw UpdateError(String(localized: "The download failed (HTTP \(code))."))
-            }
-            let work = FileManager.default.temporaryDirectory
-                .appendingPathComponent("ExplorerUpdate-\(UUID().uuidString)")
+            state = .downloading
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            let zip = work.appendingPathComponent("Explorer.zip")
+            try await fetch(update.url, to: zip)
 
             state = .installing(String(localized: "Unpacking…"))
-            try run("/usr/bin/ditto", ["-x", "-k", zip.path, work.path])
-            guard let newApp = try FileManager.default.contentsOfDirectory(at: work, includingPropertiesForKeys: nil)
+            let unpacked = work.appendingPathComponent("nueva")
+            try await Task.detached { try Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, unpacked.path]) }.value
+            guard let newApp = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: nil)
                 .first(where: { $0.pathExtension == "app" }) else {
                 throw UpdateError(String(localized: "The .zip file does not contain the app."))
             }
-            guard UpdateInstaller.isTrusted(newApp) else {
-                if UpdateInstaller.isSignedOnThisMac() {
-                    throw UpdateError(String(localized: "This Explorer was compiled on this Mac and signed with its own certificate. Update it from the project (Scripts/install_local.sh): with the downloaded one, macOS would forget your permissions."))
-                }
-                throw UpdateError(String(localized: "The downloaded app is damaged or isn’t signed by the same author."))
+            try? Self.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
+            switch await Task.detached(operation: { UpdateInstaller.trust(newApp) }).value {
+            case .trusted: break
+            case .otherCertificate: guard confirmOtherCertificate() else { throw CancellationError() }
+            case .rejected: throw UpdateError(String(localized: "The downloaded app is damaged or isn’t signed by the same author."))
             }
 
-            // Un script espera a que esta app se cierre, cambia el paquete y la vuelve a abrir.
+            while Self.isBusy() {
+                state = .installing(String(localized: "Waiting for copies and archives to finish…"))
+                try await Task.sleep(for: .milliseconds(500))
+                if isCancelled { throw CancellationError() }
+            }
+            if isCancelled { throw CancellationError() }
             state = .installing(String(localized: "Installing and restarting…"))
-            // Si la app cambió de nombre (p. ej. Freeloader.app → Explorer.app), se borra la vieja.
-            let current = Bundle.main.bundleURL
-            let target = current.deletingLastPathComponent().appendingPathComponent(newApp.lastPathComponent)
+            let app = UpdateInstaller.realLocation()
+            let old = try UpdateInstaller.replace(app, with: newApp)
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
-            process.arguments = ["-c", UpdateInstaller.script, "sh", newApp.path, target.path, work.path, current.path,
-                                 "\(ProcessInfo.processInfo.processIdentifier)"]
-            try process.run()
+            process.arguments = ["-c", UpdateInstaller.relaunchScript, "sh", "\(ProcessInfo.processInfo.processIdentifier)", app.path, old.path, work.path]
+            try? process.run() // la nueva ya está puesta: como mucho habrá que abrirla a mano
+            state = .installed
+            // Con una hoja abierta macOS no deja que la app se cierre.
+            for window in NSApp.windows { window.sheets.forEach { window.endSheet($0) } }
+            try? await Task.sleep(for: .milliseconds(300))
             NSApp.terminate(nil)
         } catch {
+            try? FileManager.default.removeItem(at: work)
+            if isCancelled || error is CancellationError { state = .available; return }
+            needsPermission = error as? UpdateInstaller.Problem == .blockedByMacOS
             state = .failed(String(localized: "Could not install: \(error.localizedDescription)"))
         }
     }
 
-    /// Menú Ayuda → «Buscar actualizaciones…»: consulta y pregunta con una alerta.
-    func checkFromMenu() async {
-        await check()
-        let alert = NSAlert()
-        switch state {
-        case .available(let version, let url):
-            alert.messageText = String(localized: "Version \(version) is available")
-            alert.informativeText = String(localized: "Explorer will download it, replace itself and restart. Your settings are kept.")
-            alert.addButton(withTitle: String(localized: "Install and Restart"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            if alert.runCentered() == .alertFirstButtonReturn { await install(from: url) }
-        case .upToDate:
-            alert.messageText = String(localized: "You have the latest version")
-            alert.informativeText = String(localized: "Installed version: \(currentVersion)") + "\n"
-                + String(localized: "Latest published version: \(latestPublished)")
-            alert.runCentered()
-        case .failed(let message):
-            alert.alertStyle = .warning
-            alert.messageText = String(localized: "Could not check for updates")
-            alert.informativeText = message
-            alert.runCentered()
-        default:
-            break
+    func cancel() { isCancelled = true; download?.cancel() }
+
+    /// Descarga enseñando cuánto lleva (`URLSession.download(from:)` no lo dice).
+    private func fetch(_ url: URL, to file: URL) async throws {
+        defer { download = nil }
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            let task = URLSession.shared.downloadTask(with: url) { temporary, response, error in
+                do {
+                    if let error { throw error }
+                    if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
+                        throw UpdateError(String(localized: "The download failed (HTTP \(code))."))
+                    }
+                    guard let temporary else { throw URLError(.badServerResponse) }
+                    try FileManager.default.moveItem(at: temporary, to: file) // al volver de aquí, macOS lo borra
+                    done.resume()
+                } catch { done.resume(throwing: error) }
+            }
+            download = task
+            task.resume()
+            Task { @MainActor [weak self] in
+                while task.state == .running {
+                    self?.received = task.countOfBytesReceived
+                    try? await Task.sleep(for: .milliseconds(100))
+                }
+            }
         }
     }
 
-    private func run(_ tool: String, _ arguments: [String]) throws {
+    /// Hay copias, movimientos o comprimidos en marcha: cerrarse ahora los dejaría a medias.
+    private static func isBusy() -> Bool {
+        NSApp.windows.contains { window in
+            KeyWindowFocus.shared.operations(for: window)?.operations.contains { $0.finishedAt == nil } == true
+                || KeyWindowFocus.shared.browser(for: window)?.archiveJobs.isEmpty == false
+        }
+    }
+
+    private func confirmOtherCertificate() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "macOS will ask for the permissions again")
+        alert.informativeText = String(localized: "The Explorer on this Mac has a different signature from the published one (it was compiled here or is very old). You can install the update; afterwards, grant the permissions again in Settings → System → Permissions.")
+        alert.addButton(withTitle: String(localized: "Install and Restart"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runCentered() == .alertFirstButtonReturn
+    }
+
+    /// Menú Ayuda → «Buscar actualizaciones…».
+    func checkFromMenu() async {
+        UpdateWindow.show()
+        await check()
+    }
+
+    nonisolated private static func run(_ tool: String, _ arguments: [String]) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
@@ -149,6 +223,7 @@ final class UpdateService {
         struct Asset: Decodable {
             let name: String
             let browser_download_url: String
+            let size: Int64?
         }
     }
 
@@ -159,34 +234,123 @@ final class UpdateService {
 }
 
 struct UpdatesSection: View {
-    @State private var updates = UpdateService.shared
-
     var body: some View {
         Section("Updates") {
-            LabeledContent("Installed version", value: updates.currentBuild > 0 ? updates.currentVersion : String(localized: "local"))
-            HStack {
-                switch updates.state {
-                case .available(let version, let url):
-                    Text("Version \(version) is available")
-                    Spacer()
-                    Button("Install and Restart") { Task { await updates.install(from: url) } }
-                case .installing(let step):
-                    ProgressView().controlSize(.small)
-                    Text(step)
-                default:
-                    Button("Check for Updates") { Task { await updates.check() } }
-                        .disabled(updates.state == .checking)
-                    if updates.state == .checking { ProgressView().controlSize(.small) }
-                    if updates.state == .upToDate { Text("You have the latest version").foregroundStyle(.secondary) }
-                }
-            }
-            if case .failed(let message) = updates.state {
-                Text(message).font(.caption).foregroundStyle(.red)
-            }
+            UpdateStatusView()
             Text("Downloads the latest build from github.com/\(UpdateService.repository). Your settings are kept.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// La misma ficha en Ajustes → Actualizaciones y en la ventana del menú Ayuda: qué versión hay, cuál viene y cómo va.
+struct UpdateStatusView: View {
+    private let updates = UpdateService.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                GridRow {
+                    Text("Installed version").foregroundStyle(.secondary)
+                    Text(verbatim: updates.installedLabel).fontWeight(.semibold)
+                }
+                if let update = updates.update {
+                    GridRow {
+                        Text("New version").foregroundStyle(.secondary)
+                        Text(verbatim: update.version).fontWeight(.semibold).foregroundStyle(.tint)
+                    }
+                }
+            }
+            .monospacedDigit()
+            status
+            HStack { Spacer(); buttons }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var status: some View {
+        switch updates.state {
+        case .idle: EmptyView()
+        case .checking: step(String(localized: "Checking for updates…"))
+        case .upToDate: Label("You have the latest version", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        case .available:
+            Text("Explorer will download it, replace itself and restart. Your settings are kept.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        case .downloading:
+            let size = updates.update?.size ?? 0, fraction = UpdateService.fraction(received: updates.received, size: size)
+            VStack(alignment: .leading, spacing: 5) {
+                if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
+                HStack {
+                    Text("Downloading…")
+                    Text(verbatim: updates.received.formatted(.byteCount(style: .file)) + (size > 0 ? " / " + size.formatted(.byteCount(style: .file)) : ""))
+                    Spacer()
+                    if let fraction { Text(fraction, format: .percent.precision(.fractionLength(0))) }
+                }
+                .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+            }
+        case .installing(let text): step(text)
+        case .installed:
+            Label("The new version is installed. If Explorer doesn’t restart by itself, quit it with ⌘Q and open it again.", systemImage: "checkmark.circle.fill")
+                .fixedSize(horizontal: false, vertical: true)
+        case .failed(let message):
+            Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        }
+    }
+
+    private func step(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ProgressView().progressViewStyle(.linear)
+            Text(verbatim: text).font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        switch updates.state {
+        case .checking, .installed: EmptyView()
+        case .downloading, .installing: Button("Cancel") { updates.cancel() }
+        case .available: Button("Install and Restart") { Task { await updates.install() } }.keyboardShortcut(.defaultAction)
+        case .idle, .upToDate: Button("Check for Updates") { Task { await updates.check() } }
+        case .failed:
+            if updates.needsPermission { Button("Open System Settings") { PermissionsService.open(.appManagement) } }
+            if updates.update != nil {
+                Button("Download by Hand") { NSWorkspace.shared.open(URL(string: "https://github.com/\(UpdateService.repository)/releases/latest")!) }
+                Button("Try Again") { Task { await updates.install() } }.keyboardShortcut(.defaultAction)
+            } else {
+                Button("Try Again") { Task { await updates.check() } }.keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+}
+
+/// Ventana de «Buscar actualizaciones…». Antes eran avisos sueltos: al aceptar no se veía nada más, ni siquiera los errores.
+@MainActor
+enum UpdateWindow {
+    private static var window: NSWindow?
+
+    static func show() {
+        let window = window ?? make()
+        self.window = window
+        if !window.isVisible { window.center() }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private static func make() -> NSWindow {
+        let content = HStack(alignment: .top, spacing: 16) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 64, height: 64)
+            UpdateStatusView()
+        }
+        .padding(20).frame(width: 560)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 170), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.title = String(localized: "Explorer Update")
+        window.identifier = NSUserInterfaceItemIdentifier("explorer.update")
+        let host = NSHostingController(rootView: content)
+        host.sizingOptions = .preferredContentSize
+        window.contentViewController = host
+        return window
     }
 }
 
