@@ -80,6 +80,7 @@ struct FreeloaderApp: App {
     @AppStorage("shortcut.terminal") private var terminalKey = "t"
     @ObservedObject private var previewPanes = WindowPreview.shared // Fork
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreatedColumn = false // Fork
+    @AppStorage(AddedDate.columnKey) private var showsAddedColumn = false // Fork
     @AppStorage(MenuBarSettings.showsGoKey) private var showsGoMenu = false // Fork
     @AppStorage(MenuExtras.view.key) private var viewMenuExtras = true // Fork
     @AppStorage(OrganizedMenus.key) private var organizedMenus = false // Fork
@@ -212,6 +213,7 @@ struct FreeloaderApp: App {
                     Toggle("Size", isOn: bind(\.showsSizeColumn))
                     Toggle("Date Modified", isOn: bind(\.showsModifiedColumn))
                     Toggle("Date Created", isOn: $showsCreatedColumn)
+                    Toggle("Date Added", isOn: $showsAddedColumn) // Fork
                 }
                 Button(browser.showsHiddenFiles ? String(localized: "Hide Hidden Files") : String(localized: "Show Hidden Files")) { // Fork: traducido
                     browser.toggleHiddenFiles()

@@ -44,6 +44,7 @@ enum DefaultSettings {
             "view.default": "Icons",
             "view.sameEverywhere": true,
             "files.sortFoldersBySize": true,
+            "sort.addedMixesFolders": true,
             "files.folderSizeParallel": 0,
             "volumes.ejectRetries": 3,
             "volumes.clearCaches": true,
@@ -155,7 +156,7 @@ enum DefaultSettings {
             values.merge(saved) { _, new in new }
         }
         defaults.register(defaults: values)
-        if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); PackageOpen.migrate(defaults); startSaving() }
+        if !force { HomePage.migrate(defaults); WindowsFolderViews.migrateAppFolders(defaults); PackageOpen.migrate(defaults); AddedDate.migrate(defaults); startSaving() }
     }
 
     /// Las ventanas de las pruebas arrancan con mi configuración (la de `mine` y lo que tengo guardado), para

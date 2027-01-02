@@ -255,6 +255,7 @@ struct FileBehaviorSection: View {
                 }
                 FolderSizeParallelPicker() // Fork
                 FolderSizeSortToggle() // Fork
+                AddedDateToggles()
                 Toggle(isOn: $autoClose) {
                     Label("Close the operations panel when done", systemImage: "arrow.left.arrow.right.circle")
                 }

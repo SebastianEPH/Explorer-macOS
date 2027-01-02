@@ -93,7 +93,7 @@ struct WindowsCommandMenus: View {
     }
 
     private func sort(_ field: SortField, ascending: Bool) {
-        browser.sortCriteria = [SortCriterion(field: field, ascending: ascending)]
+        browser.sortCriteria = [SortCriterion(field: field, ascending: AddedDate.ascending(ascending, choosing: field, from: browser.sortCriteria.first?.field))]
         browser.sortedAgain()
     }
 
@@ -160,7 +160,7 @@ struct WindowsSortSubmenu: View {
     }
 
     private func set(_ field: SortField, _ ascending: Bool) {
-        browser.sortCriteria = [SortCriterion(field: field, ascending: ascending)]
+        browser.sortCriteria = [SortCriterion(field: field, ascending: AddedDate.ascending(ascending, choosing: field, from: browser.sortCriteria.first?.field))]
         browser.sortedAgain()
     }
 }

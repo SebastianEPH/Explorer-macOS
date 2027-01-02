@@ -25,6 +25,7 @@ struct FileListView: View {
     @State private var showsImageResize = false
     @AppStorage(ItemHitAreaSettings.compactKey) private var compactHitArea = true // Fork
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreatedColumn = false // Fork
+    @AppStorage(AddedDate.columnKey) private var showsAddedColumn = false // Fork
     @AppStorage(ItemHitAreaSettings.spacingKey) private var gridSpacing = ItemHitAreaSettings.defaultSpacing // Fork
     @AppStorage(ContextMenuSettings.hiddenKey) private var hiddenMenuOptions = "" // Fork
     @AppStorage(ContextMenuSettings.orderKey) private var menuOrder = "" // Fork
@@ -200,6 +201,24 @@ struct FileListView: View {
                     Group {
                         if let created = item.created {
                             Text(created, format: .dateTime.year().month().day().hour().minute())
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("—").foregroundStyle(.tertiary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: ColumnsToRight.alignment) // Fork
+                    .contentShape(Rectangle())
+                    .contextMenu { DeferredMenu { contextMenu(for: item) } }
+                }
+                .width(min: ColumnsToRight.dateWidth.min, ideal: ColumnsToRight.dateWidth.ideal, max: ColumnsToRight.dateWidth.max) // Fork
+            }
+
+            // Fork: columna «Fecha en que se añadió» (Ver → Columnas, o al ordenar por ella)
+            if AddedDate.showsColumn(always: showsAddedColumn, browser.sortCriteria) {
+                TableColumn("Date Added", sortUsing: ColumnSortComparator(field: .added)) { item in
+                    Group {
+                        if let added = item.added {
+                            Text(added, format: .dateTime.year().month().day().hour().minute())
                                 .foregroundStyle(.secondary)
                         } else {
                             Text("—").foregroundStyle(.tertiary)

@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 enum FastDirectoryLoader {
     private static let keys: Set<URLResourceKey> = [
         .isDirectoryKey, .fileSizeKey, .contentModificationDateKey,
-        .creationDateKey, .isHiddenKey, .isSymbolicLinkKey
+        .creationDateKey, .isHiddenKey, .isSymbolicLinkKey, .addedToDirectoryDateKey
     ]
 
     static func items(_ urls: [URL]) -> [FileItem] {
@@ -53,7 +53,8 @@ enum FastDirectoryLoader {
             size: Int64(values.fileSize ?? 0),
             modified: values.contentModificationDate,
             created: values.creationDate,
-            kind: kind
+            kind: kind,
+            added: values.addedToDirectoryDate ?? values.creationDate
         ).recognizingContent()
     }
 

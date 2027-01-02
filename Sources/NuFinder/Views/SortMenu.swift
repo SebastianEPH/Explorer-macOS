@@ -29,7 +29,7 @@ struct SortMenu: View {
             Menu("Add Criterion") {
                 ForEach(SortField.allCases) { field in
                     Button(LocalizedStringKey(field.rawValue)) {
-                        browser.sortCriteria.append(SortCriterion(field: field, ascending: true))
+                        browser.sortCriteria.append(SortCriterion(field: field, ascending: field != .added))
                         browser.sortedAgain()
                     }
                     .disabled(browser.sortCriteria.contains { $0.field == field })
@@ -49,6 +49,7 @@ struct SortMenu: View {
         Binding(
             get: { browser.sortCriteria[index].field },
             set: {
+                browser.sortCriteria[index].ascending = AddedDate.ascending(browser.sortCriteria[index].ascending, choosing: $0, from: browser.sortCriteria[index].field) // Fork
                 browser.sortCriteria[index].field = $0
                 browser.sortedAgain()
             }

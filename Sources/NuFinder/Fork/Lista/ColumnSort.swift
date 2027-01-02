@@ -15,6 +15,9 @@ struct ColumnSortComparator: SortComparator, Hashable {
         case .created:
             let l = lhs.created ?? .distantPast, r = rhs.created ?? .distantPast
             result = l == r ? .orderedSame : (l < r ? .orderedAscending : .orderedDescending)
+        case .added:
+            let l = lhs.added ?? .distantPast, r = rhs.added ?? .distantPast
+            result = l == r ? .orderedSame : (l < r ? .orderedAscending : .orderedDescending)
         case .kind: result = lhs.kind.localizedStandardCompare(rhs.kind)
         case .size: result = lhs.size == rhs.size ? .orderedSame : (lhs.size < rhs.size ? .orderedAscending : .orderedDescending)
         case .modified:
@@ -44,7 +47,7 @@ extension BrowserModel {
             },
             set: { newValue in
                 guard let first = newValue.first else { return }
-                self.sortCriteria = [SortCriterion(field: first.field, ascending: first.order == .forward)]
+                self.sortCriteria = [SortCriterion(field: first.field, ascending: AddedDate.ascending(first.order == .forward, choosing: first.field, from: self.sortCriteria.first?.field))]
                 // sortCriteria no reordena por sí solo: hay que volver a ordenar la lista.
                 self.sortedAgain()
             }

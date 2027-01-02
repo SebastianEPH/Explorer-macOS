@@ -177,7 +177,7 @@ struct ExplorerMenus: Commands {
                         Button(LocalizedStringKey(field.rawValue)) {
                             let model = browser()
                             let ascending = model.sortCriteria.first?.field == field ? !(model.sortCriteria.first?.ascending ?? true) : true
-                            model.sortCriteria = [SortCriterion(field: field, ascending: ascending)]
+                            model.sortCriteria = [SortCriterion(field: field, ascending: AddedDate.ascending(ascending, choosing: field, from: model.sortCriteria.first?.field))]
                             model.sortedAgain()
                         }
                     }

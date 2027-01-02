@@ -159,7 +159,7 @@ extension FileItem {
     func recognizingContent() -> FileItem {
         guard !isDirectory, !isSymbolicLink, let type = FileContentType.listingType(url) else { return self }
         return FileItem(url: url, name: name, isDirectory: false, isSymbolicLink: false, size: size,
-                        modified: modified, created: created, kind: FileContentType.kindName(type), contentType: type)
+                        modified: modified, created: created, kind: FileContentType.kindName(type), contentType: type, added: added)
     }
 }
 

@@ -12,6 +12,7 @@ struct FileItem: Identifiable, Hashable, Sendable {
     let created: Date?
     let kind: String
     var contentType: UTType? = nil // Fork: tipo según el contenido (archivos sin extensión)
+    var added: Date? = nil // Fork: cuándo entró en la carpeta
 
     var id: URL { url }
 
@@ -19,7 +20,7 @@ struct FileItem: Identifiable, Hashable, Sendable {
         let keys: Set<URLResourceKey> = [
             .isDirectoryKey, .fileSizeKey, .contentModificationDateKey,
             .creationDateKey, .localizedTypeDescriptionKey, .isHiddenKey,
-            .isSymbolicLinkKey
+            .isSymbolicLinkKey, .addedToDirectoryDateKey // Fork
         ]
         guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
         let isSymbolicLink = values.isSymbolicLink ?? false
@@ -33,7 +34,8 @@ struct FileItem: Identifiable, Hashable, Sendable {
             size: Int64(values.fileSize ?? 0),
             modified: values.contentModificationDate,
             created: values.creationDate,
-            kind: values.localizedTypeDescription ?? (isDirectory ? "Folder" : "File")
+            kind: values.localizedTypeDescription ?? (isDirectory ? "Folder" : "File"),
+            added: values.addedToDirectoryDate ?? values.creationDate // Fork: hay discos que no la guardan
         ).recognizingContent() // Fork
     }
 
@@ -68,6 +70,7 @@ enum SortField: String, CaseIterable, Identifiable, Codable {
     case size = "Size"
     case modified = "Date Modified"
     case created = "Date Created"
+    case added = "Date Added" // Fork
 
     var id: Self { self }
 }

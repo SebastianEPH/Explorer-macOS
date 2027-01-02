@@ -876,8 +876,9 @@ final class BrowserModel: ObservableObject {
     }
 
     private func sort(_ input: [FileItem]) -> [FileItem] {
-        input.sorted { lhs, rhs in
-            if lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
+        let foldersFirst = AddedDate.foldersFirst(sortCriteria, defaults) // Fork
+        return input.sorted { lhs, rhs in
+            if foldersFirst, lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
             for criterion in sortCriteria {
                 let order = compare(lhs, rhs, by: criterion.field)
                 if order != .orderedSame {
@@ -895,6 +896,7 @@ final class BrowserModel: ObservableObject {
         case .size: let l = FolderSizeSort.size(lhs), r = FolderSizeSort.size(rhs); return l == r ? .orderedSame : (l < r ? .orderedAscending : .orderedDescending) // Fork: carpetas con su tamaño calculado
         case .modified: return compare(lhs.modified, rhs.modified)
         case .created: return compare(lhs.created, rhs.created)
+        case .added: return compare(lhs.added, rhs.added) // Fork
         }
     }
 

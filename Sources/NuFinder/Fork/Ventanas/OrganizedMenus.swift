@@ -26,6 +26,7 @@ struct OrganizedMenuCommands: Commands {
     @AppStorage(OrganizedMenus.key) private var on = false
     @ObservedObject private var previewPanes = WindowPreview.shared
     @AppStorage(ListColumnSettings.showsCreatedKey) private var showsCreated = false
+    @AppStorage(AddedDate.columnKey) private var showsAdded = false
     @AppStorage(LayoutSettings.showsSearchKey) private var showsSearch = true
     @AppStorage(StatusBarSettings.visibleKey) private var statusBar = true
     @ObservedObject private var splitPanes = WindowSplitPanes.shared
@@ -105,7 +106,7 @@ struct OrganizedMenuCommands: Commands {
                     Button(LocalizedStringKey(field.rawValue)) {
                         let model = browser()
                         let ascending = model.sortCriteria.first?.field == field ? !(model.sortCriteria.first?.ascending ?? true) : true
-                        model.sortCriteria = [SortCriterion(field: field, ascending: ascending)]
+                        model.sortCriteria = [SortCriterion(field: field, ascending: AddedDate.ascending(ascending, choosing: field, from: model.sortCriteria.first?.field))]
                         model.sortedAgain()
                     }
                 }
@@ -115,6 +116,7 @@ struct OrganizedMenuCommands: Commands {
                 Toggle("Size", isOn: bind(\.showsSizeColumn))
                 Toggle("Date Modified", isOn: bind(\.showsModifiedColumn))
                 Toggle("Date Created", isOn: $showsCreated)
+                Toggle("Date Added", isOn: $showsAdded)
             }
         }
         Divider()
